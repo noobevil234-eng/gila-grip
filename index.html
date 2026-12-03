@@ -93,7 +93,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
       <div><b>Ripping</b><p>The monster tears off arms, tails and heads. Lose a leg and you hop, lose both and you crawl. Lose your head and you watch until the next round.</p></div>
       <div><b>Fight back</b><p>Floating goo blasters give 8 knockback shots. Clay cat grenades (G or phone Cat) yowl and stun the monster for 5 seconds. Q (phone Dash) lunges you forward with your sun spirit, knocking back anyone in front. Watch out for the monster's tail swing: it sweeps sideways and slices anyone it hits in half.</p></div>
     </div>
-    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 38 (Dec 3): arms stand out from the body, robotic Rustgrip, new cleaver and throw, bigger Fish Golem</p>
+    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 39 (Dec 3): smaller Rustgrip claw, arms set back, robotic Rustgrip, new cleaver and throw, bigger Fish Golem</p>
     <p id="net">Connecting to multiplayer…</p>
     <div id="p2p" hidden>
       <div class="prow"><button id="phost" class="alt">Host a game</button><input id="pcode" maxlength="5" placeholder="Code" autocomplete="off" aria-label="Room code"><button id="pjoin" class="alt">Join</button></div>
@@ -633,7 +633,7 @@ const BODY=(()=>{
   return g;
 })();
 // upright pose: the torso stands, the head bends forward at the neck, the tail curls back along the ground
-const UPX=1.52,USC=0.7,LEGUP=0.40,UOY=-0.026+LEGUP,HIPK=1.05,HIPX=0.17,HIPY=0.12+LEGUP,DROOP=0.75,ARM_DROP=0.85,LHX=0.15,LHY=0.19,LHZ=-0.03;
+const UPX=1.52,USC=0.7,LEGUP=0.40,UOY=-0.026+LEGUP,HIPK=1.05,HIPX=0.155,HIPZ=0.035,HIPY=0.12+LEGUP,DROOP=0.75,ARM_DROP=1.0,LHX=0.15,LHY=0.19,LHZ=-0.03;
 const NZ=-0.4,NA=1.2,NR=0.12,NY=0.05,TZ=0.32,TA=0.95,TR=0.5,TY=0.0;
 function bendYZ(y,z,out){let py,pz,ph;
   if(z<NZ){ph=-NA*Math.min(1,(NZ-z)/NR);py=NY;pz=NZ;}else if(z>TZ){ph=-TA*Math.min(1,(z-TZ)/TR);py=TY;pz=TZ;}else{out[0]=y;out[1]=z;out[2]=0;return out;}
@@ -665,7 +665,7 @@ function makeLizard(col,seed){
   tg.add(new THREE.Mesh(tGeo,tongM));tg.scale.z=0.001;headParts.push(tg);
   const legs=[];
   [[-1,-0.26,0.2],[1,-0.26,0.2]].forEach(([sx,z,hx],li)=>{
-    const hip=new THREE.Group();hip.position.set(sx*HIPX,HIPY,-0.02);hip.scale.setScalar(HIPK);g.add(hip);
+    const hip=new THREE.Group();hip.position.set(sx*HIPX,HIPY,HIPZ);hip.scale.setScalar(HIPK);g.add(hip);
     const up=new THREE.Mesh(joinGeo(limb(0,0,0,sx*0.2,-0.02,0,0.066,0.048)),lm);hip.add(up);
     const knee=new THREE.Group();knee.rotation.order='ZXY';knee.position.set(sx*0.2,-0.02,0);hip.add(knee);
     const toes=[];for(let t=-2;t<=2;t++){const a=t*0.38+(sx<0?0.15:-0.15);toes.push(...limb(0,-0.245,-0.01,Math.sin(a)*0.085,-0.262,-0.01-Math.cos(a)*0.085,0.014,0.008));}
@@ -891,7 +891,7 @@ function camYaw(){return _e.setFromQuaternion(camera.getWorldQuaternion(_cq),'YX
 function partYaw(p){return p.isP?camYaw():p.isR?p.yaw:p.g.rotation.y;}
 function anchorLocal(bit,out){
   if(bit&(8192|16384)){const sx=bit&8192?-1:1;return out.set(sx*LHX,LHY-0.18,LHZ);}
-  if(bit&(1|2|32|64)){const sx=(bit&(1|32))?-1:1,fore=!!(bit&(32|64)),cx=Math.cos(ARM_DROP),sy=Math.sin(ARM_DROP);return out.set(sx*(HIPX+(fore?0.2:0.1)*cx*HIPK),HIPY-(fore?0.2*sy+0.12:0.1*sy)*HIPK,-0.02);}
+  if(bit&(1|2|32|64)){const sx=(bit&(1|32))?-1:1,fore=!!(bit&(32|64)),cx=Math.cos(ARM_DROP),sy=Math.sin(ARM_DROP);return out.set(sx*(HIPX+(fore?0.2:0.1)*cx*HIPK),HIPY-(fore?0.2*sy+0.12:0.1*sy)*HIPK,HIPZ);}
   const a=ANCH[bit]||ANCH[8];bendYZ(a[1],a[2],_bo);const c=Math.cos(UPX),sn=Math.sin(UPX),y=_bo[0],z=_bo[1];
   return out.set(a[0]*USC,(y*c-z*sn)*USC+UOY,(y*sn+z*c)*USC);}
 function anchorW(p,bit,out){return anchorLocal(bit,out).applyAxisAngle(UP,partYaw(p)).add(p.pos);}
@@ -1341,7 +1341,7 @@ function addStumps(b){
   const st={};const mk=(parent,p,sc,noBone)=>{const g=new THREE.Group();g.position.set(...p);parent.add(g);part(SGe,noBone?bloodDk:bloodM,g,[0,0,0],sc);if(!noBone)part(SGe,boneM,g,[0,0,0],[sc[0]*0.35,sc[1]*0.35,sc[2]*1.15]);g.visible=false;return g;};
   const wd=(parent,p,dir,r,kind,sq)=>{const w=wound(parent,p,dir,[r,r*(sq||1),r*0.9],kind);w.visible=false;return w;};
   const at=(z,d,dir,kind)=>{const t=prof(z);return wd(b.body,[0,t[2],z+d],[0,0,dir],t[0]*0.95,kind,t[1]*0.9/(t[0]*0.95));};
-  st.ul=wd(b.g,[-HIPX,HIPY,-0.02],[-1,0,0],0.075*HIPK);st.ur=wd(b.g,[HIPX,HIPY,-0.02],[1,0,0],0.075*HIPK);
+  st.ul=wd(b.g,[-HIPX,HIPY,HIPZ],[-1,0,0],0.075*HIPK);st.ur=wd(b.g,[HIPX,HIPY,HIPZ],[1,0,0],0.075*HIPK);
   st.fl=wd(b.legs[0].hip,[-0.2,-0.02,0],[0,-1,0],0.05);st.fr=wd(b.legs[1].hip,[0.2,-0.02,0],[0,-1,0],0.05);
   st.ll=wd(b.g,[-LHX,LHY,LHZ],[0,-1,0],0.07);st.lr=wd(b.g,[LHX,LHY,LHZ],[0,-1,0],0.07);
   st.tt=at(1.0,0.01,1,'limb');st.tb=at(0.42,0.01,1,'body');st.to=at(0.15,0.01,1,'body');st.hd=at(-0.42,-0.01,-1,'body');st.jw=at(-0.68,-0.01,-1,'limb');
@@ -1903,7 +1903,7 @@ function rustKit(L){const out=[];
   const arm=new THREE.Group();L.legs[0].knee.add(arm);out.push(arm);
   part(new THREE.CylinderGeometry(0.068,0.075,0.2,10),rustM,arm,[0,-0.14,-0.01]);
   for(let k=0;k<2;k++)part(new THREE.TorusGeometry(0.066,0.012,5,12),steelM,arm,[0,-0.07-k*0.11,-0.01],null,[Math.PI/2,0,0]);
-  const cl=hookHead();cl.position.set(0,-0.29,-0.02);cl.rotation.x=-Math.PI/2;cl.scale.setScalar(2.4);craneOpen(cl,0.5);arm.add(cl);
+  const cl=hookHead();cl.position.set(0,-0.27,-0.02);cl.rotation.x=-Math.PI/2;cl.scale.setScalar(1.7);craneOpen(cl,0.5);arm.add(cl);
   const back=new THREE.Group();L.body.add(back);out.push(back);
   [[-0.2,0.17],[0.0,0.2],[0.2,0.18]].forEach(([z,y],i)=>{const m=part(new THREE.BoxGeometry(0.2-i*0.02,0.03,0.13),rustM,back,[0,y,z],null,[0,0,(i-1)*0.12]);
     [-1,1].forEach(sd=>part(SGs,steelM,back,[sd*0.07,y+0.018,z],[0.012,0.008,0.012]));});
