@@ -2158,7 +2158,7 @@ const VR_HTTP="VR only works on a secure https:// address. This page was opened 
     else note.textContent="VR isn't available here. On a Quest, open this page in the Quest Browser from its own address (not inside an embedded frame) and Enter VR will light up.";
   }catch(e){note.textContent="VR is blocked in this frame. Open the page directly in the Quest Browser to play in VR.";}
   const XR_INITS=[{optionalFeatures:['local-floor','bounded-floor']},{optionalFeatures:['local-floor']},null];
-  const PERM_HELP=" To fix it in the Quest Browser: tap the lock icon left of the address bar, open Permissions (or Site settings), set Virtual reality to Allow (or tap Reset permissions), reload, and press Enter VR again. When it asks, tap Allow.";
+  const PERM_HELP=" To fix it in the Quest Browser: tap the three-dot menu, open Settings, then Privacy and security, then Site settings (or Site permissions), find Virtual reality and set it to Allow (or remove this site from the blocked list). If you cannot find it, use Clear browsing data with Site settings ticked. Also turn off Request desktop site in the three-dot menu, make sure your boundary is set up, then reload and press Enter VR again. When it asks, tap Allow.";
   // check the VR permission up front where the browser lets us
   try{if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'xr-spatial-tracking'}).then(st=>{const f=()=>{if(st.state==='denied'){note.textContent='VR permission is blocked for this site.'+PERM_HELP;note.classList.add('warn');}};f();st.onchange=f;}).catch(()=>{});}catch(_){}
   const fail=(e)=>{const fr=window.self!==window.top;
