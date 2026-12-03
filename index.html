@@ -62,6 +62,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 #hlbl{font:600 14px Rubik,sans-serif;color:#fff3d6;text-shadow:0 1px 3px #000;margin-top:22px}
 #hbar{width:140px;height:8px;margin:6px auto 0;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden}#hbar i{display:block;height:100%;width:0;background:#7be07b;transition:width .15s}
 #heart.good #hicon{color:#7be07b}#heart.bad #hicon{color:#5a0a10}
+#bscreen{position:fixed;inset:0;pointer-events:none;opacity:0;mix-blend-mode:multiply}
 #stone{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,rgba(120,110,95,0) 35%,rgba(90,82,70,.75));-webkit-backdrop-filter:grayscale(1);backdrop-filter:grayscale(1);opacity:0;transition:opacity .15s}
 #hint{position:fixed;right:14px;bottom:12px;font-size:13px;color:#f0cfa8;text-shadow:0 1px 3px #000;pointer-events:none;display:none}
 #touch{position:fixed;inset:0;pointer-events:none;display:none}
@@ -86,7 +87,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 </style>
 </head>
 <body>
-<div id="vig"></div><div id="goo"></div><div id="blood"></div><div id="eyeL" class="eyeh"></div><div id="eyeR" class="eyeh"></div><div id="blind"></div><div id="zaw"></div><div id="stone"></div>
+<div id="vig"></div><div id="goo"></div><div id="blood"></div><div id="eyeL" class="eyeh"></div><div id="eyeR" class="eyeh"></div><div id="blind"></div><div id="zaw"></div><div id="stone"></div><div id="bscreen"></div>
 <div id="hud"><div class="t" id="htime">2:00</div><div id="hstat">Get ready</div><div id="hgear"></div></div>
 <div id="banner"></div><div id="heart" aria-live="polite"><button id="hbtn" aria-label="Pump your heart"><span id="hring"></span><span id="hicon">&#10084;</span></button><div id="hlbl">Press H on the beat</div><div id="hbar"><i></i></div></div><div id="xhair" aria-hidden="true"></div>
 <div id="hint">WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu</div>
@@ -101,7 +102,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
       <div><b>Ripping</b><p>The monster tears off arms, tails and heads. Lose a leg and you hop, lose both and you crawl. Lose too much and you start bleeding out: press H (or tap the heart) on the beat, and 10 good beats in a row stops the bleeding. Lose your head and you watch until the next round.</p></div>
       <div><b>Fight back</b><p>Floating goo blasters give 8 knockback shots. Clay cat grenades (G or phone Cat) yowl and stun the monster for 5 seconds. Q (phone Dash) lunges you forward with your sun spirit, knocking back anyone in front. <span id="monhelp">Watch out for the monster's tail swing: it sweeps sideways and slices anyone it hits in half.</span></p></div>
     </div>
-    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 42 (Dec 3): guts, the Hollow Idol monster, heartbeat mini-game, smoother models and blood, multiplayer backup sources, smaller Rustgrip claw, robotic Rustgrip, new cleaver and throw, bigger Fish Golem</p>
+    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 43 (Dec 3): max gore (way more blood, guts, bone shards, blood on screen), the Hollow Idol is now the fastest thing in the game, heartbeat mini-game, smoother models and blood, multiplayer backup sources, smaller Rustgrip claw, robotic Rustgrip, new cleaver and throw, bigger Fish Golem</p>
     <p id="net">Connecting to multiplayer…</p>
     <div id="p2p" hidden>
       <div class="prow"><button id="phost" class="alt">Host a game</button><input id="pcode" maxlength="5" placeholder="Code" autocomplete="off" aria-label="Room code"><button id="pjoin" class="alt">Join</button></div>
@@ -112,7 +113,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     <div class="nk" id="monrow">Monster <select id="monsel" aria-label="Monster"></select> <span id="monlock" class="lock"></span></div>
     <div class="nk" id="colrow">Lizard colour <span id="swatches"></span><input type="color" id="colpick" aria-label="Pick any colour"></div>
     <div class="nk" id="gfxrow">Graphics <select id="gfxsel" aria-label="Graphics quality"><option value="high">High (best looking)</option><option value="low">Low (smoother on older phones)</option></select></div>
-    <label class="nk gk"><input type="checkbox" id="gore"> Gore (blood when lizards get ripped)</label>
+    <label class="nk gk"><input type="checkbox" id="gore"> Gore (max blood, guts and bones)</label>
     <div class="btns">
       <button id="bdesk">Play</button>
     </div>
@@ -955,7 +956,7 @@ const LEG_G=joinGeo([...limb(0,0,0,0,-0.25,-0.04,0.085,0.058),...limb(0,-0.25,-0
 const HALF_G=(()=>{const g=new THREE.SphereGeometry(1,16,12);g.scale(0.2,0.14,0.3);return g;})();
 const crumbMats=new Map();function crumbMat(c){if(!crumbMats.has(c))crumbMats.set(c,printMat({color:c}));return crumbMats.get(c);}
 function colOf(p){return p.isP?myColor():p.isR?p.col:((BOT[+String(p.id).slice(1)]||[0,0xff7a2f])[1]);}
-function addDebris(m,pos,vel,life){m.position.copy(pos);scene.add(m);debris.push({m,v:vel,w:new V3(rnd()-0.5,rnd()-0.5,rnd()-0.5).multiplyScalar(14),life});while(debris.length>(COARSE?40:70)){const d=debris.shift();scene.remove(d.m);}}
+function addDebris(m,pos,vel,life){m.position.copy(pos);scene.add(m);debris.push({m,v:vel,w:new V3(rnd()-0.5,rnd()-0.5,rnd()-0.5).multiplyScalar(14),life});while(debris.length>(COARSE?80:150)){const d=debris.shift();scene.remove(d.m);}}
 // guts: a coil of intestine and a few organs spill onto the ground on big wounds
 const gutM=new THREE.MeshStandardMaterial({color:0xc4606c,roughness:0.28,metalness:0.05,emissive:0x2a0508}),liverM=new THREE.MeshStandardMaterial({color:0x5c0f18,roughness:0.3,emissive:0x140204}),
   stomM=new THREE.MeshStandardMaterial({color:0xd48a86,roughness:0.35,emissive:0x1c0606});const gutsList=[];
@@ -966,7 +967,11 @@ function spillGuts(pos,dirv,big){if(!gore)return;const g=new THREE.Group();const
   const o1=new THREE.Mesh(SGe,liverM);o1.scale.set(0.11,0.035,0.07);o1.position.set(0.18,0.03,0.08);g.add(o1);
   if(big){const o2=new THREE.Mesh(SGe,stomM);o2.scale.set(0.07,0.045,0.09);o2.position.set(-0.12,0.04,0.2);g.add(o2);
     for(const sx of [-1,1]){const k=new THREE.Mesh(SGe,liverM);k.scale.set(0.03,0.022,0.045);k.position.set(sx*0.08+0.25,0.02,-0.12);g.add(k);}}
-  g.scale.setScalar(0.2);gutsList.push({g,t:0,life:28});while(gutsList.length>8){const o=gutsList.shift();scene.remove(o.g);}
+  if(big){const rib=new THREE.Group();for(let k=0;k<5;k++){const r=new THREE.Mesh(new THREE.TorusGeometry(0.09-k*0.006,0.009,5,12,Math.PI*1.1),boneM);r.position.z=k*0.035;r.rotation.z=Math.PI*0.95;rib.add(r);}
+    rib.add(new THREE.Mesh(new THREE.CylinderGeometry(0.014,0.014,0.2,6).rotateX(Math.PI/2).translate(0,0.09,0.07),boneM));rib.position.set(-0.25,0.03,-0.1);rib.rotation.set(0.3,rnd()*3,1.3);g.add(rib);
+    const h=new THREE.Mesh(SGe,liverM);h.scale.set(0.045,0.05,0.04);h.position.set(0.05,0.04,-0.22);g.add(h);
+    {const c2=new THREE.Mesh(gutCoil(10,0.18,true,rnd()*7),gutM);c2.position.set(0.3,0,0.25);g.add(c2);}}
+  g.scale.setScalar(0.2);gutsList.push({g,t:0,life:90});while(gutsList.length>(COARSE?12:24)){const o=gutsList.shift();scene.remove(o.g);}
   bloodPool(pos.x,pos.z,big?1.2:0.8);}
 function gutsStep(dt){for(let i=gutsList.length-1;i>=0;i--){const o=gutsList[i];o.t+=dt;o.life-=dt;const k=Math.min(1,o.t/0.35);o.g.scale.setScalar(o.life<1.5?Math.max(0.01,o.life/1.5):0.2+0.8*k);if(o.life<=0||!gore){scene.remove(o.g);gutsList.splice(i,1);}}}
 const GUT_HANG=gutCoil(9,0.09,false,1.3);
@@ -991,10 +996,10 @@ function popPart(p,bit,was){
   m.scale.multiplyScalar(bit&(1|2|32|64)?HIPK*0.8:bit&(8192|16384)?1:USC);m.rotation.y=partYaw(p)+(bit===L_ARML?Math.PI:0);
   const out=new V3().subVectors(pos,p.pos);out.y=0;if(out.lengthSq()<1e-4)out.set(rnd()-0.5,0,rnd()-0.5);out.normalize();
   const big=bit===L_HEAD||bit===L_HALF;
-  addDebris(m,pos,out.clone().multiplyScalar(3.5).add(new V3(0,big?4.5:5.5,0)),big?14:10);const dd=debris[debris.length-1];dd.drip=gore;
+  addDebris(m,pos,out.clone().multiplyScalar(3.5).add(new V3(0,big?4.5:5.5,0)),big?60:45);const dd=debris[debris.length-1];dd.drip=gore;
   if(gore&&cap&&bit!==L_EYEL&&bit!==L_EYER){m.updateMatrixWorld(true);addStrands(p,bit,dd,new V3(cap[0],cap[1],cap[2]));}
   crumbBurst(pos,col,gore?4:10);
-  if(gore){bloodSpurt(pos,out,big?55:34);bloodSpurt(pos,UP,big?24:10);bloodSplat(pos.x,pos.z,big?0.9:0.6);if(big)bloodPool(p.pos.x,p.pos.z,1.4);}
+  if(gore){bloodSpurt(pos,out,big?55:34);bloodSpurt(pos,UP,big?24:10);bloodSplat(pos.x,pos.z,big?0.9:0.6);bloodPool(p.pos.x,p.pos.z,big?1.4:0.7);boneShards(pos,big?6:3);if(bit===L_HEAD)spillGuts(p.pos,out,false);}
   camera.getWorldPosition(_cp);if(_cp.distanceTo(pos)<30)ripSound();
 }
 function debrisStep(dt){
@@ -1177,8 +1182,11 @@ function tailSwing(o,d){
     if(amHost)for(const b of bots)if(b.active&&!b.it&&alive(b)&&inSlam(o,d,b)){setLost(b,(b.lost|0)|L_HALF|L_HEAD,true);sliceFx(b);deathNote(b);}
   }catch(e){console.error(e);}},320);
 }
-function crushFx(p){const c=colOf(p);crumbBurst(p.pos,c,16);if(gore){bloodSplat(p.pos.x,p.pos.z,1.1);bloodSpurt(p.pos,null,26);}camera.getWorldPosition(_cp);if(_cp.distanceTo(p.pos)<30)ripSound();}
-function sliceFx(p){if(!gore)return;bloodSplat(p.pos.x,p.pos.z,0.9);bloodSpurt(p.pos,null,30);}
+function crushFx(p){const c=colOf(p);crumbBurst(p.pos,c,16);if(gore){bloodSplat(p.pos.x,p.pos.z,1.6);bloodSpurt(p.pos,null,40);bloodSpurt(p.pos,UP,30);boneShards(p.pos,12);}camera.getWorldPosition(_cp);if(_cp.distanceTo(p.pos)<30)ripSound();}
+function sliceFx(p){if(!gore)return;bloodSplat(p.pos.x,p.pos.z,1.2);bloodSpurt(p.pos,null,40);boneShards(p.pos,6);}
+const SHARD_G=new THREE.TetrahedronGeometry(0.03,0);
+function boneShards(pos,n){if(!gore)return;for(let i=0;i<n;i++){const m=new THREE.Mesh(SHARD_G,boneM);m.scale.set(0.6+rnd(),0.6+rnd()*2,0.6+rnd());addDebris(m,pos.clone().add(_bsv.set(rnd()-0.5,rnd()*0.3,rnd()-0.5).multiplyScalar(0.3)),new V3((rnd()-0.5)*7,2+rnd()*5,(rnd()-0.5)*7),40);}}
+const _bsv=new V3();
 function crushMine(){if(P.it||!alive(P))return;setLost(P,(P.lost|0)|L_HALF|L_HEAD,true);sliceFx(P);const ov=$(gore?'#blood':'#goo');ov.style.opacity=1;setTimeout(()=>ov.style.opacity=0,900);die('Sliced in half by the tail swing! Spectating until the next round');}
 // ----- playing as the monster: normal walking, claws, tail swing -----
 let throwT=0,landT=0,airT=0,fpPh=0,ripCD=0,ripT=0,ripHand=1,monOnGround=false,monJump=false,monWalk=0;
@@ -1196,7 +1204,7 @@ function monsterStep(dt){
   if(jumpT>=0){jumpT=-1;monJump=true;}
   P.stun-=dt;
   if(IDOL()){idolSeenT-=dt;if(idolSeenT<=0){idolSeenT=0.1;idolSeen=watchedAt(P.pos,P);}}else idolSeen=false;
-  const sp=P.stun>0||(IDOL()&&idolSeen)?0:IDOL()?(run?11:8.5):FG()?(run?6.1:4.1):(run?7.2:4.8),k=IDOL()&&idolSeen?1:1-Math.exp(-(monOnGround?10:1.5)*dt);
+  const sp=P.stun>0||(IDOL()&&idolSeen)?0:IDOL()?(run?13:10):FG()?(run?6.1:4.1):(run?7.2:4.8),k=IDOL()&&idolSeen?1:1-Math.exp(-(monOnGround?10:1.5)*dt);
   P.vel.x+=(_t.x*sp-P.vel.x)*k;P.vel.z+=(_t.z*sp-P.vel.z)*k;
   if(monJump){monJump=false;if(monOnGround&&P.stun<=0&&!(IDOL()&&idolSeen)){P.vel.y=6.2;monOnGround=false;}}
   P.vel.y-=G*dt;rig.position.addScaledVector(P.vel,dt);
@@ -1340,17 +1348,21 @@ const bpoolM=new THREE.MeshBasicMaterial({color:0x6e0710,transparent:true,opacit
 const bsplats=[];
 // splats and pools share materials and shrink away at the end instead of fading (cheaper on phones)
 function addSplat(x,z,r,mat,grow,life){const y=groundH(x,z);const m=new THREE.Mesh(splatG,mat);m.scale.setScalar(grow?0.05:r);m.position.set(x,y+0.03+(grow?0.005:0),z);const n=groundN(x,z);m.lookAt(_t.copy(m.position).add(n));m.rotateZ(rnd()*6);scene.add(m);
-  bsplats.push({m,life,r,grow,t:0});while(bsplats.length>(COARSE?36:70)){const s=bsplats.shift();scene.remove(s.m);}}
-function bloodSplat(x,z,r){if(gore)addSplat(x,z,r,bsplatM,false,60);}
-function bloodPool(x,z,r){if(gore)addSplat(x,z,r,bpoolM,true,90);}
+  bsplats.push({m,life,r,grow,t:0});while(bsplats.length>(COARSE?90:180)){const s=bsplats.shift();scene.remove(s.m);}}
+function bloodSplat(x,z,r){if(gore){addSplat(x,z,r*1.4,bsplatM,false,150);for(let i=0;i<3;i++){const a=rnd()*7,d=r*(0.8+rnd()*1.4);addSplat(x+Math.cos(a)*d,z+Math.sin(a)*d,r*(0.2+rnd()*0.35),bsplatM,false,150);}}}
+function bloodPool(x,z,r){if(gore)addSplat(x,z,r*1.5,bpoolM,true,200);}
+// blood that hits the screen when gore happens right next to you
+let scrBlood=0;function screenSplat(pos,n){if(!gore||state==='menu')return;camera.getWorldPosition(_scp);const d=_scp.distanceTo(pos);if(d>3.2)return;const el=$('#bscreen');if(!el)return;
+  scrBlood=Math.min(1,scrBlood+(3.2-d)/3.2*Math.min(1,n/40));const b=[];for(let i=0;i<5+Math.floor(rnd()*5);i++){const x=(rnd()*100)|0,y=(rnd()*100)|0,r=(4+rnd()*12)|0;b.push(`radial-gradient(circle at ${x}% ${y}%,rgba(120,0,8,.85) ${r*0.55}%,rgba(90,0,6,.5) ${r*0.8}%,transparent ${r}%)`);}el.style.background=b.join(',');}
+const _scp=new V3();
 // all flying blood drops are one instanced mesh: a single draw call
-const DROPN=COARSE?160:320,dP=new Float32Array(DROPN*3),dV=new Float32Array(DROPN*3),dS=new Float32Array(DROPN);let dHead=0;
+const DROPN=COARSE?600:1200,dP=new Float32Array(DROPN*3),dV=new Float32Array(DROPN*3),dS=new Float32Array(DROPN);let dHead=0;
 const DROP_G=new THREE.SphereGeometry(1,10,8);const dropIM=new THREE.InstancedMesh(DROP_G,bloodM,DROPN);dropIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);dropIM.frustumCulled=false;dropIM.count=DROPN;scene.add(dropIM);
 const _m4=new THREE.Matrix4(),zeroM=new THREE.Matrix4().makeScale(0,0,0);for(let i=0;i<DROPN;i++)dropIM.setMatrixAt(i,zeroM);
 const drops={get length(){let n=0;for(let i=0;i<DROPN;i++)if(dS[i]>0)n++;return n;}};
 function clearDrops(){dS.fill(0);}
 function bloodDrop(pos,vel,size){const i=dHead;dHead=(dHead+1)%DROPN;dP[i*3]=pos.x;dP[i*3+1]=pos.y;dP[i*3+2]=pos.z;dV[i*3]=vel.x;dV[i*3+1]=vel.y;dV[i*3+2]=vel.z;dS[i]=size;}
-function bloodSpurt(pos,dirv,n){if(!gore)return;for(let i=0;i<n;i++){const v=_d.set(rnd()-0.5,rnd()*0.6+0.2,rnd()-0.5).multiplyScalar(4);if(dirv)v.addScaledVector(dirv,3+rnd()*4);bloodDrop(pos,v,0.01+rnd()*0.018);}}
+function bloodSpurt(pos,dirv,n){if(!gore)return;n=Math.round(n*2.5);screenSplat(pos,n);for(let i=0;i<n;i++){const v=_d.set(rnd()-0.5,rnd()*0.6+0.2,rnd()-0.5).multiplyScalar(4);if(dirv)v.addScaledVector(dirv,3+rnd()*6);bloodDrop(pos,v,0.01+rnd()*0.024);}}
 const UPY=new V3(0,1,0),_dv=new V3(),_dp=new V3(),_ds=new V3(),_dq=new THREE.Quaternion();
 function dropsStep(dt){
   let any=false;
@@ -1385,13 +1397,13 @@ function showStumps(b){if(!b.stumps)return;const l=b.lost|0,s=b.stumps,g=gore,hO
 function bleedStep(dt){
   if(!gore)return;
   for(const p of parts){if(!p.lost||p.it||p===P)continue;const live=alive(p);
-    if(!live){p.deadT=(p.deadT||0)+dt;if(p.deadT>14)continue;}else p.deadT=0;
-    p.bleed=(p.bleed||0)-dt;if(p.bleed>0)continue;p.bleed=live?0.2:0.45;
+    if(!live){p.deadT=(p.deadT||0)+dt;if(p.deadT>40)continue;}else p.deadT=0;
+    p.bleed=(p.bleed||0)-dt;if(p.bleed>0)continue;p.bleed=live?0.12:0.3;
     const l=p.lost;for(const k of BITS){if(!(l&k))continue;
       if((k===32&&l&1)||(k===64&&l&2)||(k===128&&l&(4|2048))||(k===4&&l&2048)||((k===256||k===512||k===1024)&&headGone(l))||(k===8&&!headGone(l)))continue;
       anchorW(p,k,_a);const out=_q.subVectors(_a,p.pos);out.y=0;if(out.lengthSq()>1e-4)out.normalize();
-      const n=live?2:1;for(let j=0;j<n;j++)bloodDrop(_a,_cp.set(out.x*(live?1.6:0.3)+(rnd()-0.5)*0.6,(live?1.6:0.3)+rnd()*0.8,out.z*(live?1.6:0.3)+(rnd()-0.5)*0.6),0.01+rnd()*0.014);}}
-  for(const d of debris)if(d.drip&&d.life>1.5){d.dt=(d.dt||0)-dt;if(d.dt<=0){d.dt=0.1;bloodDrop(d.m.position,_cp.set(0,-0.5,0),0.009+rnd()*0.01);}}
+      const n=live?5:2;for(let j=0;j<n;j++)bloodDrop(_a,_cp.set(out.x*(live?1.6:0.3)+(rnd()-0.5)*0.6,(live?1.6:0.3)+rnd()*0.8,out.z*(live?1.6:0.3)+(rnd()-0.5)*0.6),0.01+rnd()*0.014);}}
+  for(const d of debris)if(d.drip&&d.life>1.5){d.dt=(d.dt||0)-dt;if(d.dt<=0){d.dt=0.04;bloodDrop(d.m.position,_cp.set(0,-0.5,0),0.009+rnd()*0.01);}}
 }
 // ----- cat grenade: a clay cat that yowls, bursts in a puff, and stuns the monster for 5 seconds -----
 const CAT_STUN=5,CAT_R=3.6,MON_K=1.4;
@@ -1821,7 +1833,7 @@ function paintMonSel(){const sel=$('#monsel');sel.innerHTML='';[['0','Canyon Rap
 const MON_HELP=[["Watch out for the Canyon Raptor's tail swing: it sweeps sideways and slices anyone it hits in half.","Monster (Canyon Raptor): WASD or the stick walks, Shift sprints, click, F or Rip tears off a part, E or Tail swings the tail."],
   ["Watch out for the Rustgrip's hook: it grabs a lizard from a distance and reels them in, or yanks the Rustgrip over to a wall.","Monster (Rustgrip): WASD or the stick walks, Shift runs, click, F or Rip tears off a part, Q, right-click or Hook fires the hook."],
   ["Watch out for the Fish Golem: its thrown cleavers rip parts off, and if it lands a jump on you, you get crushed flat.","Monster (Fish Golem): WASD or the stick walks, Shift sprints, click, F or Rip tears off a part, Q, right-click or Knife throws the cleaver, Space jumps (land on lizards to crush them)."],
-  ["Watch out for the Hollow Idol: a stone statue that can only move while no lizard is looking at it. Keep your eyes on it, because one grab takes your head.","Monster (Hollow Idol): you turn to stone whenever a lizard looks at you. While nobody is watching, WASD or the stick moves you fast and click, F or Rip takes a head."]];
+  ["Watch out for the Hollow Idol: a stone statue that can only move while no lizard is looking at it. Keep your eyes on it, because one grab takes your head.","Monster (Hollow Idol): you turn to stone whenever a lizard looks at you. While nobody is watching, WASD or the stick moves you faster than anything else in the game and click, F or Rip takes a head."]];
 function paintMonHelp(){const h=MON_HELP[monPick]||MON_HELP[0];$('#monhelp').textContent=h[0];$('#monctl').textContent=h[1];}
 $('#monsel').onchange=()=>{monPick=parseInt($('#monsel').value)|0;if(monLocked(monPick))monPick=0;try{localStorage.setItem('gila-mon',String(monPick));}catch(e){}if(!P.it)P.mt=monPick;paintMonHelp();};
 paintMonHelp();
@@ -1990,9 +2002,10 @@ const FG=()=>P.it&&P.mt===2;
 // ----- fourth monster: the Hollow Idol, a weathered sandstone lizard statue that can only move while nobody watches it -----
 const IDOL=()=>P.it&&P.mt===3,IDOL_K=1.75;let idolSeen=false,idolSeenT=0;
 // is anyone looking at this spot? lizards within 45 m whose view cone (about 40 degrees off centre) covers it, with nothing in between
+const _idq=new V3(),_idq0=new V3(),_idn=new V3();
 function watchedAt(pos,ignore){for(const p of parts){if(p===ignore||p.it||!alive(p)||(p.lost&(L_EYEL|L_EYER))===(L_EYEL|L_EYER))continue;
   const y=p.isP?camYaw():p.isR?p.yaw:p.g.rotation.y;const ex=p.pos.x,ey=p.pos.y+0.5,ez=p.pos.z;const vx=pos.x-ex,vy=pos.y+0.6-ey,vz=pos.z-ez,L=Math.hypot(vx,vy,vz);if(L>45||L<0.01)continue;
-  if((-Math.sin(y)*vx-Math.cos(y)*vz)/L<0.77)continue;let blocked=false;for(let k=1;k<12;k++){const f=k/12;_q.set(ex+vx*f,ey+vy*f,ez+vz*f);const q0=_cp.copy(_q);if(resolve(_q,0.05,_n)&&_q.distanceTo(q0)>0.01){blocked=true;break;}}if(!blocked)return true;}return false;}
+  if((-Math.sin(y)*vx-Math.cos(y)*vz)/L<0.77)continue;let blocked=false;for(let k=1;k<12;k++){const f=k/12;_idq.set(ex+vx*f,ey+vy*f,ez+vz*f);_idq0.copy(_idq);if(resolve(_idq,0.05,_idn)&&_idq.distanceTo(_idq0)>0.01){blocked=true;break;}}if(!blocked)return true;}return false;}
 const stoneM=printMat({map:tex('rock').map,normalMap:tex('rock').normal,normalScale:new THREE.Vector2(1.1,1.1),color:0xb8ab96,roughness:0.95}),stoneDk=printMat({color:0x6e6455,roughness:1}),
   mossM=printMat({color:0x5f7a3a,roughness:1}),hollowM=new THREE.MeshBasicMaterial({color:0x0a0604});
 const IDOL_M=(()=>{const L=makeLizard(0xb8ab96,77);L.g.visible=false;L.isIdol=true;
@@ -2334,7 +2347,7 @@ function frame(){
   if(state==='desk'&&alive(P))fpAnim(dt);
   bloodyT-=dt;{const k=gore&&bloodyT>0?Math.min(1,bloodyT/3)*0.75:0;if(P.it){handMat.color.setHex(RG()?RUST_SKIN:FG()?FISH_SKIN:0x2fa7b8).lerp(_bc.setHex(0x8a0a12),k*0.5);handClawM.color.setHex(RG()?RUST_METAL:0xf3ead2).lerp(_bc.setHex(0x9a0e16),k);}MON.bone.color.setHex(0xf3ead2).lerp(_bc.setHex(0x9a0e16),k);}
   for(const m of RUST_BOT.gears)if(m.parent&&m.visible!==false)m.rotation.z+=dt*2.5;
-  gutsStep(dt);placeMonster(dt);tailFxStep(dt);debrisStep(dt);strandStep(dt);dropsStep(dt);bleedStep(dt);catStep(dt);
+  gutsStep(dt);if(scrBlood>0){scrBlood=Math.max(0,scrBlood-dt*0.35);$('#bscreen').style.opacity=gore?Math.min(1,scrBlood*1.3).toFixed(2):'0';}placeMonster(dt);tailFxStep(dt);debrisStep(dt);strandStep(dt);dropsStep(dt);bleedStep(dt);catStep(dt);
   if(stopT<=0)MON.dizzy-=dt;{const m=parts.find(p=>p.it);dizzy.visible=MON.dizzy>0&&!!m&&m!==P;if(dizzy.visible){dizzy.position.set(m.pos.x,m.pos.y-0.45+2.35,m.pos.z);dizzy.rotation.y+=dt*3;}}
   {const tt=performance.now()/1000;for(const f of flies){if(stopT<=0)f.a+=dt*f.s;f.g.position.set(GARDEN.x+Math.cos(f.a)*f.r*GR/2.8,GARDEN.y+f.h+Math.sin(f.a*3)*0.15,GARDEN.z+Math.sin(f.a*1.3)*f.r*GR/2.8);f.g.rotation.y=-f.a;const fl=stopT>0?0.4:Math.sin(tt*25+f.r*9)*0.9;f.w1.rotation.z=fl;f.w2.rotation.z=-fl;}}
   for(const w of weeds){w.ph+=dt;if(stopT<=0)w.m.position.x+=w.v*dt;w.m.position.y=groundH(w.m.position.x,w.m.position.z)+0.35+Math.abs(Math.sin(w.ph*2.2))*0.4;if(stopT<=0)w.m.rotation.z-=w.v*dt/0.35;if(w.m.position.x>W-1){w.m.position.x=-W+1;w.m.position.z=(rnd()-0.5)*2*(W-2);}}
