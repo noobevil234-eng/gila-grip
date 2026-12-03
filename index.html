@@ -93,7 +93,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
       <div><b>Ripping</b><p>The monster tears off arms, tails and heads. Lose a leg and you hop, lose both and you crawl. Lose your head and you watch until the next round.</p></div>
       <div><b>Fight back</b><p>Floating goo blasters give 8 knockback shots. Clay cat grenades (G or phone Cat) yowl and stun the monster for 5 seconds. Q (phone Dash) lunges you forward with your sun spirit, knocking back anyone in front. Watch out for the monster's tail swing: it sweeps sideways and slices anyone it hits in half.</p></div>
     </div>
-    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 35 (Dec 3): new cleaver and throw, bigger Fish Golem</p>
+    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 36 (Dec 3): Rustgrip claw arm fixed, new cleaver and throw, bigger Fish Golem</p>
     <p id="net">Connecting to multiplayer…</p>
     <div id="p2p" hidden>
       <div class="prow"><button id="phost" class="alt">Host a game</button><input id="pcode" maxlength="5" placeholder="Code" autocomplete="off" aria-label="Room code"><button id="pjoin" class="alt">Join</button></div>
@@ -867,7 +867,7 @@ function placeLizard(b,dt){
     F.hip.position.set(F.sx*LHX,LHY,LHZ);F.hip.rotation.set(hx,0,F.sx*(0.06+0.04*mv));F.knee.rotation.x=kx;F.ank.rotation.x=ax;}
   // arms: hang at the sides, swing against the legs, pump harder when running, fly up in a jump
   for(const L of b.legs){const ph=c+(L.sx<0?Math.PI:0),sw=Math.sin(ph)*(0.5+0.4*run)*mv,idle=0.04*Math.sin(tt*1.7+L.sx);
-    const dz=ARM_DROP-0.25*air-0.1*run,fx=-sw*gnd-1.0*air+idle;
+    const dz=ARM_DROP-0.25*air-0.1*run,fx=-sw*gnd-1.0*air+idle+(b.kit&&b.kit[0].visible&&L.sx<0?0.8:0);
     L.hip.rotation.set(fx,0,-L.sx*dz);L.knee.rotation.set(-(0.35+0.6*run)*gnd-0.5*air-0.25*mv*Math.max(0,-Math.sin(ph)),0,L.sx*(dz-0.15));}
   const sq=clamp(1+b.vel.y*0.03,0.9,1.12);b.body.scale.set(USC/Math.sqrt(sq),USC/Math.sqrt(sq),USC*sq);
   const bob=Math.abs(Math.sin(c))*0.035*mv*gnd,breathe=0.006*Math.sin(tt*2.2)*(1-mv);
@@ -1898,9 +1898,9 @@ function pullStep(p,dt){if(!(p.pull>0))return false;p.pull-=dt;_t.subVectors(p.p
 // extra parts that turn a remote lizard model into the Rustgrip: a rusted steel arm and claw, riveted back plates, glowing eyes
 function rustKit(L){const out=[];
   const arm=new THREE.Group();L.legs[0].knee.add(arm);out.push(arm);
-  part(new THREE.CylinderGeometry(0.06,0.065,0.16,8),rustM,arm,[0,-0.13,-0.01]);
+  part(new THREE.CylinderGeometry(0.068,0.075,0.2,10),rustM,arm,[0,-0.14,-0.01]);
   for(let k=0;k<2;k++)part(new THREE.TorusGeometry(0.066,0.012,5,12),steelM,arm,[0,-0.07-k*0.11,-0.01],null,[Math.PI/2,0,0]);
-  const cl=hookHead();cl.position.set(0,-0.3,-0.02);cl.rotation.x=-Math.PI/2;cl.scale.setScalar(1.5);craneOpen(cl,0.5);arm.add(cl);
+  const cl=hookHead();cl.position.set(0,-0.29,-0.02);cl.rotation.x=-Math.PI/2;cl.scale.setScalar(2.4);craneOpen(cl,0.5);arm.add(cl);
   const back=new THREE.Group();L.body.add(back);out.push(back);
   [[-0.2,0.17],[0.0,0.2],[0.2,0.18]].forEach(([z,y],i)=>{const m=part(new THREE.BoxGeometry(0.2-i*0.02,0.03,0.13),rustM,back,[0,y,z],null,[0,0,(i-1)*0.12]);
     [-1,1].forEach(sd=>part(SGs,steelM,back,[sd*0.07,y+0.018,z],[0.012,0.008,0.012]));});
@@ -2196,7 +2196,7 @@ function frame(){
     _t.copy(r.pos);r.pos.lerp(r.tpos,k);
     r.vel.lerp(_d.subVectors(r.pos,_t).divideScalar(Math.max(dt,1e-3)),0.3);r.onGround=Math.abs(r.vel.y)<1.2;
     const rg=r.it&&r.mt===1;if(rg&&!r.kit)r.kit=rustKit(r);if(r.kit)r.kit.forEach(m=>m.visible=rg);r.g.scale.setScalar(rg?2.1:1);
-    r.g.visible=!r.it||rg;if(!r.it||rg)placeLizard(r,dt);r.hands.forEach((h,i)=>{h.visible=(!r.it||rg)&&alive(r)&&!armGone(r.lost|0,i?1:-1);h.position.lerp(r.handPos[i],k*1.5>1?1:k*1.5);});
+    r.g.visible=!r.it||rg;if(!r.it||rg){placeLizard(r,dt);if(rg)r.g.position.y+=0.32*1.1;}r.hands.forEach((h,i)=>{h.visible=(!r.it||rg)&&alive(r)&&!armGone(r.lost|0,i?1:-1);h.position.lerp(r.handPos[i],k*1.5>1?1:k*1.5);});
   }
   weaponStep(dt);
   if(shakeT>0){shakeT-=dt;if(state==='desk')camera.rotation.z=Math.sin(shakeT*90)*0.03*shakeT/0.35;}else if(state==='desk')camera.rotation.z=0;
