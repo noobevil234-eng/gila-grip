@@ -76,6 +76,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 #tblink{right:max(196px,calc(env(safe-area-inset-right) + 168px));bottom:118px;width:64px;height:64px;background:rgba(216,204,180,.95);font-size:14px;display:none}
 #blinkui{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:200px;pointer-events:none;display:none;text-align:center;color:#f4ead6;font:600 13px system-ui;text-shadow:0 1px 2px #000}
 #blinkui .bar{height:8px;border-radius:5px;background:rgba(0,0,0,.45);overflow:hidden;margin-top:3px}#blinkui .fill{height:100%;width:0;background:linear-gradient(90deg,#d8ccb4,#e0563f)}
+#rage{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .2s;background:radial-gradient(circle,rgba(255,40,10,0) 45%,rgba(200,10,0,.85))}
 #lids{position:fixed;inset:0;pointer-events:none;opacity:0;background:#050302}
 #tcat{right:max(124px,calc(env(safe-area-inset-right) + 96px));bottom:118px;width:64px;height:64px;background:rgba(240,163,92,.95);font-size:14px;display:none}
 #blood{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(140,0,10,0),rgba(140,0,10,.75));opacity:0;transition:opacity .5s}
@@ -91,7 +92,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 </style>
 </head>
 <body>
-<div id="vig"></div><div id="goo"></div><div id="blood"></div><div id="eyeL" class="eyeh"></div><div id="eyeR" class="eyeh"></div><div id="blind"></div><div id="zaw"></div><div id="stone"></div><div id="bscreen"></div><div id="lids"></div><div id="blinkui"><span id="blinktx">Eyes</span><div class="bar"><div class="fill" id="blinkfill"></div></div></div>
+<div id="vig"></div><div id="goo"></div><div id="blood"></div><div id="eyeL" class="eyeh"></div><div id="eyeR" class="eyeh"></div><div id="blind"></div><div id="zaw"></div><div id="stone"></div><div id="bscreen"></div><div id="lids"></div><div id="rage"></div><div id="blinkui"><span id="blinktx">Eyes</span><div class="bar"><div class="fill" id="blinkfill"></div></div></div>
 <div id="hud"><div class="t" id="htime">2:00</div><div id="hstat">Get ready</div><div id="hgear"></div></div>
 <div id="banner"></div><div id="heart" aria-live="polite"><button id="hbtn" aria-label="Pump your heart"><span id="hring"></span><span id="hicon">&#10084;</span></button><div id="hlbl">Press H on the beat</div><div id="hbar"><i></i></div></div><div id="xhair" aria-hidden="true"></div>
 <div id="hint">WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu</div>
@@ -106,7 +107,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
       <div><b>Ripping</b><p>The monster tears off arms, tails and heads. Lose a leg and you hop, lose both and you crawl. Lose too much and you start bleeding out: press H (or tap the heart) on the beat, and 10 good beats in a row stops the bleeding. Lose your head and you watch until the next round.</p></div>
       <div><b>Fight back</b><p>Floating goo blasters give 8 knockback shots. Clay cat grenades (G or phone Cat) yowl and stun the monster for 5 seconds. Q (phone Dash) lunges you forward with your sun spirit, knocking back anyone in front. <span id="monhelp">Watch out for the monster's tail swing: it sweeps sideways and slices anyone it hits in half.</span></p></div>
     </div>
-    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 44 (Dec 3): Hollow Idol wings, tears and blinking (2 second blinks), max gore (way more blood, guts, bone shards, blood on screen), the Hollow Idol is now the fastest thing in the game, heartbeat mini-game, smoother models and blood, multiplayer backup sources, smaller Rustgrip claw, robotic Rustgrip, new cleaver and throw, bigger Fish Golem</p>
+    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 45 (Dec 3): new chainsaw monster the Merrymaker, Hollow Idol rage meter, Hollow Idol wings, tears and blinking (2 second blinks), max gore (way more blood, guts, bone shards, blood on screen), the Hollow Idol is now the fastest thing in the game, heartbeat mini-game, smoother models and blood, multiplayer backup sources, smaller Rustgrip claw, robotic Rustgrip, new cleaver and throw, bigger Fish Golem</p>
     <p id="net">Connecting to multiplayer…</p>
     <div id="p2p" hidden>
       <div class="prow"><button id="phost" class="alt">Host a game</button><input id="pcode" maxlength="5" placeholder="Code" autocomplete="off" aria-label="Room code"><button id="pjoin" class="alt">Join</button></div>
@@ -864,11 +865,17 @@ function botStep(b,dt){
 // b.mv blends smoothly between idle and running, b.air between standing and jumping.
 function placeLizard(b,dt){
   b.g.position.copy(b.pos);b.crown.visible=false;
-  if(!alive(b)){setBent(b,false);if(b.lost&16){b.body.position.y=-0.3;b.body.rotation.set(0,0,0);b.body.scale.set(1.35*USC,0.18*USC,1.15*USC);}else{b.body.position.y=-0.16;b.body.rotation.set(0.05,0,1.45);b.body.scale.setScalar(USC);}
-    b.legs.forEach(L=>{L.hip.rotation.set(0,L.sx*0.6,-L.sx*0.9);L.knee.rotation.set(0,0,0);});
-    b.feet.forEach(F=>{F.hip.position.set(F.sx*0.25,-0.22,0.25);F.hip.rotation.set(1.3,0,F.sx*0.5);F.knee.rotation.x=0.3;F.ank.rotation.x=0;});
+  if(!alive(b)){if(!(b.fallT>=0)){b.fallT=0;b.fall0=[b.body.position.y,b.body.rotation.x,b.body.rotation.z];b.fallS=rnd()<0.5?-1:1;}b.fallT+=dt;
+    const crush=!!(b.lost&16),T=crush?0.14:0.55,u=Math.min(1,b.fallT/T);
+    // ease-in topple (gravity), then a small bounce on impact
+    const k=crush?1-Math.pow(1-u,3):u*u,bo=crush?0:(b.fallT>T?Math.max(0,Math.sin((b.fallT-T)*14)*Math.exp(-(b.fallT-T)*7))*0.06:0);
+    const f0=b.fall0;if(u<1&&!crush&&b.fallT<0.02)setBent(b,true);if(b.fallT>0.25||crush)setBent(b,false);
+    if(crush){b.body.position.y=f0[0]+(-0.3-f0[0])*k;b.body.rotation.set(f0[1]+(0-f0[1])*k,0,0);b.body.scale.set(USC*(1+0.35*k),USC*(1-0.82*k),USC*(1+0.15*k));}
+    else{b.body.position.y=f0[0]+(-0.16-f0[0])*k+bo;b.body.rotation.set(f0[1]+(0.05-f0[1])*k,0,f0[2]+(1.45*b.fallS-f0[2])*k);b.body.scale.setScalar(USC);}
+    b.legs.forEach(L=>{L.hip.rotation.set(0,L.sx*0.6*k,-L.sx*(ARM_DROP+(0.9-ARM_DROP)*k)+Math.sin(b.fallT*9)*0.15*(1-u));L.knee.rotation.set(-0.4*(1-k),0,0);});
+    b.feet.forEach(F=>{F.hip.position.set(F.sx*(LHX+(0.25-LHX)*k),LHY+(-0.22-LHY)*k,LHZ+(0.25-LHZ)*k);F.hip.rotation.set(1.3*k,0,F.sx*0.5*k);F.knee.rotation.x=0.3*k+0.6*(1-k);F.ank.rotation.x=0;});
     if(!b.isR&&Math.hypot(b.vel.x,b.vel.z)>0.2)b.g.rotation.y=Math.atan2(-b.vel.x,-b.vel.z);else if(b.isR)b.g.rotation.y=b.yaw;return;}
-  b.body.rotation.z=0;setBent(b,true);
+  b.fallT=-1;b.body.rotation.z=0;setBent(b,true);
   const hs=b.vel.x*b.vel.x+b.vel.z*b.vel.z,spd=Math.sqrt(hs),e=1-Math.exp(-8*dt);
   if(b.eyes){const sy=isBlinking(b)?0.15:1;if(b.bkS!==sy){b.bkS=sy;for(const e of [...b.eyes[512],...b.eyes[1024]]){if(e.userData.sy===undefined)e.userData.sy=e.scale.y;e.scale.y=e.userData.sy*sy;}}}
   if(!b.isR&&b.stare){const it=parts.find(p=>p.it);if(it){let dy=Math.atan2(-(it.pos.x-b.pos.x),-(it.pos.z-b.pos.z))-b.g.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));b.g.rotation.y+=dy*Math.min(1,dt*8);}}
@@ -886,11 +893,14 @@ function placeLizard(b,dt){
   for(const L of b.legs){const ph=c+(L.sx<0?Math.PI:0),sw=Math.sin(ph)*(0.5+0.4*run)*mv,idle=0.04*Math.sin(tt*1.7+L.sx);
     const dz=ARM_DROP-0.25*air-0.1*run,fx=-sw*gnd-1.0*air+idle+(b.kit&&b.kit[0].visible&&L.sx<0?0.8:0);
     L.hip.rotation.set(fx,0,-L.sx*dz);L.knee.rotation.set(-(0.35+0.6*run)*gnd-0.5*air-0.25*mv*Math.max(0,-Math.sin(ph)),0,L.sx*(dz-0.15));}
-  const sq=clamp(1+b.vel.y*0.03,0.9,1.12);b.body.scale.set(USC/Math.sqrt(sq),USC/Math.sqrt(sq),USC*sq);
+  if(b.wasAir&&gnd>0.5&&(b.lastVy||0)<-3)b.land=Math.min(1,-(b.lastVy)/9);b.wasAir=gnd<=0.5;if(air>0.5)b.lastVy=b.vel.y;b.land=Math.max(0,(b.land||0)-dt*5);
+  {const yw=b.g.rotation.y,dyw=Math.atan2(Math.sin(yw-(b.pyaw??yw)),Math.cos(yw-(b.pyaw??yw)))/Math.max(dt,1e-3);b.pyaw=yw;b.bank=(b.bank||0)+(clamp(-dyw*0.05*mv,-0.22,0.22)-(b.bank||0))*(1-Math.exp(-6*dt));}
+  const lsq=Math.sin(Math.min(1,(1-b.land))*Math.PI)*b.land*0.5+b.land*0.12;
+  const sq=clamp(1+b.vel.y*0.03,0.9,1.12)*(1-lsq);b.body.scale.set(USC/Math.sqrt(sq),USC/Math.sqrt(sq),USC*sq);
   const bob=Math.abs(Math.sin(c))*0.035*mv*gnd,breathe=0.006*Math.sin(tt*2.2)*(1-mv);
   b.body.rotation.x=UPX+(0.1*mv+0.12*run)*gnd+0.03*Math.cos(c*2)*mv*gnd-0.12*air;
-  b.body.rotation.z=0.06*Math.sin(c)*mv*gnd;
-  b.body.position.y=UOY+bob+breathe+0.02*air-(legs===0?LEGUP*0.8:legs===1?0.04:0);
+  b.body.rotation.z=0.06*Math.sin(c)*mv*gnd+(b.bank||0);
+  b.body.position.y=UOY+bob+breathe+0.02*air-0.08*(b.land||0)-(legs===0?LEGUP*0.8:legs===1?0.04:0);
   wiggle(b,spd);
   b.tongue-=dt;if(b.tongue<0){const k=-b.tongue/0.35;b.tg.scale.z=Math.max(0.001,Math.sin(Math.min(k,1)*Math.PI));if(k>=1){b.tongue=1.5+rnd()*3.5;b.tg.scale.z=0.001;}}
 }
@@ -1121,8 +1131,8 @@ const MON=(()=>{
 })();
 function placeMonster(dt){
   const m=parts.find(p=>p.it),M=MON;
-  placeIdol(m&&m.mt===3&&m!==P&&!(m.isR&&m.fresh)?m:null,dt);
-  if(!m||m===P||(m.isR&&m.fresh)||m.mt===1||m.mt===2||m.mt===3){M.g.visible=false;placeFish(m&&m.mt===2&&m!==P&&!(m.isR&&m.fresh)?m:null,dt);return;}
+  placeIdol(m&&m.mt===3&&m!==P&&!(m.isR&&m.fresh)?m:null,dt);placeMerry(m&&m.mt===4&&m!==P&&!(m.isR&&m.fresh)?m:null,dt);fpSawStep(dt);
+  if(!m||m===P||(m.isR&&m.fresh)||m.mt===1||m.mt===2||m.mt===3||m.mt===4){M.g.visible=false;placeFish(m&&m.mt===2&&m!==P&&!(m.isR&&m.fresh)?m:null,dt);return;}
   FISH.g.visible=false;
   M.g.visible=true;M.g.scale.setScalar(MON_K);
   if(M.tn!==m.name){if(M.tag){M.g.remove(M.tag);freeSprite(M.tag);}M.tag=nameTag(m.name,'#7fe3ef');M.tag.position.y=2.45;M.g.add(M.tag);M.tn=m.name;}
@@ -1209,10 +1219,12 @@ function monsterStep(dt){
     run=!!(keys.ShiftLeft||keys.ShiftRight)||Math.hypot(joy.x,joy.y)>0.92;if(_t.lengthSq()>1)_t.normalize();_t.applyAxisAngle(UP,yaw);}
   if(jumpT>=0){jumpT=-1;monJump=true;}
   P.stun-=dt;
-  if(IDOL()){idolSeenT-=dt;if(idolSeenT<=0){idolSeenT=0.1;idolSeen=watchedAt(P.pos,P);}}else idolSeen=false;
-  const sp=P.stun>0||(IDOL()&&idolSeen)?0:IDOL()?(run?13:10):FG()?(run?6.1:4.1):(run?7.2:4.8),k=IDOL()&&idolSeen?1:1-Math.exp(-(monOnGround?10:1.5)*dt);
+  if(IDOL()){idolSeenT-=dt;if(idolSeenT<=0){idolSeenT=0.1;idolSeen=watchedAt(P.pos,P);}}else idolSeen=false;rageStep(dt);
+  const sp=P.stun>0||idolFrozen()?0:IDOL()?(run?13:10):FG()?(run?6.1:4.1):SAW()?(run?7.6:5.0):(run?7.2:4.8),k=idolFrozen()?1:1-Math.exp(-(monOnGround?10:1.5)*dt);
   P.vel.x+=(_t.x*sp-P.vel.x)*k;P.vel.z+=(_t.z*sp-P.vel.z)*k;
-  if(monJump){monJump=false;if(monOnGround&&P.stun<=0&&!(IDOL()&&idolSeen)){P.vel.y=IDOL()?8.5:6.2;monOnGround=false;}}
+  revCD-=dt;if(revT>0){revT-=dt;if(!SAW()||P.stun>0)revT=0;else{P.vel.x=revDir.x*12;P.vel.z=revDir.z*12;
+    for(const p of parts){if(p===P||p.it||!alive(p)||revHit.has(p))continue;if(p.pos.distanceTo(P.pos)<1.7){revHit.add(p);if(!exists(p,L_HALF)){for(const k of [L_ARML,L_ARMR])if(exists(p,k)&&!exists(p,L_HALF))doRip(p,k);}doRip(p,exists(p,L_HALF)?L_HALF:L_HEAD);}}}}
+  if(monJump){monJump=false;if(monOnGround&&P.stun<=0&&!idolFrozen()){P.vel.y=IDOL()?8.5:6.2;monOnGround=false;}}
   P.vel.y-=G*dt;rig.position.addScaledVector(P.vel,dt);
   rig.updateMatrixWorld();head.copy(camera.position).applyMatrix4(rig.matrixWorld);
   const wasAir=!monOnGround,fallV=P.vel.y;
@@ -1258,16 +1270,17 @@ function monsterHands(dt){
   }
 }
 function tryRip(hi){
-  if(!P.it||ripCD>0||state==='menu'||roundOver||(RG()&&P.stun>0)||(IDOL()&&idolSeen))return;
-  ripCD=0.55;ripT=0.3;ripHand=hi;strikeHand(hi);swishSound();
+  if(!P.it||ripCD>0||state==='menu'||roundOver||(RG()&&P.stun>0)||idolFrozen())return;
+  ripCD=SAW()?0.7:0.55;ripT=0.3;ripHand=hi;if(SAW()){fpSawT=0.55;sawSound(0.5);}else strikeHand(hi);swishSound();
   camera.getWorldPosition(_cp);headDir();
-  const pt=_cp.clone().addScaledVector(hd_,RG()?1.3:1.7);
-  let v=null,bd=RG()?1.7:2.1;
+  const pt=_cp.clone().addScaledVector(hd_,RG()?1.3:SAW()?1.9:1.7);
+  let v=null,bd=RG()?1.7:SAW()?2.5:2.1;
   for(const p of parts){if(p===P||!alive(p))continue;const d=p.pos.distanceTo(pt);if(d<bd){bd=d;v=p;}}
   if(!v)return;
   const q=_cp.clone().addScaledVector(hd_,_cp.distanceTo(v.pos));
   let bit=0,bb=1e9;for(const k of BITS){if(!exists(v,k))continue;const d=anchorW(v,k,_a).distanceTo(q)+(k===L_HALF?0.12:0);if(d<bb){bb=d;bit=k;}}
   if(!bit)return;
+  if(SAW()&&exists(v,L_HALF)&&(dmgScore(v.lost|0)>=2||rnd()<0.35))bit=L_HALF;
   doRip(v,IDOL()?L_HEAD:bit);
 }
 function monsterBotStep(b,dt){
@@ -1575,7 +1588,7 @@ function netStep(dt){
     const nm=cleanName(pr.n);
     if(nm!==r.name){r.name=nm;if(r.tagSprite){r.g.remove(r.tagSprite);freeSprite(r.tagSprite);}r.tagSprite=nameTag(nm,hexs(r.col));r.g.add(r.tagSprite);}
     r.tpos.copy(pp);if(r.fresh){r.pos.copy(pp);r.fresh=false;}
-    r.mt=clamp(num(pr.mt)|0,0,3);r.rblink=num(pr.bk)===1;
+    r.mt=clamp(num(pr.mt)|0,0,4);r.rblink=num(pr.bk)===1;r.rrage=num(pr.rg)===1;
     {let pc=typeof pr.c==='number'&&isFinite(pr.c)?(pr.c|0)&0xffffff:colFor(p.peer);if(r.it&&r.mt===1)pc=RUST_SKIN;if(pc!==r.col)recolorLizard(r,pc);}
     r.yaw=num(pr.y);r.gun.visible=num(pr.am)>0;r.catM.visible=num(pr.ct)>0;
     {const ls=num(pr.rd)===mapState.id?(num(pr.ls)|0)&L_MASK:0;if(ls!==(r.lost|0)){if(setLost(r,ls,true)&L_HEAD)deathNote(r);}}
@@ -1632,7 +1645,7 @@ function netSend(dt){
   const fy=camYaw();
   room.presence({play:pl,n:myName||null,p:pl?[r2(P.pos.x),r2(P.pos.y),r2(P.pos.z)]:null,
     h:pl?[r2(hw[0].x),r2(hw[0].y),r2(hw[0].z),r2(hw[1].x),r2(hw[1].y),r2(hw[1].z)]:null,y:r2(fy),
-    am:ammo,ct:cats,c:myCol,mt:P.it?(P.mt|0):0,bk:P.blink>0?1:0,ls:P.lost|0,rd:mapState.id,ev:myEv.filter(e=>performance.now()-e.t<1200).map(e=>e.a),
+    am:ammo,ct:cats,c:myCol,mt:P.it?(P.mt|0):0,bk:P.blink>0?1:0,rg:IDOL()&&idolRageT>0?1:0,ls:P.lost|0,rd:mapState.id,ev:myEv.filter(e=>performance.now()-e.t<1200).map(e=>e.a),
     g:pl&&amHost?hostState():null}).catch(()=>{});
 }
 
@@ -1746,7 +1759,7 @@ function startStop(ownerId,ownerName){
   
 }
 function tryStop(){
-  if(!P.it||RG()||FG()||IDOL()||stopCD>0||state==='menu'||roundOver||P.stun>0)return;
+  if(!P.it||RG()||FG()||IDOL()||SAW()||stopCD>0||state==='menu'||roundOver||P.stun>0)return;
   stopCD=TAIL_CD;const y=camYaw(),d=new V3(-Math.sin(y),0,-Math.cos(y)),o=P.pos.clone();tailSwing(o,d);pushEv(6,o,d);
 }
 function handleEvent(r,t,o,d){
@@ -1754,19 +1767,20 @@ function handleEvent(r,t,o,d){
   else if(t===1)startRush(r,o,d);
   else if(t===2&&stopT<=0&&r.it)startStop(r.id,r.name||'Someone');
   else if(t===3&&stopT<=0){const b=bots[clamp(Math.round(o.x),0,bots.length-1)];if(b&&b.it)startStop(b.id,b.name);}
-  else if(t===4){const m=parts.find(p=>p.it);if(m&&m.isR&&m===r){MON.jawT=0.45;MON.armT=0.4;}applyRip(o,dirBit(d));}
+  else if(t===4){const m=parts.find(p=>p.it);if(m&&m.isR&&m===r){MON.jawT=0.45;MON.armT=0.4;if(r.mt===4){r.sawT=0.55;sawSound(0.5);}}applyRip(o,dirBit(d));}
   else if(t===5)throwCat(r.id,o,d);
   else if(t===6){d.y=0;if(d.lengthSq()>0.01){d.normalize();tailSwing(o,d);}}
   else if(t===7)hookHit(r,o,d);
   else if(t===9&&r.it)fishStomp(o,false);
   else if(t===8)spawnKnife(r,o,d,false);
+  else if(t===10&&r.it){r.revT=0.85;sawSound(0.9);}
 }
 let tickT=0;
 function weaponStep(dt){
   fireCD-=dt;rushCD-=dt;stopCD-=dt;
   if(stopT>0){stopT-=dt;if((tickT-=dt)<=0){tickT=1;tap(0.08);}if(stopT<=0){stopT=0;stopOwner=null;timeTint(false);stopSound(false);if(state!=='menu')banner('Time moves again');}}
   if(wantFire){wantFire=false;P.it?tryRip(1):tryFire();}
-  if(wantRush){wantRush=false;P.it?(RG()?tryHook(0):FG()?tryKnife(1):tryRip(0)):tryRush();}
+  if(wantRush){wantRush=false;P.it?(RG()?tryHook(0):FG()?tryKnife(1):SAW()?tryRev():IDOL()?tryRage():tryRip(0)):tryRush();}
   if(wantStop){wantStop=false;tryStop();}
   if(wantCat){wantCat=false;tryCat(catHand);}
   ripCD-=dt;
@@ -1777,7 +1791,7 @@ function weaponStep(dt){
   if(gs>grantSeen){grantSeen=gs;if(state!=='menu'){ammo=8;banner('Goo blaster! 8 shots');chirp(false);}}
   myGun.visible=ammo>0&&state!=='menu';myGun.userData.tank.scale.y=0.05*Math.max(0.15,ammo/8);
   {const sh=$('#tshoot');sh.style.display=P.it||(ammo>0&&alive(P)&&!armGone(P.lost,1))?'block':'none';const lb=P.it?'Rip':'Shoot';if(sh.textContent!==lb)sh.textContent=lb;}
-  $('#tspirit').style.display=(P.it&&!RG())||!alive(P)?'none':'block';$('#tstop').style.display=P.it&&!RG()&&!FG()&&!IDOL()?'block':'none';{const lb=RG()?'Hook':FG()?'Knife':'Dash',e=$('#tspirit');if(e.textContent!==lb)e.textContent=lb;e.style.opacity=(RG()?hookCD:FG()?knifeCD:rushCD)>0?0.4:1;}if(FG())$('#tspirit').style.display=alive(P)?'block':'none';
+  $('#tspirit').style.display=(P.it&&!RG())||!alive(P)?'none':'block';$('#tstop').style.display=P.it&&!RG()&&!FG()&&!IDOL()&&!SAW()?'block':'none';{const lb=RG()?'Hook':FG()?'Knife':SAW()?'Rev':IDOL()?'Rage':'Dash',e=$('#tspirit');if(e.textContent!==lb)e.textContent=lb;e.style.opacity=(IDOL()?idolRage<1:(RG()?hookCD:FG()?knifeCD:SAW()?revCD:rushCD)>0)?0.4:1;}if(FG()||SAW()||IDOL())$('#tspirit').style.display=alive(P)?'block':'none';
   $('#tspirit').style.opacity=rushCD>0?0.4:1;$('#tstop').style.opacity=stopCD>0?0.4:1;
   const now=performance.now()/1000;
   for(const p of pickups){p.g.visible=p.on;p.ring.visible=p.on;if(stopT<=0){p.g.rotation.y+=dt*1.5;p.g.position.y=p.base+Math.sin(now*2+p.base)*0.12;}}
@@ -1809,9 +1823,9 @@ function applyIt(id){
   const was=P.it;curIt=id;[P,...bots,...remotes.values()].forEach(p=>p.it=p.id===id);
   const m=[P,...bots,...remotes.values()].find(p=>p.id===id);if(m&&m.lost)setLost(m,0);
   if(!P.it)P.mt=monPick;
-  handMat.color.setHex(P.it?(RG()?RUST_SKIN:FG()?FISH_SKIN:IDOL()?0xb8ab96:0x2fa7b8):0xe9c79a);handClawM.color.setHex(P.it?(RG()?RUST_METAL:FG()?0x3a3a40:IDOL()?0x6e6455:0xf3ead2):0x2a1c14);P.hands.forEach(h=>h.mesh.scale.setScalar(RG()?1.35:P.it?1.7:1));
+  handMat.color.setHex(P.it?MONHAND():0xe9c79a);handClawM.color.setHex(P.it?(RG()?RUST_METAL:FG()?0x3a3a40:IDOL()?0x6e6455:SAW()?0xb8a896:0xf3ead2):0x2a1c14);P.hands.forEach(h=>h.mesh.scale.setScalar(RG()?1.35:P.it?1.7:1));
   if(P.it){ammo=0;cats=0;}
-  if(P.it!==was&&state!=='menu'){if(state==='desk')camera.position.y=P.it&&!RG()?(IDOL()?1.9:2.4):RG()?RG_EYE:LIZ_EYE;P.stun=0;spawn();}
+  if(P.it!==was&&state!=='menu'){if(state==='desk')camera.position.y=P.it&&!RG()?(IDOL()?1.9:SAW()?1.85:2.4):RG()?RG_EYE:LIZ_EYE;P.stun=0;spawn();}
   $('#vig').style.opacity=0;
 }
 let bannerT=0;
@@ -1832,14 +1846,15 @@ const handsOf=p=>p===P?P.hands.map(h=>h.world):p.isR?p.handPos:null;
 let idolWon=(()=>{try{return localStorage.getItem('gila-idol')==='1';}catch(e){return false;}})();
 let brWins=0,rgWins=0,monPick=0;try{brWins=parseInt(localStorage.getItem('gila-brw')||'0')|0;rgWins=parseInt(localStorage.getItem('gila-rgw')||'0')|0;monPick=parseInt(localStorage.getItem('gila-mon')||'0')|0;}catch(e){}
 const rustOK=()=>brWins>=3,fishOK=()=>rgWins>=1,idolOK=()=>idolWon;
-const monLocked=v=>(v===1&&!rustOK())||(v===2&&!fishOK())||(v===3&&!idolOK());
-function paintMonSel(){const sel=$('#monsel');sel.innerHTML='';[['0','Canyon Raptor'],['1',rustOK()?'The Rustgrip':'The Rustgrip (locked)'],['2',fishOK()?'The Fish Golem':'The Fish Golem (locked)'],['3',idolOK()?'The Hollow Idol':'The Hollow Idol (locked)']].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;if(monLocked(+v))o.disabled=true;sel.appendChild(o);});
+const monLocked=v=>v<0||v>4||(v===1&&!rustOK())||(v===2&&!fishOK())||(v===3&&!idolOK());
+function paintMonSel(){const sel=$('#monsel');sel.innerHTML='';[['0','Canyon Raptor'],['1',rustOK()?'The Rustgrip':'The Rustgrip (locked)'],['2',fishOK()?'The Fish Golem':'The Fish Golem (locked)'],['3',idolOK()?'The Hollow Idol':'The Hollow Idol (locked)'],['4','The Merrymaker']].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;if(monLocked(+v))o.disabled=true;sel.appendChild(o);});
   if(monLocked(monPick))monPick=0;sel.value=String(monPick);
   $('#monlock').textContent=!rustOK()?'Win '+Math.max(0,3-brWins)+' more round'+(3-brWins===1?'':'s')+' as the monster in the Backrooms to unlock the Rustgrip':!fishOK()?'Win a round as the Rustgrip in the Backrooms to unlock the Fish Golem':'';if(!idolOK())$('#monlock').textContent+=($('#monlock').textContent?' · ':'')+'Finish a round as the monster without killing anyone to unlock the Hollow Idol';P.mt=monPick;}
 const MON_HELP=[["Watch out for the Canyon Raptor's tail swing: it sweeps sideways and slices anyone it hits in half.","Monster (Canyon Raptor): WASD or the stick walks, Shift sprints, click, F or Rip tears off a part, E or Tail swings the tail."],
   ["Watch out for the Rustgrip's hook: it grabs a lizard from a distance and reels them in, or yanks the Rustgrip over to a wall.","Monster (Rustgrip): WASD or the stick walks, Shift runs, click, F or Rip tears off a part, Q, right-click or Hook fires the hook."],
   ["Watch out for the Fish Golem: its thrown cleavers rip parts off, and if it lands a jump on you, you get crushed flat.","Monster (Fish Golem): WASD or the stick walks, Shift sprints, click, F or Rip tears off a part, Q, right-click or Knife throws the cleaver, Space jumps (land on lizards to crush them)."],
-  ["Watch out for the Hollow Idol: a stone statue that can only move while no lizard is looking at it. Keep your eyes on it, because one grab takes your head. Your eyes dry out and blink (watch the meter, or press B or tap Blink to blink early), so take turns blinking with your friends.","Monster (Hollow Idol): you turn to stone whenever a lizard looks at you, but lizards have to blink every few seconds. Your stone wings give you a big jump. While nobody is watching, WASD or the stick moves you faster than anything else in the game and click, F or Rip takes a head."]];
+  ["Watch out for the Hollow Idol: a stone statue that can only move while no lizard is looking at it. Keep your eyes on it, because one grab takes your head. Your eyes dry out and blink (watch the meter, or press B or tap Blink to blink early), so take turns blinking with your friends.","Monster (Hollow Idol): you turn to stone whenever a lizard looks at you, but lizards have to blink every few seconds. Your stone wings give you a big jump. While nobody is watching, WASD or the stick moves you faster than anything else in the game. Being stared at fills your rage meter, and when it's full Q, right-click or Rage lets you move while seen for 4 seconds and click, F or Rip takes a head."],
+  ["Watch out for the Merrymaker: a ragged figure in three grinning masks with a chainsaw. Its swings take limbs or cut you in half, and its rev charge slices through anything in its path. Scatter and shoot it with goo.","Monster (Merrymaker): WASD or the stick walks, Shift sprints, click, F or Rip swings the chainsaw (it can cut lizards in half), Q, right-click or Rev does a rev charge that cuts through every lizard it touches."]];
 function paintMonHelp(){const h=MON_HELP[monPick]||MON_HELP[0];$('#monhelp').textContent=h[0];$('#monctl').textContent=h[1];}
 $('#monsel').onchange=()=>{monPick=parseInt($('#monsel').value)|0;if(monLocked(monPick))monPick=0;try{localStorage.setItem('gila-mon',String(monPick));}catch(e){}if(!P.it)P.mt=monPick;paintMonHelp();};
 paintMonHelp();
@@ -2004,7 +2019,7 @@ function rustKit(L){const out=[];
   {const kn=L.legs[1].knee,sv=new THREE.Group();kn.add(sv);out.push(sv);part(new THREE.CylinderGeometry(0.045,0.045,0.05,12),steelM,sv,[0,0,0],null,[0,0,Math.PI/2]);gear(sv,0.03,0,0.03,0).rotation.y=Math.PI/2;}
   return out;}
 // ----- third monster: the Fish Golem, a hunched fish-headed brute that knuckle-walks, drags a finned tail and throws cleavers -----
-const FG=()=>P.it&&P.mt===2;
+const FG=()=>P.it&&P.mt===2,MONHAND=()=>RG()?RUST_SKIN:FG()?FISH_SKIN:IDOL()?0xb8ab96:P.mt===4?0xcfc0ad:0x2fa7b8;
 // ----- fourth monster: the Hollow Idol, a weathered sandstone lizard statue that can only move while nobody watches it -----
 const IDOL=()=>P.it&&P.mt===3,IDOL_K=1.75;
 // blinking keeps the Idol fair: while it is in play every lizard's eyes slowly dry out and must blink. A blinking lizard is not watching.
@@ -2013,6 +2028,13 @@ function blinkStep(p,dt,voluntary){if(!idolIn()||p.it||!alive(p)){p.dry=0;p.blin
   if(p.blink>0){p.blink-=dt;if(p.blink<=0){p.blink=0;p.dry=0;}return;}
   p.dry=(p.dry||0)+dt;if(voluntary||p.dry>=(p.isP?BLINK_DRY:(p.dryMax||(p.dryMax=5.5+rnd()*4)))){p.blink=BLINK_LEN;p.dryMax=0;}}
 const isBlinking=p=>p.isR?!!p.rblink:(p.blink||0)>0;let idolSeen=false,idolSeenT=0;
+// rage: the meter fills while lizards stare at the Idol (about 25 seconds of being watched). Unleashed, it can move while seen for 4 seconds.
+let idolRage=0,idolRageT=0;const RAGE_T=4,RAGE_FILL=25;const idolFrozen=()=>IDOL()&&idolSeen&&!(idolRageT>0);
+function tryRage(){if(!IDOL()||idolRage<1||idolRageT>0||state==='menu'||roundOver||!alive(P))return;idolRage=0;idolRageT=RAGE_T;banner('RAGE! Nothing can hold you for 4 seconds',true);ripSound();}
+function rageStep(dt){if(!IDOL()){idolRage=0;idolRageT=0;return;}if(idolRageT>0)idolRageT-=dt;else if(idolSeen&&!roundOver)idolRage=Math.min(1,idolRage+dt/RAGE_FILL);}
+let rageSeen=false;function rageFx(){const m=parts.find(p=>p.it&&p.mt===3&&alive(p));const on=!!m&&(m===P?idolRageT>0:!!m.rrage);
+  stoneM.emissive.setHex(on?0x4a0800:0);hollowM.color.setHex(on?0xff3010:0x0a0604);if(on&&!rageSeen&&m!==P&&state==='desk')banner('The Hollow Idol is ENRAGED! It can move while you watch. RUN!',true);rageSeen=on;
+  const r=$('#rage');if(r)r.style.opacity=state==='desk'&&on?(m===P?'0.55':'0.35'):'0';}
 // is anyone looking at this spot? lizards within 45 m whose view cone (about 40 degrees off centre) covers it, with nothing in between
 const _idq=new V3(),_idq0=new V3(),_idn=new V3();
 function watchedAt(pos,ignore){for(const p of parts){if(p===ignore||p.it||!alive(p)||(p.lost&(L_EYEL|L_EYER))===(L_EYEL|L_EYER))continue;
@@ -2061,7 +2083,7 @@ let IDOL_LEAN=0.12,IDOL_AX=0.3,IDOL_AZ=-0.4,IDOL_KX=-2.0,IDOL_KZ=1.9;
 const IDOL_POSES=[[1.0,1.1,0, 0.25,-0.3],[1.25,0.9,0,-0.3,0.25],[0.85,1.3,0,0.15,-0.15],[1.15,1.15,0,0.35,0.35]];
 function placeIdol(m,dt){const L=IDOL_M;if(!m){L.g.visible=false;return;}L.g.visible=true;
   const hs=Math.hypot(m.vel.x,m.vel.z),moving=hs>0.6;if(moving&&!L.was)L.pose=(L.pose+1+Math.floor(rnd()*2))%IDOL_POSES.length;L.was=moving;
-  L.g.position.copy(m.pos);L.g.position.y+=-0.45+0.32*IDOL_K;if(m.isR)L.g.rotation.y=m.yaw;else if(hs>0.3)L.g.rotation.y=Math.atan2(-m.vel.x,-m.vel.z);
+  L.g.position.copy(m.pos);L.g.position.y+=-0.45+0.32*IDOL_K;if(m.rrage||(m===P&&idolRageT>0)){L.g.position.x+=(rnd()-0.5)*0.05;L.g.position.z+=(rnd()-0.5)*0.05;}if(m.isR)L.g.rotation.y=m.yaw;else if(hs>0.3)L.g.rotation.y=Math.atan2(-m.vel.x,-m.vel.z);
   const q=IDOL_POSES[L.pose];setBent(L,true);L.body.rotation.set(UPX-IDOL_LEAN,0,0);L.body.position.y=UOY;
   L.legs.forEach((A,i)=>{A.hip.rotation.set(-q[i]*IDOL_AX,0,A.sx*IDOL_AZ);A.knee.rotation.set(-IDOL_KX,0,A.sx*IDOL_KZ);});
   L.feet.forEach((F,i)=>{F.hip.position.set(F.sx*LHX,LHY,LHZ);F.hip.rotation.set(q[3+i],0,F.sx*0.08);F.knee.rotation.x=Math.max(0,-q[3+i])*1.2+0.1;F.ank.rotation.x=-q[3+i]*0.5;});
@@ -2184,6 +2206,118 @@ function placeFish(m,dt){
   F.tsegs.forEach((t,i)=>{t.rotation.y=Math.sin(tt*2.4-i*0.8)*0.18*(1+mv)+sw*0.55;t.rotation.x=0.05*Math.sin(tt*1.7-i);});
   F.clv.visible=!(m.knifeT>0);if(m.knifeT>0){m.knifeT-=dt;const e=1-m.knifeT/0.5;F.arms[1].sh.rotation.x=-1.6*Math.max(0,1-e*1.6)+(e>0.2?2.2*Math.sin(Math.min(1,(e-0.2)/0.5)*Math.PI*0.5)*(1-Math.max(0,(e-0.7)/0.3)):0);F.arms[1].el.rotation.x=-0.6*(1-e);F.torso.rotation.y=-0.35*Math.sin(e*Math.PI);}else F.torso.rotation.y=0;
 }
+// ----- fifth monster: the Merrymaker, a ragged humanoid in a torn brown shirt with three grinning comedy masks and a chainsaw -----
+const SAW=()=>P.it&&P.mt===4,SAW_K=1;
+const mmShirt=printMat({color:0x6b4a2e,roughness:0.96}),mmShirtDk=printMat({color:0x3e2a19,roughness:1}),mmPants=printMat({color:0x18171b,roughness:0.9}),
+  mmSkin=printMat({color:0xcfc0ad,roughness:0.8}),mmShoe=printMat({color:0x2a1d14,roughness:0.7}),mmMask=printMat({color:0xf3efe4,roughness:0.35,side:THREE.DoubleSide}),
+  mmInk=new THREE.MeshBasicMaterial({color:0x0b0806}),mmBlush=printMat({color:0xd9737a,roughness:0.6}),
+  csBody=printMat({color:0xc2461d,roughness:0.55,metalness:0.1}),csMetal=printMat({color:0x9aa0a6,roughness:0.35,metalness:0.7}),csDark=printMat({color:0x26262a,roughness:0.6,metalness:0.4});
+function makeChainsaw(){const g=new THREE.Group();
+  part(new THREE.BoxGeometry(0.15,0.17,0.3),csBody,g,[0,0,0]);part(new THREE.BoxGeometry(0.155,0.06,0.12),csDark,g,[0,-0.08,0.04]);
+  part(new THREE.CylinderGeometry(0.035,0.035,0.06,10).rotateZ(Math.PI/2),csDark,g,[0.09,0.02,0.05]);
+  {const h=new THREE.Mesh(new THREE.TorusGeometry(0.075,0.014,6,14,Math.PI),csDark);h.position.set(0,0.085,-0.02);h.rotation.y=Math.PI/2;g.add(h);}
+  part(new THREE.BoxGeometry(0.04,0.05,0.16),csDark,g,[0,0.0,0.22]);
+  part(new THREE.CylinderGeometry(0.02,0.02,0.05,8),csMetal,g,[-0.05,0.1,0.08]);
+  const bar=new THREE.Group();bar.position.set(0,-0.01,-0.15);g.add(bar);
+  part(new THREE.BoxGeometry(0.022,0.075,0.72),csMetal,bar,[0,0,-0.36]);part(new THREE.CylinderGeometry(0.0375,0.0375,0.022,14).rotateZ(Math.PI/2),csMetal,bar,[0,0,-0.72]);
+  const TN=HQ?34:22,TG=new THREE.BoxGeometry(0.03,0.014,0.03),teeth=[];for(let i=0;i<TN;i++){const t=new THREE.Mesh(TG,csDark);bar.add(t);teeth.push(t);}
+  g.userData={bar,teeth,ph:0};return g;}
+function sawChain(s,dt,speed){const u=s.userData;u.ph=(u.ph+dt*speed)%1;const L=0.72,R=0.044,per=2*L+Math.PI*2*R*0.5*2;const n=u.teeth.length;
+  for(let i=0;i<n;i++){let d=((i/n+u.ph)%1)*per;const t=u.teeth[i];
+    if(d<L){t.position.set(0,R,-d);t.rotation.x=0;}else if((d-=L)<Math.PI*R){const a=d/R;t.position.set(0,Math.cos(a)*R,-L-Math.sin(a)*R);t.rotation.x=-a;}
+    else if((d-=Math.PI*R)<L){t.position.set(0,-R,-L+d);t.rotation.x=Math.PI;}else{d-=L;const a=d/R;t.position.set(0,-Math.cos(a)*R,Math.sin(a)*R);t.rotation.x=Math.PI-a;}}}
+function comedyMask(par,ang,tilt){const g=new THREE.Group();g.rotation.set(0,ang,tilt);par.add(g);
+  const sh=new THREE.Mesh(new THREE.SphereGeometry(0.158,18,14,Math.PI*1.5-0.95,1.9,0.45,1.95),mmMask);g.add(sh);
+  for(const s of [-1,1]){const e=new THREE.Mesh(new THREE.TorusGeometry(0.03,0.0085,5,12,Math.PI),mmInk);e.position.set(s*0.055,0.035,-0.158);g.add(e);
+    part(SGe,mmInk,g,[s*0.055,0.04,-0.156],[0.026,0.012,0.004]);part(SGe,mmBlush,g,[s*0.085,-0.02,-0.143],[0.022,0.016,0.006]);
+    part(new THREE.BoxGeometry(0.035,0.006,0.004),mmInk,g,[s*0.055,0.085,-0.152],null,[0,0,s*0.35]);}
+  {const m=new THREE.Mesh(new THREE.CircleGeometry(0.07,18,Math.PI,Math.PI),mmInk);m.position.set(0,-0.03,-0.158);g.add(m);
+   const lip=new THREE.Mesh(new THREE.TorusGeometry(0.07,0.009,5,18,Math.PI),mmMask);lip.rotation.z=Math.PI;lip.position.set(0,-0.03,-0.159);g.add(lip);
+   for(let i=-3;i<=3;i++)part(new THREE.BoxGeometry(0.012,0.016,0.004),mmMask,g,[i*0.016,-0.038,-0.16]);}
+  // cracks and grime
+  part(new THREE.BoxGeometry(0.004,0.06,0.004),mmInk,g,[0.03,0.07,-0.153],null,[0,0,0.5]);
+  return g;}
+function jag(par,y,r,n,M,minH,maxH,ry){for(let i=0;i<n;i++){if(rnd()<0.18)continue;const a=i/n*Math.PI*2,h=minH+rnd()*(maxH-minH),c=new THREE.Mesh(new THREE.ConeGeometry(0.035*(6.28*r/n/0.07),h,3),M);
+  c.rotation.x=Math.PI;c.position.set(Math.cos(a)*r,y-h/2,Math.sin(a)*r*(ry||1));c.rotation.y=-a;par.add(c);}}
+const MERRY=(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
+  const hips=new THREE.Group();hips.position.y=0.98;g.add(hips);
+  part(new THREE.CylinderGeometry(0.17,0.16,0.18,14),mmPants,hips,[0,0,0]);
+  const legs=[-1,1].map(sx=>{const hip=new THREE.Group();hip.position.set(sx*0.1,-0.04,0);hips.add(hip);
+    part(new THREE.CylinderGeometry(0.075,0.062,0.46,10).translate(0,-0.23,0),mmPants,hip,[0,0,0]);
+    const kn=new THREE.Group();kn.position.y=-0.46;hip.add(kn);part(SGe,mmPants,kn,[0,0,0],[0.065,0.065,0.065]);
+    part(new THREE.CylinderGeometry(0.06,0.05,0.44,10).translate(0,-0.22,0),mmPants,kn,[0,0,0]);
+    jag(kn,-0.4,0.058,8,mmPants,0.03,0.07);
+    const an=new THREE.Group();an.position.y=-0.46;kn.add(an);part(new THREE.BoxGeometry(0.1,0.07,0.22),mmShoe,an,[0,-0.01,-0.04]);
+    part(SGe,mmSkin,kn,[0,-0.43,0.01],[0.04,0.03,0.04]);return {hip,kn,an,sx};});
+  const torso=new THREE.Group();torso.position.y=0.06;hips.add(torso);
+  part(new THREE.CylinderGeometry(0.21,0.165,0.58,16).translate(0,0.29,0),mmShirt,torso,[0,0,0]);
+  part(SGe,mmShirt,torso,[0,0.56,0],[0.23,0.1,0.15]);
+  jag(torso,0.02,0.168,16,mmShirt,0.04,0.12);
+  // rips in the shirt with pale skin showing through
+  for(const [a,y,w,h] of [[-1.7,0.38,0.06,0.04],[-1.2,0.18,0.045,0.06],[0.4,0.3,0.05,0.035],[2.6,0.22,0.06,0.05],[-2.2,0.45,0.035,0.03]]){const r=0.185+y*0.04;
+    part(SGe,mmShirtDk,torso,[Math.cos(a)*r,y,Math.sin(a)*r],[w*1.25,h*1.25,0.02],[0,-a+Math.PI/2,0]);part(SGe,mmSkin,torso,[Math.cos(a)*(r+0.004),y,Math.sin(a)*(r+0.004)],[w,h,0.016],[0,-a+Math.PI/2,0]);}
+  part(new THREE.BoxGeometry(0.004,0.16,0.004),mmShirtDk,torso,[0.08,0.3,-0.205],null,[0,0,0.3]);
+  const arms=[-1,1].map(sx=>{const sh=new THREE.Group();sh.position.set(sx*0.25,0.52,0);torso.add(sh);
+    part(SGe,mmShirt,sh,[0,0,0],[0.075,0.075,0.075]);part(new THREE.CylinderGeometry(0.068,0.058,0.32,10).translate(0,-0.16,0),mmShirt,sh,[0,0,0]);
+    const el=new THREE.Group();el.position.y=-0.32;sh.add(el);part(SGe,mmShirt,el,[0,0,0],[0.06,0.06,0.06]);
+    part(new THREE.CylinderGeometry(0.058,0.05,0.2,10).translate(0,-0.1,0),mmShirt,el,[0,0,0]);jag(el,-0.19,0.052,9,mmShirt,0.03,0.09);
+    part(new THREE.CylinderGeometry(0.036,0.032,0.12,8).translate(0,-0.26,0),mmSkin,el,[0,0,0]);
+    const hand=new THREE.Group();hand.position.y=-0.33;el.add(hand);part(SGe,mmSkin,hand,[0,0,0],[0.045,0.055,0.035]);
+    for(let f=0;f<4;f++)part(new THREE.CylinderGeometry(0.01,0.008,0.06,5),mmSkin,hand,[(f-1.5)*0.018,-0.05,-0.01],null,[0.5,0,0]);
+    return {sh,el,hand,sx};});
+  const neck=new THREE.Group();neck.position.y=0.62;torso.add(neck);part(new THREE.CylinderGeometry(0.05,0.06,0.1,10).translate(0,0.05,0),mmSkin,neck,[0,0,0]);
+  const hd=new THREE.Group();hd.position.y=0.2;neck.add(hd);part(SGe,mmSkin,hd,[0,0,0],[0.13,0.15,0.13]);
+  for(let i=0;i<9;i++)part(new THREE.CylinderGeometry(0.008,0.002,0.12,4),mmInk,hd,[(rnd()-0.5)*0.14,0.13,(rnd()-0.5)*0.14],null,[(rnd()-0.5)*1.2,0,(rnd()-0.5)*1.2]);
+  const masks=[comedyMask(hd,0,0.05),comedyMask(hd,1.95,-0.22),comedyMask(hd,-1.95,0.25)];
+  // two straps holding the masks on
+  {const st=new THREE.Mesh(new THREE.TorusGeometry(0.157,0.008,5,24),mmShirtDk);st.rotation.x=Math.PI/2;st.position.y=0.03;hd.add(st);}
+  const saw=makeChainsaw();saw.position.set(0,-0.06,-0.02);saw.rotation.set(-1.75,0.15,0);arms[1].hand.add(saw);
+  g.traverse(o=>{if(o.isMesh&&HQ)o.castShadow=true;});
+  return {g,hips,torso,legs,arms,neck,hd,masks,saw,walk:0,yaw:0,mv:0,tag:null,tn:''};})();
+const ease=t=>t<0.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function placeMerry(m,dt){const S=MERRY;if(!m){S.g.visible=false;return;}S.g.visible=true;
+  if(S.tn!==m.name){if(S.tag){S.g.remove(S.tag);freeSprite(S.tag);}S.tag=nameTag(m.name,'#e8d6b8');S.tag.position.y=2.25;S.g.add(S.tag);S.tn=m.name;}
+  const hs=Math.hypot(m.vel.x,m.vel.z);S.mv+=(Math.min(1,hs/5)-S.mv)*(1-Math.exp(-8*dt));const mv=S.mv,tt=performance.now()/1000;
+  let ty=S.yaw;if(m.isR)ty=m.yaw;else if(hs>0.3)ty=Math.atan2(-m.vel.x,-m.vel.z);let dy=ty-S.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));S.yaw+=dy*Math.min(1,dt*9);S.g.rotation.y=S.yaw;
+  S.walk+=dt*(2+hs*1.5);const c=S.walk;
+  if(m.sawT>0)m.sawT-=dt;if(m.revT>0)m.revT-=dt;const rev=m.revT>0?Math.min(1,m.revT*4,(0.85-m.revT)*8):0;
+  // stride: thigh swings, knee bends on the back swing, foot rolls; hips bob twice per cycle and sway
+  S.legs.forEach(L=>{const ph=c+(L.sx<0?0:Math.PI),s=Math.sin(ph);L.hip.rotation.x=s*0.62*mv+rev*0.25;L.kn.rotation.x=-(0.08+Math.max(0,-Math.cos(ph))*1.1*mv+rev*0.3);L.an.rotation.x=-L.hip.rotation.x-L.kn.rotation.x*0.6;L.hip.rotation.z=L.sx*0.03;});
+  S.g.position.copy(m.pos);S.g.position.y+=-0.45+Math.abs(Math.cos(c))*0.06*mv-0.04*mv-rev*0.08;
+  S.hips.rotation.y=Math.sin(c)*0.12*mv;S.hips.rotation.z=Math.cos(c)*0.04*mv;
+  // idle: slow heavy breathing and a twitchy head that tilts so the masks catch the light
+  const br=Math.sin(tt*1.8)*(1-mv);
+  S.torso.rotation.set(0.12*mv+0.03*br+rev*0.45,-S.hips.rotation.y*1.4,0);S.torso.scale.set(1+0.015*br,1,1+0.015*br);
+  const tw=Math.sin(tt*0.7)+0.35*Math.sin(tt*5.3)*Math.max(0,Math.sin(tt*0.45));
+  S.hd.rotation.set(0.05*Math.sin(tt*1.1)-0.1*mv-rev*0.3,0.25*Math.sin(tt*0.38),0.28*tw*(1-0.6*mv));
+  S.masks.forEach((k,i)=>{k.position.y=0.004*Math.sin(tt*9+i*2)*(0.3+mv);});
+  // two-handed carry: saw jitters from the engine, swings with the walk
+  const A=S.arms[1],B=S.arms[0],j=0.012*Math.sin(tt*70);
+  let ash=-0.3+Math.sin(c)*0.08*mv,ael=-0.95,az=0.12,bsh=-0.4,bel=-0.95,bz=-0.7,tyw=0;
+  if(m.sawT>0){const e=1-m.sawT/0.55;// anticipation (raise and wind up), strike (diagonal sweep), follow-through (recover)
+    if(e<0.3){const k=ease(e/0.3);ash+=-1.3*k;ael+=0.5*k;tyw=0.55*k;bsh+=-0.8*k;}
+    else if(e<0.55){const k=ease((e-0.3)/0.25);ash+=-1.3+1.9*k;ael+=0.5-0.2*k;tyw=0.55-1.25*k;bsh+=-0.8+1.0*k;}
+    else{const k=ease((e-0.55)/0.45);ash+=0.6*(1-k);ael+=0.3*(1-k);tyw=-0.7*(1-k);bsh+=0.2*(1-k);}}
+  if(rev>0){ash+=-0.5*rev;ael+=0.6*rev;bsh+=-0.4*rev;}
+  A.sh.rotation.set(-(ash+j),-0.15,-az);A.el.rotation.set(-ael,0,0);B.sh.rotation.set(-(bsh+j),0.3,-bz);B.el.rotation.set(-bel,0,0);S.torso.rotation.y+=tyw;
+  S.saw.position.x=j*0.5;sawChain(S.saw,dt,m.sawT>0||rev>0?3.2:0.9);}
+// first-person chainsaw held in front of the camera
+const FPSAW=(()=>{const s=makeChainsaw();s.visible=false;s.position.set(0.3,-0.36,-0.5);camera.add(s);return s;})();let fpSawT=0;
+function fpSawStep(dt){const on=SAW()&&alive(P)&&state==='desk';FPSAW.visible=on;if(!on)return;const tt=performance.now()/1000;
+  if(fpSawT>0)fpSawT-=dt;const e=fpSawT>0?1-fpSawT/0.55:-1;let rx=0.12,ry=0.22,rz=0.15,x=0.4,y=-0.44;
+  if(e>=0){if(e<0.3){const k=ease(e/0.3);rx+=0.7*k;rz-=0.4*k;x+=0.08*k;y+=0.12*k;}else if(e<0.55){const k=ease((e-0.3)/0.25);rx+=0.7-1.3*k;rz+=-0.4+1.1*k;x+=0.08-0.36*k;y+=0.12-0.2*k;}
+    else{const k=ease((e-0.55)/0.45);rx+=-0.6*(1-k);rz+=0.7*(1-k);x+=-0.28*(1-k);y+=-0.08*(1-k);}}
+  if(revT>0){rx-=0.15;y+=0.05;}
+  const sh=0.004*Math.sin(tt*80)+(revT>0?0.006*Math.sin(tt*130):0);FPSAW.position.set(x+sh,y+sh*0.6+Math.sin(monWalk*1.0)*0.015,-0.72);FPSAW.rotation.set(rx,ry,rz);
+  sawChain(FPSAW,dt,fpSawT>0||revT>0?3.2:1);}
+// saw rev dash: a short charge with the saw out that cuts any lizard it touches in half
+let revCD=0,revT=0;const revHit=new Set(),revDir=new V3();
+function tryRev(){if(!SAW()||revCD>0||P.stun>0||state==='menu'||roundOver||!alive(P))return;revCD=7;revT=0.85;revHit.clear();headDir();revDir.copy(hd_);revDir.y=0;if(revDir.lengthSq()<1e-4)revDir.set(0,0,-1);revDir.normalize();
+  pushEv(10,P.pos.clone(),revDir.clone());sawSound(0.9);}
+function sawSound(len){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),o2=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter();o.type='sawtooth';o2.type='square';
+  o.frequency.setValueAtTime(70,t);o.frequency.linearRampToValueAtTime(150,t+0.15);o.frequency.linearRampToValueAtTime(120,t+len);o2.frequency.setValueAtTime(37,t);
+  f.type='lowpass';f.frequency.value=1600;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.22,t+0.05);g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+  o.connect(f);o2.connect(f);f.connect(g).connect(ac.destination);o.start(t);o2.start(t);o.stop(t+len+0.05);o2.stop(t+len+0.05);}
 // thrown cleavers: spin through the air, rip a part off the first lizard they hit, or stick in a wall
 const knives=[];
 function spawnKnife(owner,o,d,mine){
@@ -2325,15 +2459,16 @@ function hud(){
   else if(!alive(P))s='Ripped! Spectating until the next round · '+left+' left';
   else s='Survive '+(mon?mon.name:'the monster')+' · '+left+' left'+(P.lost?' · lost '+BITS.filter(k=>P.lost&k&&k!==8&&k!==2048).length+' parts':'');
   $('#hstat').textContent=s+(remotes.size?' · '+(remotes.size+1)+' players':'');
-  if(IDOL())$('#hgear').textContent=idolSeen?'SEEN: you are stone. Wait until they look away':'Unseen: move! '+(ripCD>0?'Claws...':'Grab ready');
+  if(IDOL())$('#hgear').textContent=(idolRageT>0?'RAGE: move freely for '+Math.ceil(idolRageT)+'s! ':idolSeen?'SEEN: you are stone. Wait until they look away. ':'Unseen: move! ')+(ripCD>0?'Claws...':'Grab ready')+' · Rage '+(idolRage>=1?'READY (Q or right-click)':Math.floor(idolRage*100)+'%');
+  else if(SAW())$('#hgear').textContent=(P.stun>0?'Stunned! ':'')+(ripCD>0?'Saw swinging...':'Saw ready')+' · '+(revT>0?'REVVING!':revCD>0?'Rev charge in '+Math.ceil(revCD)+'s':'Rev charge ready');
   else if(P.it)$('#hgear').textContent=(P.stun>0?'Stunned! ':'')+(ripCD>0?'Claws...':'Claws ready')+' · '+(RG()?(hookCD>0?'Hook in '+Math.ceil(hookCD)+'s':'Hook ready'):(FG()?(knifeCD>0?'Cleaver in '+Math.ceil(knifeCD)+'s · Jump on lizards to crush them':'Cleaver ready · Jump on lizards to crush them'):'')+(FG()?'':(stopCD>0?'Tail swing in '+Math.ceil(stopCD)+'s':'Tail swing ready')));
   else $('#hgear').textContent=!alive(P)?'':(P.bleedT>0?'BLEEDING OUT: '+Math.ceil(P.bleedT)+'s · ':'')+(meFrozen()?'Frozen in time! ':'')+(ammo>0?'Goo: '+ammo+' · ':'')+(cats>0?'Cats: '+cats+' · ':'')+(rushCD>0?'Dash in '+Math.ceil(rushCD)+'s':'Dash ready');
-  const ht=FG()?'WASD walk · Shift sprint · Space jump (land on lizards to crush them) · Click/F rip · Q or right-click throw cleaver · Esc menu':RG()?'WASD walk · Shift run · Space jump · Click/F rip · Q or right-click hook · Esc menu':P.it?'WASD walk · Shift sprint · Space jump · Click/F rip · E tail swing · Esc menu':'WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu';
+  const ht=SAW()?'WASD walk · Shift sprint · Space jump · Click/F chainsaw swing · Q or right-click rev charge (cuts lizards in half) · Esc menu':FG()?'WASD walk · Shift sprint · Space jump (land on lizards to crush them) · Click/F rip · Q or right-click throw cleaver · Esc menu':RG()?'WASD walk · Shift run · Space jump · Click/F rip · Q or right-click hook · Esc menu':P.it?'WASD walk · Shift sprint · Space jump · Click/F rip · E tail swing · Esc menu':'WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu';
   if($('#hint').textContent!==ht)$('#hint').textContent=ht;
 }
 function othersPlaying(){return remotes.size>0;}
 function startPlay(mode){
-  state=mode;setLost(P,0);if(state==='desk')camera.position.y=P.it&&!RG()?(IDOL()?1.9:2.4):RG()?RG_EYE:LIZ_EYE;spawn();
+  state=mode;setLost(P,0);if(state==='desk')camera.position.y=P.it&&!RG()?(IDOL()?1.9:SAW()?1.85:2.4):RG()?RG_EYE:LIZ_EYE;spawn();
   if(!othersPlaying())newRound();else{const m=parts.find(p=>p.it);banner('Joined! '+(m?m.name+' is the monster. Run!':'Run!'));}
 }
 $('#bdesk').onclick=()=>{
@@ -2364,7 +2499,7 @@ function frame(){
    const on=state==='desk'&&idolIn()&&!P.it&&alive(P);$('#blinkui').style.display=on?'block':'none';$('#tblink').style.display=on&&isTouch?'block':'none';
    const lid=on&&P.blink>0?Math.min(1,(BLINK_LEN-P.blink)/0.15,P.blink/0.2):0;$('#lids').style.opacity=lid.toFixed(2);
    if(on){$('#blinkfill').style.width=Math.min(100,(P.dry||0)/BLINK_DRY*100).toFixed(1)+'%';const t=P.blink>0?'Blinking!':(P.dry>BLINK_DRY-1.5?'Eyes drying out... (B to blink now)':'Eyes: keep watching the Idol (B to blink)');if($('#blinktx').textContent!==t)$('#blinktx').textContent=t;}}
-  {const st=state==='desk'&&IDOL()&&idolSeen?'1':'0';if($('#stone').style.opacity!==st)$('#stone').style.opacity=st;}
+  {const st=state==='desk'&&idolFrozen()?'1':'0';if($('#stone').style.opacity!==st)$('#stone').style.opacity=st;}
   {const x=$('#xhair'),on=state==='desk'&&alive(P)&&(FG()||RG());x.style.display=on?'block':'none';if(on&&FG()){if((xhairT-=dt)<=0){xhairT=0.1;x.classList.toggle('lock',!!knifeTarget());}}else x.classList.remove('lock');}
   if(state!=='menu')fingerStep(dt);
   backroomsStep();
@@ -2390,9 +2525,9 @@ function frame(){
   weaponStep(dt);
   if(shakeT>0){shakeT-=dt;if(state==='desk')camera.rotation.z=Math.sin(shakeT*90)*0.03*shakeT/0.35;}else if(state==='desk')camera.rotation.z=0;
   if(state==='desk'&&alive(P))fpAnim(dt);
-  bloodyT-=dt;{const k=gore&&bloodyT>0?Math.min(1,bloodyT/3)*0.75:0;if(P.it){handMat.color.setHex(RG()?RUST_SKIN:FG()?FISH_SKIN:0x2fa7b8).lerp(_bc.setHex(0x8a0a12),k*0.5);handClawM.color.setHex(RG()?RUST_METAL:0xf3ead2).lerp(_bc.setHex(0x9a0e16),k);}MON.bone.color.setHex(0xf3ead2).lerp(_bc.setHex(0x9a0e16),k);}
+  bloodyT-=dt;{const k=gore&&bloodyT>0?Math.min(1,bloodyT/3)*0.75:0;if(P.it){handMat.color.setHex(MONHAND()).lerp(_bc.setHex(0x8a0a12),k*0.5);handClawM.color.setHex(RG()?RUST_METAL:0xf3ead2).lerp(_bc.setHex(0x9a0e16),k);}MON.bone.color.setHex(0xf3ead2).lerp(_bc.setHex(0x9a0e16),k);}
   for(const m of RUST_BOT.gears)if(m.parent&&m.visible!==false)m.rotation.z+=dt*2.5;
-  gutsStep(dt);if(scrBlood>0){scrBlood=Math.max(0,scrBlood-dt*0.35);$('#bscreen').style.opacity=gore?Math.min(1,scrBlood*1.3).toFixed(2):'0';}placeMonster(dt);tailFxStep(dt);debrisStep(dt);strandStep(dt);dropsStep(dt);bleedStep(dt);catStep(dt);
+  gutsStep(dt);rageFx();if(scrBlood>0){scrBlood=Math.max(0,scrBlood-dt*0.35);$('#bscreen').style.opacity=gore?Math.min(1,scrBlood*1.3).toFixed(2):'0';}placeMonster(dt);tailFxStep(dt);debrisStep(dt);strandStep(dt);dropsStep(dt);bleedStep(dt);catStep(dt);
   if(stopT<=0)MON.dizzy-=dt;{const m=parts.find(p=>p.it);dizzy.visible=MON.dizzy>0&&!!m&&m!==P;if(dizzy.visible){dizzy.position.set(m.pos.x,m.pos.y-0.45+2.35,m.pos.z);dizzy.rotation.y+=dt*3;}}
   {const tt=performance.now()/1000;for(const f of flies){if(stopT<=0)f.a+=dt*f.s;f.g.position.set(GARDEN.x+Math.cos(f.a)*f.r*GR/2.8,GARDEN.y+f.h+Math.sin(f.a*3)*0.15,GARDEN.z+Math.sin(f.a*1.3)*f.r*GR/2.8);f.g.rotation.y=-f.a;const fl=stopT>0?0.4:Math.sin(tt*25+f.r*9)*0.9;f.w1.rotation.z=fl;f.w2.rotation.z=-fl;}}
   for(const w of weeds){w.ph+=dt;if(stopT<=0)w.m.position.x+=w.v*dt;w.m.position.y=groundH(w.m.position.x,w.m.position.z)+0.35+Math.abs(Math.sin(w.ph*2.2))*0.4;if(stopT<=0)w.m.rotation.z-=w.v*dt/0.35;if(w.m.position.x>W-1){w.m.position.x=-W+1;w.m.position.z=(rnd()-0.5)*2*(W-2);}}
