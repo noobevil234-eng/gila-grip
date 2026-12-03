@@ -93,7 +93,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
       <div><b>Ripping</b><p>The monster tears off arms, tails and heads. Lose a leg and you hop, lose both and you crawl. Lose your head and you watch until the next round.</p></div>
       <div><b>Fight back</b><p>Floating goo blasters give 8 knockback shots. Clay cat grenades (G or phone Cat) yowl and stun the monster for 5 seconds. Q (phone Dash) lunges you forward with your sun spirit, knocking back anyone in front. Watch out for the monster's tail swing: it sweeps sideways and slices anyone it hits in half.</p></div>
     </div>
-    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 36 (Dec 3): Rustgrip claw arm fixed, new cleaver and throw, bigger Fish Golem</p>
+    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 37 (Dec 3): robotic Rustgrip with torn-open chunks, new cleaver and throw, bigger Fish Golem</p>
     <p id="net">Connecting to multiplayer…</p>
     <div id="p2p" hidden>
       <div class="prow"><button id="phost" class="alt">Host a game</button><input id="pcode" maxlength="5" placeholder="Code" autocomplete="off" aria-label="Room code"><button id="pjoin" class="alt">Join</button></div>
@@ -1820,6 +1820,9 @@ const RG=()=>P.it&&P.mt===1;
 const RUST_SKIN=0x56604c,RUST_METAL=0x9a8f84,HOOK_CD=3,HOOK_R=16;let hookCD=0;
 const rustM=printMat({color:0x8a5a3a,roughness:0.6,metalness:0.4}),steelM=new THREE.MeshStandardMaterial({color:0x9aa0a6,roughness:0.35,metalness:0.7}),
   glowM=new THREE.MeshBasicMaterial({color:0xff3a2a}),ropeM=new THREE.MeshLambertMaterial({color:0x6b4a2a});
+const RUST_BOT={cav:new THREE.MeshStandardMaterial({color:0x2a120c,roughness:0.9,emissive:0x0c0402}),rim:printMat({color:0x3a1810,roughness:0.85}),chrome:new THREE.MeshStandardMaterial({color:0xd8dee4,roughness:0.15,metalness:0.6,emissive:0x202428}),
+  brass:new THREE.MeshStandardMaterial({color:0xc89a40,roughness:0.35,metalness:0.5}),wR:new THREE.MeshStandardMaterial({color:0xc0201a,roughness:0.5}),wY:new THREE.MeshStandardMaterial({color:0xe0b020,roughness:0.5}),wB:new THREE.MeshStandardMaterial({color:0x2050c0,roughness:0.5}),
+  tooth:new THREE.BoxGeometry(0.008,0.01,0.012),gears:[]};
 // the grappling claw: a steel cuff with three hooked prongs
 // the Rustgrip's grabber: a lattice shaft, a hex hub and three jointed steel prongs that open and snap shut
 const CRANE=(()=>{const sh=[],L=[[-1,-1],[1,-1],[1,1],[-1,1]];
@@ -1905,6 +1908,41 @@ function rustKit(L){const out=[];
   [[-0.2,0.17],[0.0,0.2],[0.2,0.18]].forEach(([z,y],i)=>{const m=part(new THREE.BoxGeometry(0.2-i*0.02,0.03,0.13),rustM,back,[0,y,z],null,[0,0,(i-1)*0.12]);
     [-1,1].forEach(sd=>part(SGs,steelM,back,[sd*0.07,y+0.018,z],[0.012,0.008,0.012]));});
   [-1,1].forEach(sd=>{const e=part(SGs,glowM,L.body,[sd*0.113,0.137,-0.668],[0.022,0.024,0.01]);bendObj(e,L.bent);L.headParts.push(e);out.push(e);L.eyes[sd<0?512:1024].push(e);});
+  // robot under the skin: torn-away chunks show a dark cavity with a ragged rim, and inside it steel ribs, gears, pistons and wiring
+  const RB=RUST_BOT,q=new THREE.Quaternion(),Z=new V3(0,0,1);
+  const surf=(z,a,lift)=>{const [w,h,yc]=prof(z),s2=Math.sin(a),c2=Math.cos(a),hh=s2<0?h*0.72:h;const n=new V3(c2/Math.max(w,0.01),s2/Math.max(hh,0.01),0).normalize();return {p:new V3(c2*w,yc+s2*hh,z).addScaledVector(n,lift||0),n};};
+  const chunk=(z,a,rx,ry,fill,head)=>{const {p,n}=surf(z,a,-0.005),g=new THREE.Group();g.position.copy(p);g.quaternion.copy(q.setFromUnitVectors(Z,n));L.body.add(g);
+    part(SGe,RB.cav,g,[0,0,0.004],[rx,ry,0.03]);part(new THREE.TorusGeometry(1,0.18,5,HQ?18:10),RB.rim,g,[0,0,0.006],[rx,ry,0.1]);fill(g,rx,ry);
+    if(head){g.userData.b0=null;bendObj(g,L.bent);L.headParts.push(g);}out.push(g);return g;};
+  const gear=(g,x,y,r,z)=>{const m=new THREE.Group();m.position.set(x,y,z||0.01);g.add(m);part(new THREE.CylinderGeometry(r,r,0.012,HQ?16:10),RB.chrome,m,[0,0,0],null,[Math.PI/2,0,0]);
+    for(let k=0;k<(HQ?10:6);k++){const t=k/(HQ?10:6)*Math.PI*2;part(RB.tooth,RB.chrome,m,[Math.cos(t)*r,Math.sin(t)*r,0],null,[0,0,t]);}part(new THREE.CylinderGeometry(r*0.3,r*0.3,0.02,8),RB.brass,m,[0,0,0.004],null,[Math.PI/2,0,0]);RB.gears.push(m);return m;};
+  const wire=(g,pts,mat)=>{const v=pts.map(a=>new V3(...a));g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(v),HQ?16:8,0.006,5,false),mat));};
+  // belly: steel ribs and a spinning gear
+  chunk(-0.02,-1.3,0.13,0.11,(g,rx,ry)=>{for(let k=-1;k<=1;k++)part(new THREE.CylinderGeometry(0.009,0.009,rx*1.7,6),RB.chrome,g,[0,k*ry*0.55,0.012],null,[0,0,Math.PI/2]);gear(g,0.025,0,0.038,0.02);
+    wire(g,[[-0.06,-0.04,0.01],[-0.02,-0.02,0.02],[0.03,0.04,0.012]],RB.wR);});
+  // upper chest: torn open over chrome ribs
+  chunk(-0.27,-1.0,0.09,0.06,(g,rx,ry)=>{for(let k=-1;k<=1;k++)part(new THREE.TorusGeometry(0.05,0.006,5,12,Math.PI),RB.chrome,g,[0,k*0.022,0.01],[1.3,0.5,1]);wire(g,[[-0.07,0.02,0.006],[0,0.035,0.02],[0.07,0.0,0.006]],RB.wY);});
+  // a big chunk of the left hip gone: thigh joint and steel bone
+  chunk(0.22,Math.PI+0.6,0.08,0.09,(g,rx,ry)=>{part(SGe,RB.chrome,g,[0,0,0.014],[0.035,0.035,0.03]);part(new THREE.CylinderGeometry(0.012,0.012,ry*1.5,8),steelM,g,[0.01,-0.03,0.012],null,[0,0,0.3]);gear(g,-0.04,0.04,0.022,0.02);});
+  // left flank: a piston and bundled wires
+  chunk(0.12,Math.PI+0.15,0.06,0.1,(g,rx,ry)=>{part(new THREE.CylinderGeometry(0.014,0.014,ry*1.5,8),steelM,g,[0,0,0.012]);part(new THREE.CylinderGeometry(0.009,0.009,ry*1.0,8),RB.chrome,g,[0,ry*0.7,0.012]);
+    wire(g,[[-0.04,-0.08,0.008],[-0.02,0,0.02],[-0.035,0.08,0.008]],RB.wY);wire(g,[[0.035,-0.08,0.008],[0.02,0.0,0.018],[0.04,0.08,0.008]],RB.wB);});
+  // upper back near the shoulder: exposed spine plates
+  chunk(-0.25,1.75,0.07,0.06,(g,rx,ry)=>{for(let k=-1;k<=1;k++)part(new THREE.BoxGeometry(0.05,0.012,0.012),steelM,g,[0,k*0.025,0.014]);gear(g,-0.035,0.02,0.018,0.02);});
+  // face: one cheek torn open over a chrome skull plate
+  chunk(-0.6,0.15,0.055,0.045,(g,rx,ry)=>{part(SGe,RB.chrome,g,[0,0,0.008],[rx*0.8,ry*0.8,0.025]);part(new THREE.CylinderGeometry(0.006,0.006,0.01,8),RB.brass,g,[0.025,0.015,0.03],null,[Math.PI/2,0,0]);part(new THREE.CylinderGeometry(0.006,0.006,0.01,8),RB.brass,g,[-0.02,-0.015,0.03],null,[Math.PI/2,0,0]);},true);
+  // tail: a ring of skin missing, steel vertebrae showing
+  chunk(0.75,0.4,0.05,0.045,(g,rx,ry)=>{for(let k=-1;k<=1;k++)part(new THREE.CylinderGeometry(0.018,0.018,0.012,8),steelM,g,[k*0.025,0,0.01],null,[0,0,Math.PI/2]);wire(g,[[-0.04,0.01,0.01],[0,0.02,0.016],[0.04,0.01,0.01]],RB.wR);},true);
+  // steel rings around both glowing eyes and a riveted metal jaw plate
+  [-1,1].forEach(sd=>{const r=part(new THREE.TorusGeometry(0.03,0.008,6,HQ?18:10),RB.chrome,L.body,[sd*0.113,0.137,-0.664],null,[0,sd*0.5,0]);r.userData.b0=null;bendObj(r,L.bent);L.headParts.push(r);out.push(r);});
+  {const j=new THREE.Group();j.position.set(0,0.02,-0.71);L.body.add(j);part(new THREE.BoxGeometry(0.17,0.022,0.11),RB.chrome,j,[0,-0.03,0]);for(const x of [-0.06,0,0.06])part(new THREE.CylinderGeometry(0.007,0.007,0.03,6),RB.brass,j,[x,-0.03,0.04]);j.userData.b0=null;bendObj(j,L.bent);L.headParts.push(j);L.nost.push(j);out.push(j);}
+  // tail tip swapped for steel segments
+  for(let k=0;k<4;k++){const t=new THREE.Group();const z=1.05+k*0.1,[w,h,yc]=prof(z);t.position.set(0,yc,z);L.body.add(t);part(new THREE.CylinderGeometry(w*1.25+0.012,w*1.25+0.012,0.05,10),k%2?steelM:RB.chrome,t,[0,0,0],null,[Math.PI/2,0,0]);t.userData.b0=null;bendObj(t,L.bent);out.push(t);}
+  // right forearm: chrome bones and a piston bolted along it
+  {const kn=L.legs[1].knee,fa=new THREE.Group();kn.add(fa);out.push(fa);for(const x of [-0.018,0.018])part(new THREE.CylinderGeometry(0.009,0.009,0.2,6),RB.chrome,fa,[x,-0.12,0.04]);part(new THREE.CylinderGeometry(0.016,0.016,0.12,8),steelM,fa,[0,-0.08,0.05]);}
+  // right shin: hydraulic strut bolted over the leg, right forearm: a servo where the elbow was
+  if(L.feet){const kn=L.feet[1].knee,st=new THREE.Group();kn.add(st);out.push(st);part(new THREE.CylinderGeometry(0.03,0.026,0.16,10),steelM,st,[0,-0.11,-0.05],null,[-0.27,0,0]);part(new THREE.CylinderGeometry(0.018,0.018,0.09,8),RB.chrome,st,[0,-0.02,-0.06]);part(SGe,RB.brass,st,[0,0,-0.045],[0.022,0.022,0.022]);}
+  {const kn=L.legs[1].knee,sv=new THREE.Group();kn.add(sv);out.push(sv);part(new THREE.CylinderGeometry(0.045,0.045,0.05,12),steelM,sv,[0,0,0],null,[0,0,Math.PI/2]);gear(sv,0.03,0,0.03,0).rotation.y=Math.PI/2;}
   return out;}
 // ----- third monster: the Fish Golem, a hunched fish-headed brute that knuckle-walks, drags a finned tail and throws cleavers -----
 const FG=()=>P.it&&P.mt===2;
@@ -2202,6 +2240,7 @@ function frame(){
   if(shakeT>0){shakeT-=dt;if(state==='desk')camera.rotation.z=Math.sin(shakeT*90)*0.03*shakeT/0.35;}else if(state==='desk')camera.rotation.z=0;
   if(state==='desk'&&alive(P))fpAnim(dt);
   bloodyT-=dt;{const k=gore&&bloodyT>0?Math.min(1,bloodyT/3)*0.75:0;if(P.it){handMat.color.setHex(RG()?RUST_SKIN:FG()?FISH_SKIN:0x2fa7b8).lerp(_bc.setHex(0x8a0a12),k*0.5);handClawM.color.setHex(RG()?RUST_METAL:0xf3ead2).lerp(_bc.setHex(0x9a0e16),k);}MON.bone.color.setHex(0xf3ead2).lerp(_bc.setHex(0x9a0e16),k);}
+  for(const m of RUST_BOT.gears)if(m.parent&&m.visible!==false)m.rotation.z+=dt*2.5;
   placeMonster(dt);tailFxStep(dt);debrisStep(dt);strandStep(dt);dropsStep(dt);bleedStep(dt);catStep(dt);
   if(stopT<=0)MON.dizzy-=dt;{const m=parts.find(p=>p.it);dizzy.visible=MON.dizzy>0&&!!m&&m!==P;if(dizzy.visible){dizzy.position.set(m.pos.x,m.pos.y-0.45+2.35,m.pos.z);dizzy.rotation.y+=dt*3;}}
   {const tt=performance.now()/1000;for(const f of flies){if(stopT<=0)f.a+=dt*f.s;f.g.position.set(GARDEN.x+Math.cos(f.a)*f.r*GR/2.8,GARDEN.y+f.h+Math.sin(f.a*3)*0.15,GARDEN.z+Math.sin(f.a*1.3)*f.r*GR/2.8);f.g.rotation.y=-f.a;const fl=stopT>0?0.4:Math.sin(tt*25+f.r*9)*0.9;f.w1.rotation.z=fl;f.w2.rotation.z=-fl;}}
