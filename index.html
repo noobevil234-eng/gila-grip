@@ -107,7 +107,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
       <div><b>Ripping</b><p>The monster tears off arms, tails and heads. Lose a leg and you hop, lose both and you crawl. Lose too much and you start bleeding out: press H (or tap the heart) on the beat, and 10 good beats in a row stops the bleeding. Lose your head and you watch until the next round.</p></div>
       <div><b>Fight back</b><p>Floating goo blasters give 8 knockback shots. Clay cat grenades (G or phone Cat) yowl and stun the monster for 5 seconds. Q (phone Dash) lunges you forward with your sun spirit, knocking back anyone in front. <span id="monhelp">Watch out for the monster's tail swing: it sweeps sideways and slices anyone it hits in half.</span></p></div>
     </div>
-    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 45 (Dec 3): new chainsaw monster the Merrymaker, Hollow Idol rage meter, Hollow Idol wings, tears and blinking (2 second blinks), max gore (way more blood, guts, bone shards, blood on screen), the Hollow Idol is now the fastest thing in the game, heartbeat mini-game, smoother models and blood, multiplayer backup sources, smaller Rustgrip claw, robotic Rustgrip, new cleaver and throw, bigger Fish Golem</p>
+    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 46 (Dec 3): Merrymaker masks repainted, human hands, better chainsaw swing; new chainsaw monster the Merrymaker, Hollow Idol rage meter, Hollow Idol wings, tears and blinking (2 second blinks), max gore (way more blood, guts, bone shards, blood on screen), the Hollow Idol is now the fastest thing in the game, heartbeat mini-game, smoother models and blood, multiplayer backup sources, smaller Rustgrip claw, robotic Rustgrip, new cleaver and throw, bigger Fish Golem</p>
     <p id="net">Connecting to multiplayer…</p>
     <div id="p2p" hidden>
       <div class="prow"><button id="phost" class="alt">Host a game</button><input id="pcode" maxlength="5" placeholder="Code" autocomplete="off" aria-label="Room code"><button id="pjoin" class="alt">Join</button></div>
@@ -2226,17 +2226,43 @@ function sawChain(s,dt,speed){const u=s.userData;u.ph=(u.ph+dt*speed)%1;const L=
   for(let i=0;i<n;i++){let d=((i/n+u.ph)%1)*per;const t=u.teeth[i];
     if(d<L){t.position.set(0,R,-d);t.rotation.x=0;}else if((d-=L)<Math.PI*R){const a=d/R;t.position.set(0,Math.cos(a)*R,-L-Math.sin(a)*R);t.rotation.x=-a;}
     else if((d-=Math.PI*R)<L){t.position.set(0,-R,-L+d);t.rotation.x=Math.PI;}else{d-=L;const a=d/R;t.position.set(0,-Math.cos(a)*R,Math.sin(a)*R);t.rotation.x=Math.PI-a;}}}
+// hand-painted grin mask: chalky white face, hollow black eyes in smeared rings with ink drips, a dark nose, and a huge lopsided grin full of gappy teeth
+const MASK_TEX=(()=>{const W=512,H=512,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  x.fillStyle='#ecebe6';x.fillRect(0,0,W,H);for(let i=0;i<500;i++){x.fillStyle=`rgba(${150+r()*60|0},${150+r()*60|0},${150+r()*55|0},${0.03+r()*0.05})`;x.fillRect(r()*W,r()*H,2+r()*20,1+r()*3);}
+  const ink=a=>`rgba(${20+r()*25|0},${20+r()*25|0},${22+r()*25|0},${a})`;
+  // dry brush stroke: many thin jittered lines along a path
+  const brush=(pts,w,a,n)=>{for(let k=0;k<(n||14);k++){x.strokeStyle=ink(a*(0.4+r()*0.6));x.lineWidth=w*(0.15+r()*0.35);x.lineCap='round';x.beginPath();const o=(r()-0.5)*w;pts.forEach(([px,py],i)=>{const jx=px+o+(r()-0.5)*w*0.25,jy=py+o*0.6+(r()-0.5)*w*0.25;i?x.lineTo(jx,jy):x.moveTo(jx,jy);});x.stroke();}};
+  const drip=(px,py,len,w)=>{x.fillStyle=ink(0.85);x.beginPath();x.moveTo(px-w,py);x.lineTo(px-w*0.55,py+len);x.arc(px,py+len,w*0.55,Math.PI,0,true);x.lineTo(px+w,py);x.fill();};
+  const eye=(cx,cy,sx)=>{// smeared ring, heavier on the bottom, then the hollow
+    for(let k=0;k<3;k++){const pts=[];for(let a=0;a<=6.6;a+=0.25)pts.push([cx+Math.cos(a)*(48+k*4)*sx,cy+Math.sin(a)*(58+k*3)+Math.max(0,Math.sin(a))*10]);brush(pts,12,0.85,10);}
+    for(let i=0;i<9;i++){const a=0.4+r()*2.3;drip(cx+Math.cos(a)*50*sx,cy+Math.sin(a)*62+8,18+r()*55,2+r()*4);}
+    x.fillStyle='#070607';x.beginPath();x.ellipse(cx+6*sx,cy-6,36,44,0.3*sx,0,7);x.fill();brush([[cx-30*sx,cy+20],[cx,cy+38],[cx+34*sx,cy+22]],8,0.8,6);x.fillStyle='rgba(60,60,64,.5)';x.beginPath();x.ellipse(cx+12*sx,cy-14,6,4,0.5,0,7);x.fill();};
+  eye(170,150,1);eye(342,150,-1);
+  // nose: dark rounded triangle with a dry-brush edge
+  x.fillStyle=ink(0.92);x.beginPath();x.moveTo(256,205);x.quadraticCurveTo(206,262,222,286);x.quadraticCurveTo(256,300,290,286);x.quadraticCurveTo(306,262,256,205);x.fill();brush([[236,276],[256,286],[278,276]],10,0.6,8);
+  // grin: wide, lopsided, sweeping up to a sharp point on the right side
+  const top=t=>[60+t*380,330-Math.sin(t*Math.PI)*8-Math.pow(t,6)*120],bot=t=>[70+t*350,330+Math.sin(t*Math.PI)*120-Math.pow(t,5)*60];
+  x.fillStyle=ink(0.95);x.beginPath();for(let i=0;i<=40;i++){const [a,b]=top(i/40);i?x.lineTo(a,b):x.moveTo(a,b);}x.lineTo(470,180);for(let i=40;i>=0;i--){const [a,b]=bot(i/40);x.lineTo(a,b);}x.closePath();x.fill();
+  {const pts=[];for(let i=0;i<=40;i++)pts.push(top(i/40));pts.push([470,180]);brush(pts,16,0.7,12);const pb=[];for(let i=0;i<=40;i++)pb.push(bot(i/40));brush(pb,18,0.7,12);}
+  // inner mouth a touch lighter, teeth gappy and uneven
+  x.fillStyle='rgba(70,70,74,.55)';x.beginPath();x.ellipse(250,380,140,45,-0.08,0,7);x.fill();
+  const tooth=(tx,ty,w,h,dn)=>{x.fillStyle='#f2f1ec';x.beginPath();if(dn){x.moveTo(tx,ty);x.lineTo(tx+w,ty);x.quadraticCurveTo(tx+w+2,ty+h,tx+w*0.5,ty+h);x.quadraticCurveTo(tx-2,ty+h,tx,ty);}else{x.moveTo(tx,ty);x.lineTo(tx+w,ty);x.quadraticCurveTo(tx+w+2,ty-h,tx+w*0.5,ty-h);x.quadraticCurveTo(tx-2,ty-h,tx,ty);}x.fill();x.strokeStyle=ink(0.9);x.lineWidth=3;x.stroke();};
+  [[90,336,26,30],[128,339,40,42],[196,341,34,46],[250,337,44,38],[322,318,26,50]].forEach(([a,b,w,h])=>tooth(a,b,w,h,true));
+  [[124,436,30,24],[170,446,24,32],[214,448,34,26],[262,443,18,22]].forEach(([a,b,w,h])=>tooth(a,b,w,h,false));
+  for(let i=0;i<9;i++){const t=0.1+r()*0.75,[a,b]=bot(t);drip(a,b+2,15+r()*40,2+r()*3);}
+  // splashes and smears
+  for(let i=0;i<14;i++){x.fillStyle=ink(0.25+r()*0.4);x.beginPath();x.arc(r()*W,r()*H,1+r()*3,0,7);x.fill();}
+  const t=new THREE.CanvasTexture(c);t.anisotropy=4;if('encoding' in t)t.encoding=THREE.sRGBEncoding;return t;})();
+const mmMaskP=printMat({map:MASK_TEX,roughness:0.55,side:THREE.DoubleSide});
 function comedyMask(par,ang,tilt){const g=new THREE.Group();g.rotation.set(0,ang,tilt);par.add(g);
-  const sh=new THREE.Mesh(new THREE.SphereGeometry(0.158,18,14,Math.PI*1.5-0.95,1.9,0.45,1.95),mmMask);g.add(sh);
-  for(const s of [-1,1]){const e=new THREE.Mesh(new THREE.TorusGeometry(0.03,0.0085,5,12,Math.PI),mmInk);e.position.set(s*0.055,0.035,-0.158);g.add(e);
-    part(SGe,mmInk,g,[s*0.055,0.04,-0.156],[0.026,0.012,0.004]);part(SGe,mmBlush,g,[s*0.085,-0.02,-0.143],[0.022,0.016,0.006]);
-    part(new THREE.BoxGeometry(0.035,0.006,0.004),mmInk,g,[s*0.055,0.085,-0.152],null,[0,0,s*0.35]);}
-  {const m=new THREE.Mesh(new THREE.CircleGeometry(0.07,18,Math.PI,Math.PI),mmInk);m.position.set(0,-0.03,-0.158);g.add(m);
-   const lip=new THREE.Mesh(new THREE.TorusGeometry(0.07,0.009,5,18,Math.PI),mmMask);lip.rotation.z=Math.PI;lip.position.set(0,-0.03,-0.159);g.add(lip);
-   for(let i=-3;i<=3;i++)part(new THREE.BoxGeometry(0.012,0.016,0.004),mmMask,g,[i*0.016,-0.038,-0.16]);}
-  // cracks and grime
-  part(new THREE.BoxGeometry(0.004,0.06,0.004),mmInk,g,[0.03,0.07,-0.153],null,[0,0,0.5]);
+  const sh=new THREE.Mesh(new THREE.SphereGeometry(0.162,24,18,Math.PI*1.5-0.82,1.64,0.5,1.75),mmMaskP);sh.scale.set(1,1.12,1);sh.position.y=-0.01;g.add(sh);
   return g;}
+// a human hand: palm, four fingers in two joints that curl by 'grip', and a thumb
+function humanHand(par,sx,grip,M){M=M||mmSkin;const palm=new THREE.Mesh(new THREE.BoxGeometry(0.075,0.085,0.03),M);palm.position.y=-0.035;par.add(palm);
+  part(SGe,M,par,[0,-0.035,0.004],[0.04,0.045,0.02]);const FG1=new THREE.CylinderGeometry(0.009,0.0085,0.035,6).translate(0,-0.0175,0),FG2=new THREE.CylinderGeometry(0.0085,0.007,0.03,6).translate(0,-0.015,0);
+  [0.9,1,0.95,0.78].forEach((l,f)=>{const k=new THREE.Group();k.position.set((f-1.5)*0.018,-0.078,0);par.add(k);k.rotation.x=grip*0.9;k.scale.y=l;
+    k.add(new THREE.Mesh(FG1,M));part(SGs,M,k,[0,0,0],[0.0095,0.0095,0.0095]);const k2=new THREE.Group();k2.position.y=-0.035;k.add(k2);k2.rotation.x=grip*1.1;k2.add(new THREE.Mesh(FG2,M));part(SGs,M,k2,[0,-0.03,0],[0.007,0.007,0.007]);});
+  const th=new THREE.Group();th.position.set(-sx*0.035,-0.025,-0.01);th.rotation.set(grip*0.6,0,sx*0.7);par.add(th);th.add(new THREE.Mesh(new THREE.CylinderGeometry(0.01,0.008,0.045,6).translate(0,-0.022,0),M));}
 function jag(par,y,r,n,M,minH,maxH,ry){for(let i=0;i<n;i++){if(rnd()<0.18)continue;const a=i/n*Math.PI*2,h=minH+rnd()*(maxH-minH),c=new THREE.Mesh(new THREE.ConeGeometry(0.035*(6.28*r/n/0.07),h,3),M);
   c.rotation.x=Math.PI;c.position.set(Math.cos(a)*r,y-h/2,Math.sin(a)*r*(ry||1));c.rotation.y=-a;par.add(c);}}
 const MERRY=(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
@@ -2262,15 +2288,13 @@ const MERRY=(()=>{const g=new THREE.Group();g.visible=false;scene.add(g);
     const el=new THREE.Group();el.position.y=-0.32;sh.add(el);part(SGe,mmShirt,el,[0,0,0],[0.06,0.06,0.06]);
     part(new THREE.CylinderGeometry(0.058,0.05,0.2,10).translate(0,-0.1,0),mmShirt,el,[0,0,0]);jag(el,-0.19,0.052,9,mmShirt,0.03,0.09);
     part(new THREE.CylinderGeometry(0.036,0.032,0.12,8).translate(0,-0.26,0),mmSkin,el,[0,0,0]);
-    const hand=new THREE.Group();hand.position.y=-0.33;el.add(hand);part(SGe,mmSkin,hand,[0,0,0],[0.045,0.055,0.035]);
-    for(let f=0;f<4;f++)part(new THREE.CylinderGeometry(0.01,0.008,0.06,5),mmSkin,hand,[(f-1.5)*0.018,-0.05,-0.01],null,[0.5,0,0]);
+    const hand=new THREE.Group();hand.position.y=-0.33;el.add(hand);humanHand(hand,sx,0.8);
     return {sh,el,hand,sx};});
   const neck=new THREE.Group();neck.position.y=0.62;torso.add(neck);part(new THREE.CylinderGeometry(0.05,0.06,0.1,10).translate(0,0.05,0),mmSkin,neck,[0,0,0]);
   const hd=new THREE.Group();hd.position.y=0.2;neck.add(hd);part(SGe,mmSkin,hd,[0,0,0],[0.13,0.15,0.13]);
   for(let i=0;i<9;i++)part(new THREE.CylinderGeometry(0.008,0.002,0.12,4),mmInk,hd,[(rnd()-0.5)*0.14,0.13,(rnd()-0.5)*0.14],null,[(rnd()-0.5)*1.2,0,(rnd()-0.5)*1.2]);
   const masks=[comedyMask(hd,0,0.05),comedyMask(hd,1.95,-0.22),comedyMask(hd,-1.95,0.25)];
   // two straps holding the masks on
-  {const st=new THREE.Mesh(new THREE.TorusGeometry(0.157,0.008,5,24),mmShirtDk);st.rotation.x=Math.PI/2;st.position.y=0.03;hd.add(st);}
   const saw=makeChainsaw();saw.position.set(0,-0.06,-0.02);saw.rotation.set(-1.75,0.15,0);arms[1].hand.add(saw);
   g.traverse(o=>{if(o.isMesh&&HQ)o.castShadow=true;});
   return {g,hips,torso,legs,arms,neck,hd,masks,saw,walk:0,yaw:0,mv:0,tag:null,tn:''};})();
@@ -2293,22 +2317,30 @@ function placeMerry(m,dt){const S=MERRY;if(!m){S.g.visible=false;return;}S.g.vis
   S.masks.forEach((k,i)=>{k.position.y=0.004*Math.sin(tt*9+i*2)*(0.3+mv);});
   // two-handed carry: saw jitters from the engine, swings with the walk
   const A=S.arms[1],B=S.arms[0],j=0.012*Math.sin(tt*70);
-  let ash=-0.3+Math.sin(c)*0.08*mv,ael=-0.95,az=0.12,bsh=-0.4,bel=-0.95,bz=-0.7,tyw=0;
-  if(m.sawT>0){const e=1-m.sawT/0.55;// anticipation (raise and wind up), strike (diagonal sweep), follow-through (recover)
-    if(e<0.3){const k=ease(e/0.3);ash+=-1.3*k;ael+=0.5*k;tyw=0.55*k;bsh+=-0.8*k;}
-    else if(e<0.55){const k=ease((e-0.3)/0.25);ash+=-1.3+1.9*k;ael+=0.5-0.2*k;tyw=0.55-1.25*k;bsh+=-0.8+1.0*k;}
-    else{const k=ease((e-0.55)/0.45);ash+=0.6*(1-k);ael+=0.3*(1-k);tyw=-0.7*(1-k);bsh+=0.2*(1-k);}}
-  if(rev>0){ash+=-0.5*rev;ael+=0.6*rev;bsh+=-0.4*rev;}
-  A.sh.rotation.set(-(ash+j),-0.15,-az);A.el.rotation.set(-ael,0,0);B.sh.rotation.set(-(bsh+j),0.3,-bz);B.el.rotation.set(-bel,0,0);S.torso.rotation.y+=tyw;
+  // pose in plain terms: shoulder pitch forward (+), elbow bend (+), torso twist and lean
+  let aP=0.3+Math.sin(c)*0.08*mv,aE=0.95,bP=0.25,bE=0.6,tw2=0,ln=0;
+  if(m.sawT>0){const e=1-m.sawT/0.55,lerp=(a,b,k)=>a+(b-a)*k;
+    if(e<0.32){const k=ease(e/0.32);aP=lerp(aP,2.3,k);aE=lerp(0.95,1.5,k);bP=lerp(0.25,1.7,k);bE=lerp(0.6,1.2,k);tw2=0.55*k;ln=-0.15*k;}            // wind-up: saw hoisted over the right shoulder
+    else if(e<0.5){const k=Math.pow((e-0.32)/0.18,1.6);aP=lerp(2.3,0.15,k);aE=lerp(1.5,0.25,k);bP=lerp(1.7,0.3,k);bE=lerp(1.2,0.4,k);tw2=lerp(0.55,-0.7,k);ln=lerp(-0.15,0.4,k);} // strike: fast diagonal chop
+    else{const k=ease((e-0.5)/0.5),o=Math.sin(k*Math.PI)*0.12;aP=lerp(0.15,0.3,k)-o;aE=lerp(0.25,0.95,k);bP=lerp(0.3,0.25,k);bE=lerp(0.4,0.6,k);tw2=lerp(-0.7,0,k);ln=lerp(0.4,0,k);}} // follow-through and recover
+  if(rev>0){aP+=0.4*rev;aE-=0.5*rev;bP+=0.35*rev;}
+  A.sh.rotation.set(aP+j,-0.15,-0.12-0.25*Math.max(0,tw2));A.el.rotation.set(aE,0,0);B.sh.rotation.set(bP+j,0.3,0.95);B.el.rotation.set(bE,0,0);S.torso.rotation.y+=tw2;S.torso.rotation.x+=ln;
   S.saw.position.x=j*0.5;sawChain(S.saw,dt,m.sawT>0||rev>0?3.2:0.9);}
 // first-person chainsaw held in front of the camera
-const FPSAW=(()=>{const s=makeChainsaw();s.visible=false;s.position.set(0.3,-0.36,-0.5);camera.add(s);return s;})();let fpSawT=0;
+const FPSAW=(()=>{const s=makeChainsaw();s.visible=false;s.position.set(0.3,-0.36,-0.5);camera.add(s);
+  // your own human hands: right on the rear grip, left on the top handle, with torn brown cuffs
+  const rh=new THREE.Group();rh.position.set(0.0,-0.03,0.26);rh.rotation.set(-1.4,0,0.1);s.add(rh);humanHand(rh,1,1.05);
+  const rc=new THREE.Group();rh.add(rc);part(new THREE.CylinderGeometry(0.04,0.045,0.16,10).translate(0,0.09,0),mmSkin,rc,[0,0,0]);part(new THREE.CylinderGeometry(0.06,0.065,0.2,10).translate(0,0.27,0),mmShirt,rc,[0,0,0]);jag(rc,0.18,0.058,9,mmShirt,0.03,0.07);
+  const lh=new THREE.Group();lh.position.set(-0.02,0.17,-0.02);lh.rotation.set(-0.3,0,1.35);s.add(lh);humanHand(lh,-1,1.15);
+  const lc=new THREE.Group();lh.add(lc);part(new THREE.CylinderGeometry(0.04,0.045,0.16,10).translate(0,0.09,0),mmSkin,lc,[0,0,0]);part(new THREE.CylinderGeometry(0.06,0.065,0.25,10).translate(0,0.3,0),mmShirt,lc,[0,0,0]);jag(lc,0.18,0.058,9,mmShirt,0.03,0.07);
+  return s;})();let fpSawT=0;
 function fpSawStep(dt){const on=SAW()&&alive(P)&&state==='desk';FPSAW.visible=on;if(!on)return;const tt=performance.now()/1000;
-  if(fpSawT>0)fpSawT-=dt;const e=fpSawT>0?1-fpSawT/0.55:-1;let rx=0.12,ry=0.22,rz=0.15,x=0.4,y=-0.44;
-  if(e>=0){if(e<0.3){const k=ease(e/0.3);rx+=0.7*k;rz-=0.4*k;x+=0.08*k;y+=0.12*k;}else if(e<0.55){const k=ease((e-0.3)/0.25);rx+=0.7-1.3*k;rz+=-0.4+1.1*k;x+=0.08-0.36*k;y+=0.12-0.2*k;}
-    else{const k=ease((e-0.55)/0.45);rx+=-0.6*(1-k);rz+=0.7*(1-k);x+=-0.28*(1-k);y+=-0.08*(1-k);}}
+  if(fpSawT>0)fpSawT-=dt;const e=fpSawT>0?1-fpSawT/0.55:-1;let rx=0.3,ry=0.32,rz=0.12,x=0.34,y=-0.32;
+  if(e>=0){if(e<0.32){const k=ease(e/0.32);rx+=0.85*k;rz-=0.35*k;x+=0.06*k;y+=0.16*k;}        // wind-up: hoist the saw up and back
+    else if(e<0.5){const k=Math.pow((e-0.32)/0.18,1.6);rx+=0.85-1.65*k;rz+=-0.35+0.95*k;x+=0.06-0.38*k;y+=0.16-0.32*k;}  // chop down and across
+    else{const k=ease((e-0.5)/0.5);rx+=-0.8*(1-k);rz+=0.6*(1-k);x+=-0.32*(1-k);y+=-0.16*(1-k);}}  // follow through and come back
   if(revT>0){rx-=0.15;y+=0.05;}
-  const sh=0.004*Math.sin(tt*80)+(revT>0?0.006*Math.sin(tt*130):0);FPSAW.position.set(x+sh,y+sh*0.6+Math.sin(monWalk*1.0)*0.015,-0.72);FPSAW.rotation.set(rx,ry,rz);
+  const sh=0.004*Math.sin(tt*80)+(revT>0?0.006*Math.sin(tt*130):0);FPSAW.position.set(x+sh,y+sh*0.6+Math.sin(monWalk*1.0)*0.015,-0.8);FPSAW.rotation.set(rx,ry,rz);
   sawChain(FPSAW,dt,fpSawT>0||revT>0?3.2:1);}
 // saw rev dash: a short charge with the saw out that cuts any lizard it touches in half
 let revCD=0,revT=0;const revHit=new Set(),revDir=new V3();
@@ -2503,7 +2535,7 @@ function frame(){
   {const x=$('#xhair'),on=state==='desk'&&alive(P)&&(FG()||RG());x.style.display=on?'block':'none';if(on&&FG()){if((xhairT-=dt)<=0){xhairT=0.1;x.classList.toggle('lock',!!knifeTarget());}}else x.classList.remove('lock');}
   if(state!=='menu')fingerStep(dt);
   backroomsStep();
-  P.hands.forEach(h=>h.mesh.visible=state!=='menu'&&!dead&&!armGone(P.lost,h.side));
+  P.hands.forEach(h=>h.mesh.visible=state!=='menu'&&!dead&&!armGone(P.lost,h.side)&&!SAW());
   netStep(dt);
   for(const p of parts)p.immune-=dt;
   const k=1-Math.exp(-12*dt);
