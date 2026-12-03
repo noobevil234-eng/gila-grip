@@ -89,11 +89,11 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     <h1>Gila Grip</h1>
     <p class="sub">You're a desert lizard that walks around on its back legs like a person. Each round one player becomes the monster, a towering clay raptor that walks, runs and rips. Everyone else runs for it and tries to keep their head until the timer runs out.</p>
     <div class="how">
-      <div><b>Controls</b><p>Lizard: WASD or the stick walks on your back legs, Shift runs, Space or Jump hops. Monster: WASD or the stick walks, Shift sprints, click, F or Rip tears off a part, E or Tail swings the tail.</p></div>
+      <div><b>Controls</b><p>Lizard: WASD or the stick walks on your back legs, Shift runs, Space or Jump hops. <span id="monctl">Monster: WASD or the stick walks, Shift sprints, click, F or Rip tears off a part, E or Tail swings the tail.</span></p></div>
       <div><b>Ripping</b><p>The monster tears off arms, tails and heads. Lose a leg and you hop, lose both and you crawl. Lose your head and you watch until the next round.</p></div>
-      <div><b>Fight back</b><p>Floating goo blasters give 8 knockback shots. Clay cat grenades (G or phone Cat) yowl and stun the monster for 5 seconds. Q (phone Dash) lunges you forward with your sun spirit, knocking back anyone in front. Watch out for the monster's tail swing: it sweeps sideways and slices anyone it hits in half.</p></div>
+      <div><b>Fight back</b><p>Floating goo blasters give 8 knockback shots. Clay cat grenades (G or phone Cat) yowl and stun the monster for 5 seconds. Q (phone Dash) lunges you forward with your sun spirit, knocking back anyone in front. <span id="monhelp">Watch out for the monster's tail swing: it sweeps sideways and slices anyone it hits in half.</span></p></div>
     </div>
-    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 39 (Dec 3): smaller Rustgrip claw, arms set back, robotic Rustgrip, new cleaver and throw, bigger Fish Golem</p>
+    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 40 (Dec 3): multiplayer loads from backup sources, help matches your monster, smaller Rustgrip claw, robotic Rustgrip, new cleaver and throw, bigger Fish Golem</p>
     <p id="net">Connecting to multiplayer…</p>
     <div id="p2p" hidden>
       <div class="prow"><button id="phost" class="alt">Host a game</button><input id="pcode" maxlength="5" placeholder="Code" autocomplete="off" aria-label="Room code"><button id="pjoin" class="alt">Join</button></div>
@@ -1463,7 +1463,12 @@ function setNet(t){$('#net').textContent=t;}
 const P2P='gilagrip-v1-',ALPH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 let peerObj=null;
 function pstat(html,code){const el=$('#pstat');el.textContent=html;if(code){const b=document.createElement('b');b.textContent=' '+code;el.appendChild(b);}}
-function loadPeerJS(){return new Promise((res,rej)=>{if(window.Peer)return res();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js';sc.onload=()=>res();sc.onerror=()=>rej(new Error('load'));document.head.appendChild(sc);});}
+// multiplayer library: try the copy next to the game first, then three public CDNs, so a blocked CDN doesn't stop play
+const PEER_SRC=['peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js'];
+function loadPeerJS(){return new Promise((res,rej)=>{if(window.Peer)return res();let k=0;
+  const next=()=>{if(window.Peer)return res();if(k>=PEER_SRC.length)return rej(new Error('load'));const sc=document.createElement('script');sc.src=PEER_SRC[k++];
+    const t=setTimeout(()=>{sc.onload=sc.onerror=null;sc.remove();next();},8000);
+    sc.onload=()=>{clearTimeout(t);window.Peer?res():next();};sc.onerror=()=>{clearTimeout(t);sc.remove();next();};document.head.appendChild(sc);};next();});}
 function makeNet(isHost){
   return {me:null,isHost,mine:{},others:new Map(),conns:new Set(),hostConn:null,
     peers(){const a=[{peer:this.me,isMe:true,sameTab:true,kind:'viewer',presence:this.mine}];for(const [k,v] of this.others)a.push({peer:k,isMe:false,sameTab:false,kind:'viewer',presence:v});return a;},
@@ -1473,7 +1478,7 @@ function p2pBusy(on){$('#phost').disabled=on;$('#pjoin').disabled=on;$('#pcode')
 function p2pEnd(msg){room=null;myPeer=null;try{peerObj&&peerObj.destroy();}catch(e){}peerObj=null;p2pBusy(false);pstat(msg);setNet('Playing with bots. Host or join a room below to play with friends.');}
 async function hostGame(tries){
   p2pBusy(true);pstat('Opening a room…');
-  try{await loadPeerJS();}catch(e){p2pEnd("Couldn't load the multiplayer library. Check your connection.");return;}
+  try{await loadPeerJS();}catch(e){p2pEnd("Couldn't load the multiplayer library from any source. Your network may be blocking it (school and work networks often do). Try another network or a phone hotspot.");return;}
   let code='';for(let i=0;i<5;i++)code+=ALPH[Math.floor(Math.random()*ALPH.length)];
   const net=makeNet(true);const pr=new Peer(P2P+code);peerObj=pr;
   pr.on('open',()=>{net.me='a-'+code;room=net;myPeer=net.me;pstat('Hosting. Friends join with code',code);setNet('Room open. Press Play when ready.');
@@ -1492,7 +1497,7 @@ async function joinGame(){
   const code=$('#pcode').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(code.length!==5){pstat('Type the 5-letter room code first.');return;}
   p2pBusy(true);pstat('Joining…');
-  try{await loadPeerJS();}catch(e){p2pEnd("Couldn't load the multiplayer library. Check your connection.");return;}
+  try{await loadPeerJS();}catch(e){p2pEnd("Couldn't load the multiplayer library from any source. Your network may be blocking it (school and work networks often do). Try another network or a phone hotspot.");return;}
   const net=makeNet(false);const pr=new Peer();peerObj=pr;
   const to=setTimeout(()=>{if(peerObj===pr&&!net.hostConn)p2pEnd('No room found with code '+code+'.');},12000);
   pr.on('open',id=>{
@@ -1783,7 +1788,12 @@ const rustOK=()=>brWins>=3,fishOK=()=>rgWins>=1;
 function paintMonSel(){const sel=$('#monsel');sel.innerHTML='';[['0','Canyon Raptor'],['1',rustOK()?'The Rustgrip':'The Rustgrip (locked)'],['2',fishOK()?'The Fish Golem':'The Fish Golem (locked)']].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;if((v==='1'&&!rustOK())||(v==='2'&&!fishOK()))o.disabled=true;sel.appendChild(o);});
   if((monPick===1&&!rustOK())||(monPick===2&&!fishOK()))monPick=0;sel.value=String(monPick);
   $('#monlock').textContent=!rustOK()?'Win '+Math.max(0,3-brWins)+' more round'+(3-brWins===1?'':'s')+' as the monster in the Backrooms to unlock the Rustgrip':!fishOK()?'Win a round as the Rustgrip in the Backrooms to unlock the Fish Golem':'';P.mt=monPick;}
-$('#monsel').onchange=()=>{monPick=parseInt($('#monsel').value)|0;if((monPick===1&&!rustOK())||(monPick===2&&!fishOK()))monPick=0;try{localStorage.setItem('gila-mon',String(monPick));}catch(e){}if(!P.it)P.mt=monPick;};
+const MON_HELP=[["Watch out for the Canyon Raptor's tail swing: it sweeps sideways and slices anyone it hits in half.","Monster (Canyon Raptor): WASD or the stick walks, Shift sprints, click, F or Rip tears off a part, E or Tail swings the tail."],
+  ["Watch out for the Rustgrip's hook: it grabs a lizard from a distance and reels them in, or yanks the Rustgrip over to a wall.","Monster (Rustgrip): WASD or the stick walks, Shift runs, click, F or Rip tears off a part, Q, right-click or Hook fires the hook."],
+  ["Watch out for the Fish Golem: its thrown cleavers rip parts off, and if it lands a jump on you, you get crushed flat.","Monster (Fish Golem): WASD or the stick walks, Shift sprints, click, F or Rip tears off a part, Q, right-click or Knife throws the cleaver, Space jumps (land on lizards to crush them)."]];
+function paintMonHelp(){const h=MON_HELP[monPick]||MON_HELP[0];$('#monhelp').textContent=h[0];$('#monctl').textContent=h[1];}
+$('#monsel').onchange=()=>{monPick=parseInt($('#monsel').value)|0;if((monPick===1&&!rustOK())||(monPick===2&&!fishOK()))monPick=0;try{localStorage.setItem('gila-mon',String(monPick));}catch(e){}if(!P.it)P.mt=monPick;paintMonHelp();};
+paintMonHelp();
 paintMonSel();
 let mapPick=-1;try{mapPick=clamp(parseInt(localStorage.getItem('gila-map')??'-1')|0,-1,THEMES.length-1);}catch(e){}
 {const sel=$('#mapsel');[['-1','Rotate every round'],...THEMES.map((t,i)=>[String(i),t.name])].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;sel.appendChild(o);});sel.value=String(mapPick);
