@@ -2163,7 +2163,11 @@ const VR_HTTP="VR only works on a secure https:// address. This page was opened 
     if(!vrOK){const m=!window.isSecureContext?VR_HTTP:window.self!==window.top?"VR is blocked because this copy is embedded inside another page (like Claude). Open your own https:// copy (your GitHub Pages site) in the Quest Browser.":!navigator.xr?"This browser has no VR support. On a Quest, open the game in the Quest Browser.":"No headset found. On a Quest, open the game in the Quest Browser and try again.";
       note.textContent=m;note.classList.add('warn');note.scrollIntoView({block:'center',behavior:'smooth'});return;}
     try{
-      const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});
+      // ask for the session with progressively simpler settings; remember what worked so the next tap starts there
+      const inits=[{optionalFeatures:['local-floor','bounded-floor']},{optionalFeatures:['local-floor']},{},undefined];
+      let s=null,lastErr=null,start=0;try{start=clamp(parseInt(localStorage.getItem('gila-xri')||'0')|0,0,inits.length-1);}catch(_){}
+      for(let i=start;i<inits.length&&!s;i++){try{s=inits[i]===undefined?await navigator.xr.requestSession('immersive-vr'):await navigator.xr.requestSession('immersive-vr',inits[i]);try{localStorage.setItem('gila-xri',String(i));}catch(_){}}catch(e){lastErr=e;try{localStorage.setItem('gila-xri',String(Math.min(i+1,inits.length-1)));}catch(_){}if(e&&e.name==='SecurityError')break;}}
+      if(!s)throw lastErr||new Error('VR session refused');
       // some headsets/browsers don't grant a floor-level space: fall back to a seated space instead of failing
       let rs='local-floor';try{await s.requestReferenceSpace('local-floor');}catch(e){rs='local';}
       renderer.xr.setReferenceSpaceType(rs);
@@ -2175,7 +2179,7 @@ const VR_HTTP="VR only works on a secure https:// address. This page was opened 
     }catch(e){const fr=window.self!==window.top;
       note.textContent=(fr?"VR can't start inside the Claude page, because the page it's embedded in blocks headsets. Open your own https:// copy of the game (your GitHub Pages site) in the Quest Browser instead.":
         e&&e.name==='SecurityError'?"The browser blocked VR for this page. Open the game directly from its https:// address in the Quest Browser, not inside another site.":
-        "The headset refused to start VR ("+(e&&e.message||e)+"). Make sure you're on the newest copy of the game at an https:// address, close other VR apps, and try again.");
+        "The headset refused to start VR ("+(e&&e.message||e)+"). Tap Enter VR once more (it now tries simpler VR settings each time). If it still fails: fully close and reopen the Quest Browser, make sure no other VR app or tab is using the headset, and check that Settings > Privacy > Permissions lets the browser use VR.");
       note.classList.add('warn');note.scrollIntoView({block:'center',behavior:'smooth'});}
   };
 })();
