@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gila Grip VR test</title>
+<style>
+body{font:18px/1.45 system-ui,sans-serif;background:#2b120b;color:#fff4e2;margin:0;padding:24px;max-width:760px}
+h1{font-size:26px;margin:0 0 12px}
+button{font:inherit;font-weight:700;padding:14px 18px;margin:6px 8px 6px 0;border-radius:12px;border:0;background:#ffd04a;color:#2b120b}
+pre{white-space:pre-wrap;background:#00000055;padding:14px;border-radius:10px;font-size:15px}
+.ok{color:#9be37a}.bad{color:#ff8a7a}
+</style>
+</head>
+<body>
+<h1>Gila Grip VR test</h1>
+<p>Tap each button. Then take a screenshot of this page (or copy the text in the box) and send it back.</p>
+<div>
+<button id="b1">1. Plain VR</button>
+<button id="b2">2. VR + floor</button>
+<button id="b3">3. VR + floor (required)</button>
+<button id="b4">4. AR (passthrough)</button>
+</div>
+<pre id="log">Checking…</pre>
+<script>
+const log=document.getElementById('log');
+const out=(t,c)=>{log.innerHTML+=(c?'<span class="'+c+'">':'')+t.replace(/</g,'&lt;')+(c?'</span>':'')+'\n';};
+log.textContent='';
+out('User agent: '+navigator.userAgent);
+out('Address: '+location.href);
+out('Secure (https): '+window.isSecureContext,window.isSecureContext?'ok':'bad');
+out('Inside another page (frame): '+(window.self!==window.top),window.self!==window.top?'bad':'ok');
+out('WebXR available: '+!!navigator.xr,navigator.xr?'ok':'bad');
+(async()=>{if(!navigator.xr)return;
+  for(const m of ['immersive-vr','immersive-ar','inline']){try{const r=await navigator.xr.isSessionSupported(m);out('Supports '+m+': '+r,r?'ok':'bad');}catch(e){out('Supports '+m+': error '+e.name+': '+e.message,'bad');}}
+})();
+// each button calls requestSession directly inside the tap, nothing else first
+function tryMode(label,mode,init){
+  if(!navigator.xr){out(label+': no WebXR','bad');return;}
+  const p=init?navigator.xr.requestSession(mode,init):navigator.xr.requestSession(mode);
+  p.then(async s=>{
+    out(label+': STARTED','ok');
+    try{
+      const c=document.createElement('canvas'),gl=c.getContext('webgl',{xrCompatible:true});
+      if(gl.makeXRCompatible)await gl.makeXRCompatible();
+      s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl)});
+      let space;try{space=await s.requestReferenceSpace('local-floor');out('  local-floor space: yes','ok');}catch(e){space=await s.requestReferenceSpace('local');out('  local-floor space: no (using local)','bad');}
+      let n=0;const f=(t,fr)=>{const l=s.renderState.baseLayer;gl.bindFramebuffer(gl.FRAMEBUFFER,l.framebuffer);gl.clearColor(0.9,0.5,0.1,1);gl.clear(gl.COLOR_BUFFER_BIT);if(++n<180)s.requestAnimationFrame(f);else s.end();};
+      s.requestAnimationFrame(f);
+      s.addEventListener('end',()=>out(label+': ended after '+n+' frames (you should have seen orange for 3 seconds)','ok'));
+    }catch(e){out('  render error: '+e.name+': '+e.message,'bad');try{s.end();}catch(_){}}
+  },e=>out(label+': FAILED '+e.name+': '+e.message,'bad'));
+}
+document.getElementById('b1').onclick=()=>tryMode('Plain VR','immersive-vr');
+document.getElementById('b2').onclick=()=>tryMode('VR + floor','immersive-vr',{optionalFeatures:['local-floor']});
+document.getElementById('b3').onclick=()=>tryMode('VR + floor (required)','immersive-vr',{requiredFeatures:['local-floor']});
+document.getElementById('b4').onclick=()=>tryMode('AR','immersive-ar');
+</script>
+</body>
+</html>
