@@ -55,6 +55,13 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 #banner{position:fixed;left:50%;top:22%;transform:translateX(-50%);font:400 clamp(22px,5vw,38px) Bungee,sans-serif;color:var(--sand);text-shadow:0 3px 10px rgba(0,0,0,.7);pointer-events:none;opacity:0;transition:opacity .3s;text-align:center;width:90vw}
 #vig{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px rgba(255,110,30,.55);opacity:0;transition:opacity .3s}
 #xhair{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:2px solid rgba(255,244,214,.9);border-radius:50%;pointer-events:none;display:none;box-shadow:0 0 0 1px rgba(43,18,11,.6)}#xhair::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:#fff4d6}#xhair.lock{border-color:#ff4d4d;transform:scale(.8)}
+#heart{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:none;text-align:center;pointer-events:none;z-index:5}
+#hbtn{position:relative;width:96px;height:96px;border-radius:50%;background:rgba(43,18,11,.55);border:2px solid rgba(255,90,90,.6);padding:0;min-height:0;pointer-events:auto;touch-action:none;cursor:pointer}
+#hicon{position:absolute;inset:0;display:grid;place-items:center;font-size:50px;color:#e0202e;line-height:1;transition:transform .08s}
+#hring{position:absolute;left:50%;top:50%;width:70px;height:70px;margin:-35px 0 0 -35px;border-radius:50%;border:4px solid #ffd04a;pointer-events:none}
+#hlbl{font:600 14px Rubik,sans-serif;color:#fff3d6;text-shadow:0 1px 3px #000;margin-top:22px}
+#hbar{width:140px;height:8px;margin:6px auto 0;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden}#hbar i{display:block;height:100%;width:0;background:#7be07b;transition:width .15s}
+#heart.good #hicon{color:#7be07b}#heart.bad #hicon{color:#5a0a10}
 #hint{position:fixed;right:14px;bottom:12px;font-size:13px;color:#f0cfa8;text-shadow:0 1px 3px #000;pointer-events:none;display:none}
 #touch{position:fixed;inset:0;pointer-events:none;display:none}
 #stick{position:absolute;left:max(24px,env(safe-area-inset-left));bottom:28px;width:130px;height:130px;border-radius:50%;background:rgba(43,18,11,.35);border:2px solid rgba(242,200,145,.6);pointer-events:auto;touch-action:none}
@@ -80,7 +87,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 <body>
 <div id="vig"></div><div id="goo"></div><div id="blood"></div><div id="eyeL" class="eyeh"></div><div id="eyeR" class="eyeh"></div><div id="blind"></div><div id="zaw"></div>
 <div id="hud"><div class="t" id="htime">2:00</div><div id="hstat">Get ready</div><div id="hgear"></div></div>
-<div id="banner"></div><div id="xhair" aria-hidden="true"></div>
+<div id="banner"></div><div id="heart" aria-live="polite"><button id="hbtn" aria-label="Pump your heart"><span id="hring"></span><span id="hicon">&#10084;</span></button><div id="hlbl">Press H on the beat</div><div id="hbar"><i></i></div></div><div id="xhair" aria-hidden="true"></div>
 <div id="hint">WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu</div>
 <div id="touch"><div id="stick"><div id="knob"></div></div><button class="tb" id="tjump">Jump</button><button class="tb" id="tshoot">Shoot</button><button class="tb" id="tspirit">Dash</button><button class="tb" id="tstop">Tail</button><button class="tb" id="tcat">Cat</button><button class="tb" id="tmenu" aria-label="Menu">&#9776;</button></div>
 <div id="rot">Turn your phone sideways to play</div>
@@ -90,10 +97,10 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     <p class="sub">You're a desert lizard that walks around on its back legs like a person. Each round one player becomes the monster, a towering clay raptor that walks, runs and rips. Everyone else runs for it and tries to keep their head until the timer runs out.</p>
     <div class="how">
       <div><b>Controls</b><p>Lizard: WASD or the stick walks on your back legs, Shift runs, Space or Jump hops. <span id="monctl">Monster: WASD or the stick walks, Shift sprints, click, F or Rip tears off a part, E or Tail swings the tail.</span></p></div>
-      <div><b>Ripping</b><p>The monster tears off arms, tails and heads. Lose a leg and you hop, lose both and you crawl. Lose your head and you watch until the next round.</p></div>
+      <div><b>Ripping</b><p>The monster tears off arms, tails and heads. Lose a leg and you hop, lose both and you crawl. Lose too much and you start bleeding out: press H (or tap the heart) on the beat, and 10 good beats in a row stops the bleeding. Lose your head and you watch until the next round.</p></div>
       <div><b>Fight back</b><p>Floating goo blasters give 8 knockback shots. Clay cat grenades (G or phone Cat) yowl and stun the monster for 5 seconds. Q (phone Dash) lunges you forward with your sun spirit, knocking back anyone in front. <span id="monhelp">Watch out for the monster's tail swing: it sweeps sideways and slices anyone it hits in half.</span></p></div>
     </div>
-    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 40 (Dec 3): multiplayer loads from backup sources, help matches your monster, smaller Rustgrip claw, robotic Rustgrip, new cleaver and throw, bigger Fish Golem</p>
+    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 41 (Dec 3): heartbeat mini-game when bleeding, smoother models and blood, multiplayer backup sources, smaller Rustgrip claw, robotic Rustgrip, new cleaver and throw, bigger Fish Golem</p>
     <p id="net">Connecting to multiplayer…</p>
     <div id="p2p" hidden>
       <div class="prow"><button id="phost" class="alt">Host a game</button><input id="pcode" maxlength="5" placeholder="Code" autocomplete="off" aria-label="Room code"><button id="pjoin" class="alt">Join</button></div>
@@ -573,7 +580,7 @@ const dark=printMat({color:0x24140f});
 const eyeM=new THREE.MeshStandardMaterial({color:0x0d0d0d,roughness:0.08,metalness:0.1}), eyeW=new THREE.MeshStandardMaterial({color:0xfbf8f2,roughness:0.18}), eyeHi=new THREE.MeshBasicMaterial({color:0xffffff});
 const tongM=printMat({color:0x2c1b3a}),toothM=printMat({color:0xf6f0e2,roughness:0.5});
 const crownM=new THREE.MeshBasicMaterial({color:0xffd04a});
-const SG=new THREE.SphereGeometry(1,12,8),SGs=new THREE.SphereGeometry(1,6,4),SGe=new THREE.SphereGeometry(1,16,12);
+const SG=new THREE.SphereGeometry(1,HQ?18:12,HQ?12:8),SGs=new THREE.SphereGeometry(1,HQ?10:6,HQ?8:4),SGe=new THREE.SphereGeometry(1,HQ?24:16,HQ?16:12);
 function part(geo,mat,parent,p,sc,rot){const m=new THREE.Mesh(geo,mat);m.position.set(...p);if(sc)m.scale.set(...sc);if(rot)m.rotation.set(...rot);parent.add(m);return m;}
 // join simple geometries (keeps their own smooth normals)
 function joinGeo(list){
@@ -585,7 +592,7 @@ function joinGeo(list){
 // a rounded limb from a to b (both on the local axis), radius r1 -> r2
 function limb(ax,ay,az,bx,by,bz,r1,r2){
   const A=new V3(ax,ay,az),B=new V3(bx,by,bz),d=new V3().subVectors(B,A),L=d.length(),q=new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),d.clone().normalize());
-  const big=Math.max(r1,r2),rs=big<0.02?6:big<0.05?(COARSE?7:10):big<0.1?(COARSE?9:14):(COARSE?10:18),hs=Math.max(4,Math.round(rs*0.7));
+  const big=Math.max(r1,r2),rs=big<0.02?(HQ?8:6):big<0.05?(HQ?14:8):big<0.1?(HQ?18:10):(HQ?24:12),hs=Math.max(4,Math.round(rs*0.7));
   const cyl=new THREE.CylinderGeometry(r2,r1,L,rs,1,true);cyl.translate(0,L/2,0);cyl.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q));cyl.translate(ax,ay,az);
   const s1=new THREE.SphereGeometry(r1,rs,hs);s1.translate(ax,ay,az);const s2=new THREE.SphereGeometry(r2,rs,hs);s2.translate(bx,by,bz);
   return [cyl,s1,s2];
@@ -946,7 +953,7 @@ const HALF_G=(()=>{const g=new THREE.SphereGeometry(1,16,12);g.scale(0.2,0.14,0.
 const crumbMats=new Map();function crumbMat(c){if(!crumbMats.has(c))crumbMats.set(c,printMat({color:c}));return crumbMats.get(c);}
 function colOf(p){return p.isP?myColor():p.isR?p.col:((BOT[+String(p.id).slice(1)]||[0,0xff7a2f])[1]);}
 function addDebris(m,pos,vel,life){m.position.copy(pos);scene.add(m);debris.push({m,v:vel,w:new V3(rnd()-0.5,rnd()-0.5,rnd()-0.5).multiplyScalar(14),life});while(debris.length>(COARSE?40:70)){const d=debris.shift();scene.remove(d.m);}}
-function crumbBurst(pos,col,n){const mt=crumbMat(col);for(let i=0;i<n;i++){const m=new THREE.Mesh(SGs,mt);m.scale.setScalar(0.025+rnd()*0.035);addDebris(m,pos,new V3(rnd()-0.5,rnd()*0.8+0.3,rnd()-0.5).multiplyScalar(5),1.2+rnd()*0.6);}}
+function crumbBurst(pos,col,n){const mt=crumbMat(col);for(let i=0;i<n;i++){const m=new THREE.Mesh(SG,mt);m.scale.setScalar(0.02+rnd()*0.03);addDebris(m,pos,new V3(rnd()-0.5,rnd()*0.8+0.3,rnd()-0.5).multiplyScalar(5),1.2+rnd()*0.6);}}
 function ripSound(){if(!ac)return;const t=ac.currentTime;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type='lowpass';f.frequency.value=900;g.gain.value=0.5;s.connect(f).connect(g).connect(ac.destination);s.start();
   const o=ac.createOscillator(),g2=ac.createGain();o.type='sine';o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(70,t+0.18);g2.gain.setValueAtTime(0.35,t);g2.gain.exponentialRampToValueAtTime(0.001,t+0.22);o.connect(g2).connect(ac.destination);o.start();o.stop(t+0.25);}
 function swishSound(){if(!ac)return;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;s.playbackRate.value=0.6;f.type='highpass';f.frequency.value=2000;g.gain.value=0.25;s.connect(f).connect(g).connect(ac.destination);s.start();}
@@ -1260,7 +1267,7 @@ function spectateStep(dt){
 }
 // ----- gore (menu toggle) -----
 let gore=(()=>{try{return localStorage.getItem('gila-gore')!=='off';}catch(e){return true;}})();
-const bloodM=new THREE.MeshStandardMaterial({color:0xa3101a,roughness:0.3,metalness:0,emissive:0x2a0004});
+const bloodM=new THREE.MeshStandardMaterial({color:0x8e0a14,roughness:0.25,metalness:0.05,emissive:0x1a0002});
 const bloodDk=new THREE.MeshStandardMaterial({color:0x5e0710,roughness:0.45});
 const boneM=printMat({color:0xf3ead2});
 // torn muscle: streaky red fibres
@@ -1303,7 +1310,7 @@ function strandStep(dt){
     anchorW(S.p,S.bit,_sa).add(S.off);_sb.copy(S.loc);d.m.localToWorld(_sb);
     const L=_sa.distanceTo(_sb);
     if(L>S.max||S.t>2.5||d.life<=0||!d.m.parent){scene.remove(S.m);strands.splice(i,1);d.held--;
-      if(gore&&d.m.parent){bloodSpurt(_sb,null,4);bloodDrop(_sa,_cp.set(0,-0.5,0),0.02);}if(d.held<=0)d.w.multiplyScalar(1.5);continue;}
+      if(gore&&d.m.parent){bloodSpurt(_sb,null,4);bloodDrop(_sa,_cp.set(0,-0.5,0),0.012);}if(d.held<=0)d.w.multiplyScalar(1.5);continue;}
     // muscles fight back: pull the part toward the stump while they hold
     _t.subVectors(_sa,_sb);d.v.addScaledVector(_t,dt*(14/(1+L)));d.v.multiplyScalar(1-dt*1.2);d.w.multiplyScalar(1-dt*3);
     const th=Math.max(0.25,1-L/S.max*0.7);S.m.position.copy(_sb);S.m.lookAt(_sa);S.m.scale.set(S.r*th*2,S.r*th*2,Math.max(0.001,L));
@@ -1319,17 +1326,18 @@ function bloodSplat(x,z,r){if(gore)addSplat(x,z,r,bsplatM,false,60);}
 function bloodPool(x,z,r){if(gore)addSplat(x,z,r,bpoolM,true,90);}
 // all flying blood drops are one instanced mesh: a single draw call
 const DROPN=COARSE?160:320,dP=new Float32Array(DROPN*3),dV=new Float32Array(DROPN*3),dS=new Float32Array(DROPN);let dHead=0;
-const dropIM=new THREE.InstancedMesh(SGs,bloodM,DROPN);dropIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);dropIM.frustumCulled=false;dropIM.count=DROPN;scene.add(dropIM);
+const DROP_G=new THREE.SphereGeometry(1,10,8);const dropIM=new THREE.InstancedMesh(DROP_G,bloodM,DROPN);dropIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);dropIM.frustumCulled=false;dropIM.count=DROPN;scene.add(dropIM);
 const _m4=new THREE.Matrix4(),zeroM=new THREE.Matrix4().makeScale(0,0,0);for(let i=0;i<DROPN;i++)dropIM.setMatrixAt(i,zeroM);
 const drops={get length(){let n=0;for(let i=0;i<DROPN;i++)if(dS[i]>0)n++;return n;}};
 function clearDrops(){dS.fill(0);}
 function bloodDrop(pos,vel,size){const i=dHead;dHead=(dHead+1)%DROPN;dP[i*3]=pos.x;dP[i*3+1]=pos.y;dP[i*3+2]=pos.z;dV[i*3]=vel.x;dV[i*3+1]=vel.y;dV[i*3+2]=vel.z;dS[i]=size;}
-function bloodSpurt(pos,dirv,n){if(!gore)return;for(let i=0;i<n;i++){const v=_d.set(rnd()-0.5,rnd()*0.6+0.2,rnd()-0.5).multiplyScalar(4);if(dirv)v.addScaledVector(dirv,3+rnd()*4);bloodDrop(pos,v,0.02+rnd()*0.04);}}
+function bloodSpurt(pos,dirv,n){if(!gore)return;for(let i=0;i<n;i++){const v=_d.set(rnd()-0.5,rnd()*0.6+0.2,rnd()-0.5).multiplyScalar(4);if(dirv)v.addScaledVector(dirv,3+rnd()*4);bloodDrop(pos,v,0.01+rnd()*0.018);}}
+const UPY=new V3(0,1,0),_dv=new V3(),_dp=new V3(),_ds=new V3(),_dq=new THREE.Quaternion();
 function dropsStep(dt){
   let any=false;
   for(let i=0;i<DROPN;i++){if(dS[i]<=0)continue;any=true;const o=i*3;dV[o+1]-=G*dt;dP[o]+=dV[o]*dt;dP[o+1]+=dV[o+1]*dt;dP[o+2]+=dV[o+2]*dt;
     if(dP[o+1]<groundH(dP[o],dP[o+2])+0.02||dP[o+1]<-10){if(rnd()<0.25)bloodSplat(dP[o],dP[o+2],0.12+rnd()*0.25);dS[i]=0;dropIM.setMatrixAt(i,zeroM);continue;}
-    const s=dS[i];_m4.makeScale(s,s*(1+Math.min(0.8,Math.abs(dV[o+1])*0.08)),s);_m4.setPosition(dP[o],dP[o+1],dP[o+2]);dropIM.setMatrixAt(i,_m4);}
+    const s=dS[i];_dv.set(dV[o],dV[o+1],dV[o+2]);const sp=_dv.length();_dq.setFromUnitVectors(UPY,sp>0.01?_dv.multiplyScalar(1/sp):UPY);_ds.set(s*0.8,s*(1+Math.min(1.6,sp*0.18)),s*0.8);_dp.set(dP[o],dP[o+1],dP[o+2]);_m4.compose(_dp,_dq,_ds);dropIM.setMatrixAt(i,_m4);}
   dropIM.instanceMatrix.needsUpdate=true;dropIM.visible=any;
   for(let i=bsplats.length-1;i>=0;i--){const s=bsplats[i];s.life-=dt;s.t+=dt;
     if(s.grow&&s.t<4)s.m.scale.setScalar(Math.max(0.05,s.r*Math.min(1,s.t/4)));
@@ -1362,8 +1370,8 @@ function bleedStep(dt){
     const l=p.lost;for(const k of BITS){if(!(l&k))continue;
       if((k===32&&l&1)||(k===64&&l&2)||(k===128&&l&(4|2048))||(k===4&&l&2048)||((k===256||k===512||k===1024)&&headGone(l))||(k===8&&!headGone(l)))continue;
       anchorW(p,k,_a);const out=_q.subVectors(_a,p.pos);out.y=0;if(out.lengthSq()>1e-4)out.normalize();
-      const n=live?2:1;for(let j=0;j<n;j++)bloodDrop(_a,_cp.set(out.x*(live?1.6:0.3)+(rnd()-0.5)*0.6,(live?1.6:0.3)+rnd()*0.8,out.z*(live?1.6:0.3)+(rnd()-0.5)*0.6),0.018+rnd()*0.022);}}
-  for(const d of debris)if(d.drip&&d.life>1.5){d.dt=(d.dt||0)-dt;if(d.dt<=0){d.dt=0.1;bloodDrop(d.m.position,_cp.set(0,-0.5,0),0.016+rnd()*0.016);}}
+      const n=live?2:1;for(let j=0;j<n;j++)bloodDrop(_a,_cp.set(out.x*(live?1.6:0.3)+(rnd()-0.5)*0.6,(live?1.6:0.3)+rnd()*0.8,out.z*(live?1.6:0.3)+(rnd()-0.5)*0.6),0.01+rnd()*0.014);}}
+  for(const d of debris)if(d.drip&&d.life>1.5){d.dt=(d.dt||0)-dt;if(d.dt<=0){d.dt=0.1;bloodDrop(d.m.position,_cp.set(0,-0.5,0),0.009+rnd()*0.01);}}
 }
 // ----- cat grenade: a clay cat that yowls, bursts in a puff, and stuns the monster for 5 seconds -----
 const CAT_STUN=5,CAT_R=3.6,MON_K=1.4;
@@ -2135,13 +2143,35 @@ const BLEED_AT=3;
 function dmgScore(l){return (l&1?2:l&32?1:0)+(l&2?2:l&64?1:0)+(l&4?1.5:l&128?0.5:0)+(l&256?1:0)+(l&512?0.5:0)+(l&1024?0.5:0)+(l&8192?1.5:0)+(l&16384?1.5:0);}
 function bleedOut(p,dt){
   if(!alive(p)||p.it||roundOver||state==='menu'&&p===P){p.bleedT=0;return;}
-  const sc=dmgScore(p.lost|0);if(sc<BLEED_AT){p.bleedT=0;return;}
+  const sc=dmgScore(p.lost|0);if(sc<BLEED_AT){p.bleedT=0;p.clot=0;return;}
+  if(p===P&&(p.clot||0)>=sc){p.bleedT=0;return;}
   const full=Math.max(8,28-(sc-BLEED_AT)*6);if(!(p.bleedT>0))p.bleedT=full;else p.bleedT=Math.min(p.bleedT,full);
   p.bleedT-=dt;if(p.bleedT>0)return;p.bleedT=0;
   if(p===P){setLost(P,(P.lost|0)|L_HEAD|L_BLED,true);die('You bled out! Spectating until the next round');}
   else{setLost(p,(p.lost|0)|L_HEAD|L_BLED,true);deathNote(p);}
 }
+// heartbeat mini-game: while you bleed, press H (or tap the heart) right as the ring closes on the beat.
+// Good beats buy time, misses cost time, and 10 good beats in a row clot the wound so you stop bleeding.
+const BEAT=0.8,BEAT_WIN=0.15,CLOT_N=10;const HB={t:0,streak:0,hitThis:false,flash:0,on:false};
+function heartPress(){if(!HB.on)return;const ph=HB.t%BEAT,err=Math.min(ph,BEAT-ph);
+  if(err<=BEAT_WIN&&!HB.hitThis){HB.hitThis=true;HB.streak++;P.bleedT+=1.2;HB.flash=0.25;$('#heart').className='good';tap(0.5);
+    if(HB.streak>=CLOT_N){P.clot=dmgScore(P.lost|0);P.bleedT=0;HB.streak=0;banner('You stopped the bleeding!');chirp(true);}}
+  else{HB.streak=0;P.bleedT=Math.max(0.5,P.bleedT-1);HB.flash=0.25;$('#heart').className='bad';}}
+addEventListener('keydown',e=>{if(e.code==='KeyH'&&!e.repeat&&state==='desk')heartPress();});
+$('#hbtn').addEventListener('pointerdown',e=>{e.preventDefault();heartPress();});
+function heartStep(dt){
+  const on=state==='desk'&&alive(P)&&!P.it&&P.bleedT>0;if(on!==HB.on){HB.on=on;$('#heart').style.display=on?'block':'none';if(on){HB.t=BEAT*0.5;HB.streak=0;HB.hitThis=false;$('#hlbl').textContent=isTouch?'Tap the heart on the beat':'Press H on the beat';}}
+  if(!on)return;const prev=HB.t%BEAT;HB.t+=dt;const ph=HB.t%BEAT;
+  // the beat's window closed without a good press: lose the streak
+  if(prev<=BEAT_WIN&&ph>BEAT_WIN){if(!HB.hitThis)HB.streak=0;HB.hitThis=false;}
+  if(prev>ph){if(ac){const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(70,t);o.frequency.exponentialRampToValueAtTime(40,t+0.15);g.gain.setValueAtTime(0.35,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.18);o.connect(g).connect(ac.destination);o.start();o.stop(t+0.2);}}
+  const k=1-ph/BEAT,ring=ph<BEAT_WIN?1:1+0.7*(1-(ph-BEAT_WIN)/(BEAT-BEAT_WIN)) ;$('#hring').style.transform='scale('+(ph<=BEAT_WIN?1:ring).toFixed(3)+')';
+  const pulse=ph<0.12?1.18-ph*1.5:1;$('#hicon').style.transform='scale('+pulse.toFixed(3)+')';
+  $('#hbar').firstChild.style.width=(HB.streak/CLOT_N*100)+'%';
+  if(HB.flash>0){HB.flash-=dt;if(HB.flash<=0)$('#heart').className='';}
+}
 function senseStep(dt){
+  heartStep(dt);
   const l=P.lost|0,live=alive(P)&&state!=='menu'&&!P.it,eL=live&&!!(l&L_EYEL),eR=live&&!!(l&L_EYER),both=eL&&eR;
   $('#eyeL').style.opacity=eL&&!both?1:0;$('#eyeR').style.opacity=eR&&!both?1:0;$('#blind').style.opacity=both?1:0;
   bleedOut(P,dt);if(amHost)for(const b of bots)if(b.active)bleedOut(b,dt);
