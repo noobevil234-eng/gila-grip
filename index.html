@@ -93,7 +93,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
       <div><b>Ripping</b><p>The monster tears off arms, tails and heads. Lose a leg and you hop, lose both and you crawl. Lose your head and you watch until the next round.</p></div>
       <div><b>Fight back</b><p>Floating goo blasters give 8 knockback shots. Clay cat grenades (G or phone Cat) yowl and stun the monster for 5 seconds. Q (phone Dash) lunges you forward with your sun spirit, knocking back anyone in front. Watch out for the monster's tail swing: it sweeps sideways and slices anyone it hits in half.</p></div>
     </div>
-    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 34 (Dec 3): no VR, upright lizards, Fish Golem jump-crush</p>
+    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 35 (Dec 3): new cleaver and throw, bigger Fish Golem</p>
     <p id="net">Connecting to multiplayer…</p>
     <div id="p2p" hidden>
       <div class="prow"><button id="phost" class="alt">Host a game</button><input id="pcode" maxlength="5" placeholder="Code" autocomplete="off" aria-label="Room code"><button id="pjoin" class="alt">Join</button></div>
@@ -1170,7 +1170,7 @@ function monsterStep(dt){
     run=!!(keys.ShiftLeft||keys.ShiftRight)||Math.hypot(joy.x,joy.y)>0.92;if(_t.lengthSq()>1)_t.normalize();_t.applyAxisAngle(UP,yaw);}
   if(jumpT>=0){jumpT=-1;monJump=true;}
   P.stun-=dt;
-  const sp=P.stun>0?0:(run?7.2:4.8),k=1-Math.exp(-(monOnGround?10:1.5)*dt);
+  const sp=P.stun>0?0:FG()?(run?6.1:4.1):(run?7.2:4.8),k=1-Math.exp(-(monOnGround?10:1.5)*dt);
   P.vel.x+=(_t.x*sp-P.vel.x)*k;P.vel.z+=(_t.z*sp-P.vel.z)*k;
   if(monJump){monJump=false;if(monOnGround&&P.stun<=0){P.vel.y=6.2;monOnGround=false;}}
   P.vel.y-=G*dt;rig.position.addScaledVector(P.vel,dt);
@@ -1208,7 +1208,8 @@ function monsterHands(dt){
     {
       const s=h.side,sw=(ripT>0&&ripHand===(s<0?0:1))?Math.sin((1-ripT/0.3)*Math.PI):0;
       const bob=Math.sin(monWalk+(s<0?0:Math.PI))*0.05*spd,br=Math.sin(performance.now()/620+s)*0.012*(1-spd);
-      const th=s>0&&throwT>0?1-throwT/0.45:-1,tb=th<0?0:th<0.3?-Math.sin(th/0.3*Math.PI/2):Math.sin((th-0.3)/0.7*Math.PI)*1.2;
+      const th=s>0&&throwT>0&&FG()?1-throwT/THROW_T:s>0&&throwT>0?1-throwT/0.45:-1,tb=th<0?0:FG()?(th<0.42?-1.25*Math.sin(th/0.42*Math.PI/2):th<0.56?-1.25+2.65*((th-0.42)/0.14):1.4*Math.max(0,1-(th-0.56)/0.44)):th<0.3?-Math.sin(th/0.3*Math.PI/2):Math.sin((th-0.3)/0.7*Math.PI)*1.2;
+      if(FG()&&s>0&&th>=0){const w=Math.max(0,-tb),f=Math.max(0,tb);tgt.set(s*(0.42-0.3*sw)+0.08*w-0.14*f,-0.5+bob+br+0.25*sw+0.5*w+0.14*f,-0.45-0.5*sw+0.12*w-0.55*f);}else
       tgt.set(s*(0.42-0.3*sw)-s*0.1*Math.max(0,tb),-0.5+bob+br+0.25*sw+0.18*Math.max(0,-tb)+0.1*Math.max(0,tb),-0.45-0.5*sw+0.25*Math.max(0,-tb)-0.45*Math.max(0,tb));eu.set(pitch*0.7,0,0);tgt.applyEuler(eu).add(camera.position);
       h.local.lerp(tgt,1-Math.exp(-30*dt));
     }
@@ -1882,7 +1883,7 @@ function hookHit(r,o,d){
   for(const p of parts){if(p===P||p.it||p.isR||!alive(p))continue;if(p.pos.distanceTo(d)<0.8&&amHost)pullBot(p,o);}
 }
 // Fish Golem jump-crush: landing from a jump flattens any lizard right underneath
-const STOMP_R=1.25;
+const STOMP_R=2.0;
 function fishStomp(o,mine){
   camera.getWorldPosition(_cp);const dd=_cp.distanceTo(o);if(dd<30)thump();if(dd<9)shakeT=0.4;
   crumbBurst(_t.set(o.x,o.y-0.4,o.z),0xc9b48a,10);FISH.slamT=0.5;
@@ -1907,10 +1908,24 @@ function rustKit(L){const out=[];
   return out;}
 // ----- third monster: the Fish Golem, a hunched fish-headed brute that knuckle-walks, drags a finned tail and throws cleavers -----
 const FG=()=>P.it&&P.mt===2;
-const FISH_SKIN=0x6f8a96,KNIFE_CD=2.5,FISH_K=1.0;let knifeCD=0;
-const knifeG=(()=>{const bl=new THREE.BoxGeometry(0.16,0.2,0.012);bl.translate(0,0.16,0);const hn=new THREE.CylinderGeometry(0.018,0.02,0.13,6);hn.translate(0,0,0);tint(bl,0xc9ced4);tint(hn,0x5a3a22);
-  const hole=new THREE.CylinderGeometry(0.018,0.018,0.014,8);hole.rotateX(Math.PI/2);hole.translate(0.05,0.22,0);tint(hole,0x222222);return merge([bl,hn,hole]);})();
-const knifeM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.3,metalness:0.6});
+const FISH_SKIN=0x6f8a96,KNIFE_CD=2.5,FISH_K=1.35;let knifeCD=0;
+// the Fish Golem's cleaver: a bevelled steel blade with a curved belly, a bright honed edge, a hanging hole,
+// a brass bolster and a riveted wooden handle with a rounded butt
+const CLEAVER=(()=>{
+  const sh=new THREE.Shape();sh.moveTo(-0.075,0.055);sh.lineTo(0.06,0.055);sh.quadraticCurveTo(0.092,0.12,0.088,0.2);sh.quadraticCurveTo(0.086,0.262,0.06,0.272);sh.lineTo(-0.062,0.272);sh.quadraticCurveTo(-0.078,0.27,-0.078,0.255);sh.lineTo(-0.075,0.055);
+  const hole=new THREE.Path();hole.absarc(-0.045,0.235,0.013,0,Math.PI*2,true);sh.holes.push(hole);
+  const blade=new THREE.ExtrudeGeometry(sh,{depth:0.006,bevelEnabled:true,bevelThickness:0.003,bevelSize:0.004,bevelSegments:HQ?3:1,curveSegments:HQ?16:8});blade.translate(0,0,-0.003);
+  const edge=new THREE.ExtrudeGeometry((()=>{const e=new THREE.Shape();e.moveTo(0.055,0.06);e.quadraticCurveTo(0.086,0.12,0.083,0.2);e.quadraticCurveTo(0.081,0.255,0.058,0.266);e.lineTo(0.066,0.27);e.quadraticCurveTo(0.09,0.26,0.093,0.2);e.quadraticCurveTo(0.096,0.12,0.064,0.052);return e;})(),{depth:0.002,bevelEnabled:false,curveSegments:HQ?12:6});
+  const edgeB=edge.clone();edge.translate(0,0,0.0045);edgeB.translate(0,0,-0.0065);
+  const handle=new THREE.CylinderGeometry(0.019,0.022,0.14,HQ?14:8,1);handle.scale(1,1,0.72);handle.translate(-0.05,-0.02,0);
+  const butt=new THREE.SphereGeometry(0.023,HQ?12:8,HQ?8:6);butt.scale(1,0.7,0.75);butt.translate(-0.05,-0.09,0);
+  const bol=new THREE.CylinderGeometry(0.024,0.022,0.022,HQ?14:8);bol.scale(1,1,0.75);bol.translate(-0.05,0.052,0);
+  const riv=[];for(const y of [-0.06,-0.015,0.03]){const r=new THREE.CylinderGeometry(0.0055,0.0055,0.036,8);r.rotateX(Math.PI/2);r.translate(-0.05,y,0);riv.push(r);}
+  return {blade,edge:joinGeo([edge,edgeB]),handle:joinGeo([handle,butt]),bol,riv:joinGeo(riv),
+    steel:new THREE.MeshStandardMaterial({color:0xb9c2cc,roughness:0.32,metalness:0.35,emissive:0x1a1e24}),hone:new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.15,metalness:0.2,emissive:0x3a4048}),
+    wood:printMat({color:0x5a3520,roughness:0.75}),brass:new THREE.MeshStandardMaterial({color:0xd4ae58,roughness:0.35,metalness:0.4,emissive:0x2a1e08})};})();
+function makeCleaver(){const C=CLEAVER,g=new THREE.Group();g.add(new THREE.Mesh(C.blade,C.steel),new THREE.Mesh(C.edge,C.hone),new THREE.Mesh(C.handle,C.wood),new THREE.Mesh(C.bol,C.brass),new THREE.Mesh(C.riv,C.brass));
+  if(HQ)g.traverse(o=>{if(o.isMesh)o.castShadow=true;});return g;}
 const FISH=(()=>{
   const g=new THREE.Group();scene.add(g);g.visible=false;
   const sk=printMat({color:FISH_SKIN,normalMap:MON_N,normalScale:new THREE.Vector2(0.5,0.5)}),belly=printMat({color:0xd8dde0}),dk=printMat({color:0x2f3a46}),fin=printMat({color:0x5a6a7a,side:THREE.DoubleSide}),
@@ -1948,7 +1963,7 @@ const FISH=(()=>{
   let par=tail;for(let k=0;k<4;k++){const t=new THREE.Group();t.position.z=k?0.32:0;par.add(t);const r=0.24-k*0.05;t.add(new THREE.Mesh(joinGeo(limb(0,0,0,0,-0.12,0.34,r,r-0.05)),sk));tsegs.push(t);par=t;}
   {const f=new THREE.Group();f.position.set(0,-0.12,0.34);par.add(f);[-1,1].forEach(sd=>part(new THREE.ConeGeometry(0.08,0.5,4),fin,f,[sd*0.22,0,0.12],[1,1,0.25],[Math.PI/2,0,sd*1.1]));}
   // the cleaver it carries in its right fist
-  const clv=new THREE.Mesh(knifeG,knifeM);clv.scale.setScalar(1.8);clv.position.set(0.05,-0.65,-0.18);clv.rotation.set(-1.2,0,0);arms[1].el.add(clv);
+  const clv=makeCleaver();clv.scale.setScalar(1.8);clv.position.set(0.05,-0.65,-0.18);clv.rotation.set(-1.2,0,0);arms[1].el.add(clv);
   // ---- extra detail: scale rows, dorsal spines with webbing, gills, barbels, lips, scars, wraps and a hook belt ----
   {const scl=printMat({color:0x5d7684,normalMap:MON_N,normalScale:new THREE.Vector2(0.6,0.6)}),bone=printMat({color:0xe6dcc4}),web=printMat({color:0x8a5a6a,side:THREE.DoubleSide,transparent:true,opacity:0.85}),
     scar=printMat({color:0x9a6a6a}),gill=printMat({color:0x7a2a34}),wrap=printMat({color:0x6b5a44}),iron=printMat({color:0x55585e,metalness:0.6,roughness:0.4});
@@ -2007,12 +2022,12 @@ function placeFish(m,dt){
   F.jaw.rotation.x=0.12+0.08*Math.sin(tt*2.1)+(MON.jawT>0?0.5:0);
   F.slamT-=dt;const sw=F.slamT>0?Math.sin((0.8-F.slamT)/0.8*Math.PI):0;
   F.tsegs.forEach((t,i)=>{t.rotation.y=Math.sin(tt*2.4-i*0.8)*0.18*(1+mv)+sw*0.55;t.rotation.x=0.05*Math.sin(tt*1.7-i);});
-  F.clv.visible=!(m.knifeT>0);if(m.knifeT>0)m.knifeT-=dt;
+  F.clv.visible=!(m.knifeT>0);if(m.knifeT>0){m.knifeT-=dt;const e=1-m.knifeT/0.5;F.arms[1].sh.rotation.x=-1.6*Math.max(0,1-e*1.6)+(e>0.2?2.2*Math.sin(Math.min(1,(e-0.2)/0.5)*Math.PI*0.5)*(1-Math.max(0,(e-0.7)/0.3)):0);F.arms[1].el.rotation.x=-0.6*(1-e);F.torso.rotation.y=-0.35*Math.sin(e*Math.PI);}else F.torso.rotation.y=0;
 }
 // thrown cleavers: spin through the air, rip a part off the first lizard they hit, or stick in a wall
 const knives=[];
 function spawnKnife(owner,o,d,mine){
-  const m=new THREE.Mesh(knifeG,knifeM);m.scale.setScalar(1.6);m.position.copy(o);scene.add(m);
+  const m=makeCleaver();m.scale.setScalar(1.6);m.position.copy(o);scene.add(m);
   knives.push({m,owner,pos:o.clone(),vel:d.clone().normalize().multiplyScalar(19),mine,life:1.4,stuck:0,spin:0});
   if(owner&&owner!==P)owner.knifeT=0.5;swishSound();
 }
@@ -2021,17 +2036,22 @@ function knifeTarget(){camera.getWorldPosition(_cp);const hd=headDir().clone();l
   for(const p of parts){if(p===P||p.it||!alive(p))continue;const c=_a.copy(p.pos);c.y+=0.15;const v=c.clone().sub(_cp),L=v.length();if(L>26||L<0.5)continue;const ang=Math.acos(clamp(v.dot(hd)/L,-1,1));if(ang>ba)continue;
     let blocked=false;for(let k=1;k<10;k++){const q=_cp.clone().addScaledVector(v,k/10),q0=q.clone();if(resolve(q,0.05,_n)&&q.distanceTo(q0)>0.01){blocked=true;break;}}if(!blocked){ba=ang;best=c.clone();}}
   return best;}
+const THROW_T=0.62;let knifePend=null;
 function tryKnife(hi){
   if(!FG()||knifeCD>0||P.stun>0||state==='menu'||roundOver||!alive(P))return;
-  knifeCD=KNIFE_CD;throwT=0.45;const h=P.hands[hi]||P.hands[1];
+  knifeCD=KNIFE_CD;throwT=THROW_T;knifePend=P.hands[hi]||P.hands[1];
+}
+// the cleaver leaves the hand partway through the forward swing
+function releaseKnife(){const h=knifePend;knifePend=null;if(!h||!FG()||!alive(P))return;
   let d=headDir().clone();
   const o=h.world.clone().addScaledVector(d,0.3);camera.getWorldPosition(_cp);const tg=knifeTarget();
   if(tg){d=tg.clone().sub(o);const L=d.length();d.normalize();d.y+=0.5*G*0.15*L/(19*19);d.normalize();}else{d=_cp.addScaledVector(headDir(),12).sub(o).normalize();d.y+=0.05;d.normalize();}
-  spawnKnife(P,o,d,true);pushEv(8,o,d);strikeHand(P.hands.indexOf(h));
+  spawnKnife(P,o,d,true);pushEv(8,o,d);
 }
 function knifeStep(dt){
   knifeCD-=dt;
-  if(P.hands[1].held)P.hands[1].held.visible=FG()&&knifeCD<=0&&alive(P);
+  if(knifePend&&(!FG()||1-throwT/THROW_T>=0.5))releaseKnife();
+  if(P.hands[1].held){const c=P.hands[1].held,th=throwT>0?1-throwT/THROW_T:1;c.visible=FG()&&alive(P)&&(knifeCD<=0||!!knifePend);c.rotation.set(-1.4+(knifePend?1.1*Math.sin(Math.min(1,th/0.42)*Math.PI/2):0),0,0.2);}
   for(let i=knives.length-1;i>=0;i--){const k=knives[i];
     if(k.stuck>0){k.stuck-=dt;if(k.stuck<=0){scene.remove(k.m);knives.splice(i,1);}continue;}
     k.life-=dt;if(k.life<=0){scene.remove(k.m);knives.splice(i,1);continue;}
@@ -2048,7 +2068,7 @@ function knifeStep(dt){
 }
 {const c=hookHead();c.scale.setScalar(1.5);c.position.set(0,-0.01,-0.06);c.visible=false;P.hands[0].mesh.add(c);P.hands[0].crane=c;}
 // first-person: the ready cleaver sits in your right hand
-{const c=new THREE.Mesh(knifeG,knifeM);c.position.set(0.02,0.0,-0.02);c.rotation.set(-1.4,0,0.2);c.visible=false;P.hands[1].mesh.add(c);P.hands[1].held=c;}
+{const c=makeCleaver();c.position.set(0.02,0.0,-0.02);c.rotation.set(-1.4,0,0.2);c.visible=false;P.hands[1].mesh.add(c);P.hands[1].held=c;}
 function fpAnim(dt){
   throwT-=dt;const hs=Math.hypot(P.vel.x,P.vel.z),t=performance.now()/1000,big=P.it&&!RG();
   const air=big?!monOnGround:!lizGround;
@@ -2056,7 +2076,7 @@ function fpAnim(dt){
   fpPh+=dt*(air?0:hs)*(big?1.6:2.4);const k=Math.min(1,hs/(big?5:4))*(air?0.2:1);
   let px=Math.sin(fpPh*2)*(big?0.016:0.01)*k,rz=Math.sin(fpPh)*(big?0.022:0.012)*k;
   if(ripT>0){const e=1-ripT/0.3;rz+=(ripHand?-1:1)*0.05*Math.sin(e*Math.PI);px-=0.03*Math.sin(e*Math.PI);}
-  if(throwT>0){const e=1-throwT/0.45;rz-=0.04*Math.sin(e*Math.PI);px-=0.02*Math.sin(e*Math.PI);}
+  if(throwT>0){const T=FG()?THROW_T:0.45,e=1-throwT/T;if(FG()){const w=e<0.42?Math.sin(e/0.42*Math.PI/2):Math.max(-0.6,1-(e-0.42)/0.12*1.6);rz+=0.05*w;px+=0.035*w;}else{rz-=0.04*Math.sin(e*Math.PI);px-=0.02*Math.sin(e*Math.PI);}}
   if(hookKick>0)px+=0.03*hookKick/0.25;
   if(landT>0)px-=0.06*Math.sin(landT/0.3*Math.PI);
   if(P.it&&P.stun>0){rz+=Math.sin(t*5.5)*0.09;px+=Math.sin(t*3.9)*0.04;}
