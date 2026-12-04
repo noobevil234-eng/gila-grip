@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796363207';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796363337';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -116,6 +116,11 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 #ownp{position:fixed;right:14px;top:72px;display:none;z-index:6;width:230px;padding:10px;border-radius:14px;background:rgba(20,10,4,.92);border:2px solid #ffcf3a;color:#fff3c0;font:600 14px Rubik,sans-serif}#ownp.open{display:block}
 #ownp b{display:block;color:#ffcf3a;margin-bottom:6px}#ownp button{display:block;width:100%;margin:4px 0;padding:8px;border-radius:10px;border:0;background:#3a2216;color:#fff3d6;font:600 14px Rubik,sans-serif;cursor:pointer}#ownp button.on{background:#a8471a}
 #ownp .ou{display:flex;gap:4px;margin-top:6px}#ownp .ou input{flex:1;min-width:0;padding:6px;border-radius:8px;border:0}#ownp .ou button{width:auto;margin:0}#ownp small{display:block;opacity:.7;margin-top:6px;font-weight:400}
+#micask{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72)}
+#micask .mabox{width:min(380px,88vw);padding:22px;border-radius:18px;background:#2b120b;border:3px solid #ff7a2f;color:#fff3d6;text-align:center;font:600 15px Rubik,system-ui,sans-serif}
+#micask .maic{font-size:46px}#micask b{display:block;font:400 24px Bungee,Impact,sans-serif;margin:4px 0 8px}#micask p{margin:0 0 14px;line-height:1.4;font-weight:400}
+#micask .mab{display:flex;gap:10px}#micask .mab button{flex:1;padding:12px;border-radius:999px;border:3px solid #3d1a10;font:400 18px Bungee,Impact,sans-serif;cursor:pointer;background:#2fbf6a;color:#06210f}#micno{background:#5a3a2a!important;color:#fff3d6!important}
+#micask small{display:block;margin-top:10px;opacity:.7;font-weight:400}
 #tmenu{right:14px;top:12px;width:52px;height:52px;border-radius:12px;background:rgba(43,18,11,.6);color:#f2c891;font-size:22px}
 #rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:#2b120b;font:400 22px Bungee,sans-serif;color:#f2c891}
 @media(pointer:coarse) and (orientation:portrait){body.playing #rot{display:grid}}
@@ -131,6 +136,8 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 <div id="hint">WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu</div>
 <div id="touch"><div id="stick"><div id="knob"></div></div><button class="tb" id="tjump">Jump</button><button class="tb" id="tshoot">Shoot</button><button class="tb" id="tspirit">Dash</button><button class="tb" id="tstop">Tail</button><button class="tb" id="tgrab">Grab</button><button class="tb" id="tcat">Cat</button><button class="tb" id="tblink">Blink</button><button class="tb" id="tmode">Start</button><button class="tb" id="twd">Wardrobe</button><button class="tb" id="tmenu" aria-label="Menu">&#9776;</button></div>
 <div id="rot">Turn your phone sideways to play</div>
+<div id="micask"><div class="mabox"><div class="maic">&#127908;</div><b>Proximity voice chat</b><p>Players near you can hear you talk, and you can hear them. Their voices get quieter as they walk away. Allow your microphone?</p>
+<div class="mab"><button id="micyes" type="button">Allow mic</button><button id="micno" type="button">Not now</button></div><small>You can change this later in Settings.</small></div></div>
 <div id="title"><div class="tlogo">LIZAR</div><img id="tpic" alt="A lizard"><div class="tbot"><div id="tlog"><p id="tlwait">Logging in…</p><div id="tlform"><input id="tluser" maxlength="14" placeholder="Username" autocomplete="username" aria-label="Username"><input id="tlpass" type="password" maxlength="72" placeholder="Password" autocomplete="current-password" aria-label="Password">
 <div class="tlb"><button id="tllogin" type="button">Log in</button><button id="tlsign" type="button">Sign up</button></div><p id="tlmsg">Log in, or pick a username and password and tap Sign up. You stay logged in on this device.</p></div>
 <p id="tlwho"></p></div><button id="tplay" type="button">&#9654; PLAY</button><button id="tset" type="button">Settings</button></div></div>
@@ -160,6 +167,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
     <div class="nk" id="monrow">Monster <select id="monsel" aria-label="Monster"></select> <span id="monlock" class="lock"></span></div>
     <div class="nk" id="colrow">Lizard colour <span id="swatches"></span><input type="color" id="colpick" aria-label="Pick any colour"></div>
     <div class="nk" id="gfxrow">Graphics <select id="gfxsel" aria-label="Graphics quality"><option value="max">Max (best looking)</option><option value="high">High</option><option value="low">Low (smoother on older phones)</option></select></div>
+    <label class="nk gk"><input type="checkbox" id="micopt"> Proximity voice chat (use my microphone)</label>
     <label class="nk gk"><input type="checkbox" id="gore"> Gore (max blood, guts and bones)</label>
     <div class="btns">
       <button id="bdesk">Play</button> <button id="blobby" style="display:none">Warehouse lobby</button>
@@ -967,6 +975,8 @@ addEventListener('touchstart',()=>{isTouch=true;},{passive:true});
   $('#aclogin').addEventListener('click',()=>acctLogin($('#acuser').value,$('#acpass').value));
   $('#acsign').addEventListener('click',()=>acctSignup($('#acuser').value,$('#acpass').value));
   $('#acout').addEventListener('click',acctLogout);
+  $('#micyes').addEventListener('click',()=>micSetChoice('yes'));$('#micno').addEventListener('click',()=>micSetChoice('no'));
+  setTimeout(()=>{const cb=$('#micopt');cb.checked=micChoice==='yes';cb.addEventListener('change',()=>micSetChoice(cb.checked?'yes':'no'));micAsk();},700);
   $('#ownb').addEventListener('click',()=>{$('#ownp').classList.toggle('open');try{document.exitPointerLock();}catch(e){}});
   for(const k of ['kick','ban','fly','god'])$('#own_'+k).addEventListener('click',()=>ownToggle(k));
   $('#ownuser').addEventListener('keydown',e=>e.stopPropagation());
@@ -3190,7 +3200,11 @@ function setBlind(on){if(on===ECHO.blind)return;ECHO.blind=on;
   if(!on){setLook(stopT>0);ECHO.ghosts.forEach(g=>{g.life=0;g.m.visible=false;});ECHO.rings.forEach(r=>{r.life=0;r.m.visible=false;});$('#vig').style.opacity=0;}}
 // voices: your microphone level (in Don't Splash, as a lizard) is shared, so the octopus can hear you talking
 const MIC={st:'off',an:null,buf:null,lvl:0,k:0,talk:false,hold:0,stream:null,mute:false};
-function micStart(){if(MIC.st!=='off')return;MIC.st='asking';
+let micChoice=(()=>{try{return localStorage.getItem('lz-mic')||'';}catch(e){return '';}})();
+function micSetChoice(v){micChoice=v;try{localStorage.setItem('lz-mic',v);}catch(e){}const cb=$('#micopt');if(cb)cb.checked=v==='yes';$('#micask').style.display='none';
+  if(v==='yes'){audioOn();if(MIC.st==='none')MIC.st='off';micStart();}else if(MIC.stream){MIC.stream.getTracks().forEach(t=>t.stop());MIC.stream=null;MIC.st='off';MIC.talk=false;MIC.k=0;}}
+function micAsk(){if(micChoice)return;$('#micask').style.display='flex';}
+function micStart(){if(MIC.st!=='off'||micChoice!=='yes')return;MIC.st='asking';
   try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!ac){MIC.st='none';return;}
     navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(s=>{MIC.stream=s;s.getAudioTracks().forEach(t=>t.enabled=!MIC.mute);const src=ac.createMediaStreamSource(s);MIC.an=ac.createAnalyser();MIC.an.fftSize=1024;MIC.buf=new Float32Array(MIC.an.fftSize);src.connect(MIC.an);MIC.st='on';}).catch(()=>{MIC.st='none';});}catch(e){MIC.st='none';}}
 function micStep(dt){if(MIC.st!=='on'||MIC.mute){MIC.talk=false;MIC.lvl=0;MIC.k=0;return;}MIC.an.getFloatTimeDomainData(MIC.buf);let s=0;for(let i=0;i<MIC.buf.length;i++)s+=MIC.buf[i]*MIC.buf[i];
@@ -3208,7 +3222,7 @@ function voiceWire(k,call){const old=VOICE.calls.get(k);if(old&&old.call!==call)
 function voiceIncoming(call){if(peerObj!==call.provider&&call.provider)return;try{if(MIC.stream)call.answer(MIC.stream);else call.answer();}catch(e){return;}voiceWire(voiceKey(call.peer),call);}
 function voiceNear(){const m=new Map();if(lobby){for(const [k,r] of lobbyPeers)m.set(k,r);}else for(const [k,r] of remotes)m.set(k,r);return m;}
 function voiceStep(dt){
-  if(state==='desk')micStart();micStep(dt);
+  if(state==='desk'&&XR.on&&!micChoice)micSetChoice('yes');if(state==='desk')micStart();micStep(dt);
   if(selfLiz)selfLiz.talkLvl=MIC.k;
   for(const b of bots)b.talkLvl=TH.pool&&b.active&&b.talking?0.7:0;
   const p2p=!!(peerObj&&room&&!rawRoom&&!peerObj.destroyed&&myPeer);
