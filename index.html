@@ -3577,8 +3577,18 @@ const moveYaw=()=>{if(!XR.on)return yaw;_xd.set(0,0,-1).applyQuaternion(camera.q
 const vrBtn=document.createElement('button');vrBtn.textContent='Enter VR';
 vrBtn.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;padding:12px 26px;font:800 18px system-ui,sans-serif;border-radius:16px;border:0;background:#2fbf6a;color:#06210f;box-shadow:0 4px 14px rgba(0,0,0,.4);display:none';
 document.body.appendChild(vrBtn);
-try{if(navigator.xr&&navigator.xr.isSessionSupported)Promise.resolve(navigator.xr.isSessionSupported('immersive-vr')).then(ok=>{if(ok)vrBtn.style.display='block';}).catch(()=>{});}catch(e){}
+// On a Quest where this page can't start VR itself (the installed Quest app runs as a flat window), the button
+// opens the game in the Quest Browser instead, where Enter VR works.
+const SITE_URL='https://noobevil234-eng.github.io/gila-grip/';
+const ON_QUEST=/OculusBrowser|Quest|Horizon/i.test(navigator.userAgent),IN_APP=matchMedia('(display-mode: standalone)').matches||typeof window.getDigitalGoodsService==='function';
+let vrHandoff=false;
+function vrOffer(ok){if(ok){vrBtn.style.display='block';
+    // inside an immersive Quest app: go straight into VR, the app icon tap counts as the click
+    if(typeof window.getDigitalGoodsService==='function')setTimeout(()=>vrBtn.onclick(),600);return;}
+  if(ON_QUEST&&IN_APP&&!/claude\.ai|claudeusercontent/.test(location.host)){vrHandoff=true;vrBtn.textContent='Play in VR';vrBtn.style.display='block';}}
+try{if(navigator.xr&&navigator.xr.isSessionSupported)Promise.resolve(navigator.xr.isSessionSupported('immersive-vr')).then(vrOffer).catch(()=>vrOffer(false));else vrOffer(false);}catch(e){vrOffer(false);}
 vrBtn.onclick=async()=>{
+  if(vrHandoff){window.open(SITE_URL+'?vr=1','_blank');return;}
   if(XR.on){const se=renderer.xr.getSession();if(se)se.end();return;}
   audioOn();if(state==='menu'){titleHide();$('#bdesk').click();}
   try{const se=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(se);xrStart(se);}
