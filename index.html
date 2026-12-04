@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796365066';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796365181';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -3212,8 +3212,13 @@ function setBlind(on){if(on===ECHO.blind)return;ECHO.blind=on;
 const MIC={st:'off',an:null,buf:null,lvl:0,k:0,talk:false,hold:0,stream:null,mute:false};
 let micChoice=(()=>{try{return localStorage.getItem('lz-mic')||'';}catch(e){return '';}})();
 function micSetChoice(v){micChoice=v;try{localStorage.setItem('lz-mic',v);}catch(e){}const cb=$('#micopt');if(cb)cb.checked=v==='yes';$('#micask').style.display='none';
-  if(v==='yes'){audioOn();if(MIC.st==='none')MIC.st='off';micStart();}else if(MIC.stream){MIC.stream.getTracks().forEach(t=>t.stop());MIC.stream=null;MIC.st='off';MIC.talk=false;MIC.k=0;}}
+  if(v==='yes'){audioOn();if(MIC.st==='none')MIC.st='off';micStart();}
+  setTimeout(micThenVR,0);
+  if(v==='yes'){}else if(MIC.stream){MIC.stream.getTracks().forEach(t=>t.stop());MIC.stream=null;MIC.st='off';MIC.talk=false;MIC.k=0;}}
 function micAsk(){if(micChoice)return;$('#micask').style.display='flex';}
+// after answering, carry on into VR once the browser's own permission box is done
+function micThenVR(){if(!XR.afterMic)return;XR.afterMic=false;let n=0;const go=()=>{if(XR.on)return;if(MIC.st==='asking'&&n++<40){setTimeout(go,250);return;}
+    vrBtn.style.display='block';vrBtn.textContent='\u25B6 Enter VR';vrBtn.onclick().catch(()=>{});};go();}
 function micStart(){if(MIC.st!=='off'||micChoice!=='yes')return;MIC.st='asking';
   try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!ac){MIC.st='none';return;}
     navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(s=>{MIC.stream=s;s.getAudioTracks().forEach(t=>t.enabled=!MIC.mute);const src=ac.createMediaStreamSource(s);MIC.an=ac.createAnalyser();MIC.an.fftSize=1024;MIC.buf=new Float32Array(MIC.an.fftSize);src.connect(MIC.an);MIC.st='on';}).catch(()=>{MIC.st='none';});}catch(e){MIC.st='none';}}
@@ -3832,10 +3837,11 @@ let vrHandoff=false;
 function vrOffer(ok){if(ok){vrBtn.style.display='block';
     // inside an immersive Quest app: go straight into VR, the app icon tap counts as the click
     // (waits for the newest-version check first, so a reload can't throw you out of VR)
-    if(ON_QUEST&&IN_APP)Promise.resolve(window.LZ_VER).then(()=>setTimeout(()=>{if(!XR.on)vrBtn.onclick();},400));return;}
+    if(ON_QUEST&&IN_APP)Promise.resolve(window.LZ_VER).then(()=>setTimeout(()=>{if(XR.on)return;if(!micChoice){XR.afterMic=true;micAsk();setTimeout(()=>{if(XR.afterMic&&!XR.on){XR.afterMic=false;vrBtn.onclick().catch(()=>{});}},6000);return;}vrBtn.onclick();},400));return;}
   if(ON_QUEST&&IN_APP&&!/claude\.ai|claudeusercontent/.test(location.host)){vrHandoff=true;vrBtn.textContent='Play in VR';vrBtn.style.display='block';}}
 try{if(navigator.xr&&navigator.xr.isSessionSupported)Promise.resolve(navigator.xr.isSessionSupported('immersive-vr')).then(vrOffer).catch(()=>vrOffer(false));else vrOffer(false);}catch(e){vrOffer(false);}
 vrBtn.onclick=async()=>{
+  if(!micChoice&&!XR.on&&!vrHandoff){XR.afterMic=true;micAsk();return;}
   if(vrHandoff){window.open(SITE_URL+'?vr=1','_blank');return;}
   if(XR.on){const se=renderer.xr.getSession();if(se)se.end();return;}
   audioOn();if(state==='menu'){if(needLogin())XR.loginAfter=true;else{titleHide();$('#bdesk').click();}}
@@ -4350,7 +4356,7 @@ function xrStep(dt){if(!XR.on)return;
     if((XR.wT-=dt)<=0){XR.wT=0.3;const x=XR.wcv.getContext('2d');x.clearRect(0,0,512,256);x.fillStyle='rgba(20,10,6,0.82)';x.fillRect(0,0,512,256);x.fillStyle='#f2c891';x.font='bold 54px sans-serif';
       x.fillText($('#htime').textContent||'',20,62);x.font='26px sans-serif';x.fillStyle='#fff3d6';
       const wrap=(t,y)=>{let line='';for(const w of (t||'').split(' ')){if(x.measureText(line+w).width>470){x.fillText(line,20,y);y+=32;line='';}line+=w+' ';}x.fillText(line,20,y);return y+34;};
-      let y=wrap($('#hstat').textContent,104);x.fillStyle='#b8f27a';y=wrap($('#hgear').textContent,y);x.fillStyle='#9fe0ff';x.fillText((MIC.st!=='on'?'No mic':MIC.talk?'Mic: talking':'Mic on')+'  \u00b7  Tap here for menu',20,Math.min(y,244));XR.wtex.needsUpdate=true;}}
+      let y=wrap($('#hstat').textContent,104);x.fillStyle='#b8f27a';y=wrap($('#hgear').textContent,y);x.fillStyle='#9fe0ff';x.fillText((MIC.st==='none'?'Mic blocked: Settings > Privacy > Microphone':MIC.st!=='on'?'No mic':MIC.talk?'Mic: talking':'Mic on')+'  \u00b7  Tap for menu',20,Math.min(y,244));XR.wtex.needsUpdate=true;}}
 }
 // your real hands drive your lizard's (or monster's) hands
 function xrHands(){if(!XR.on)return;
