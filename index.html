@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796404477';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796404542';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -140,7 +140,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 </head>
 <body>
 <div id="vig"></div><div id="goo"></div><div id="blood"></div><div id="eyeL" class="eyeh"></div><div id="eyeR" class="eyeh"></div><div id="blind"></div><div id="zaw"></div><div id="stone"></div><div id="bscreen"></div><div id="lids"></div><div id="wardrobe"><h2>Wardrobe</h2><p>Try on a look. It saves on this device and other players see it.</p><h3>Hats</h3><div class="wd" id="wd-hat"></div><h3>Accessories</h3><div class="wd" id="wd-acc"></div><h3>Colour</h3><div class="wd" id="wd-col"></div><p class="wdtip">Check the mirror on the east wall to see yourself.</p><button id="wd-close">Done</button></div><div id="rage"></div><div id="blinkui"><span id="blinktx">Eyes</span><div class="bar"><div class="fill" id="blinkfill"></div></div></div>
-<div id="wrongway">&#8635; WRONG WAY<small>The lizards are behind you. Turn around!</small></div><button id="ownb" type="button" title="Owner tools">&#9733;</button><div id="ownp"><b>&#9733; OWNER</b><button id="own_kick" type="button"></button><button id="own_ban" type="button"></button><button id="own_fly" type="button"></button><button id="own_god" type="button"></button><button id="own_hate" type="button">Be HATE</button><button id="own_eye" type="button">Take over Eye Bot</button><button id="own_pcb" type="button">Take over PC Bot</button><div class="ou"><input id="ownuser" maxlength="14" placeholder="Username"><button id="ownunban" type="button">Unban</button></div><small>Keys: K kick hammer · L ban hammer · V fly · O god mode. Fly: Space up, C down.</small></div><div id="hud"><div class="t" id="htime">2:00</div><div id="hstat">Get ready</div><div id="hgear"></div></div>
+<div id="wrongway">&#8635; WRONG WAY<small>The lizards are behind you. Turn around!</small></div><button id="ownb" type="button" title="Owner tools">&#9733;</button><div id="ownp"><b>&#9733; OWNER</b><button id="own_kick" type="button"></button><button id="own_ban" type="button"></button><button id="own_fly" type="button"></button><button id="own_god" type="button"></button><button id="own_eye" type="button">Take over Eye Bot</button><button id="own_pcb" type="button">Take over PC Bot</button><div class="ou"><input id="ownuser" maxlength="14" placeholder="Username"><button id="ownunban" type="button">Unban</button></div><small>Keys: K kick hammer · L ban hammer · V fly · O god mode. Fly: Space up, C down.</small></div><div id="hud"><div class="t" id="htime">2:00</div><div id="hstat">Get ready</div><div id="hgear"></div></div>
 <div id="banner"></div><div id="xppop"></div><div id="heart" aria-live="polite"><button id="hbtn" aria-label="Pump your heart"><span id="hring"></span><span id="hicon">&#10084;</span></button><div id="hlbl">Press H on the beat</div><div id="hbar"><i></i></div></div><div id="xhair" aria-hidden="true"></div>
 <div id="hint">WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu</div>
 <div id="touch"><div id="stick"><div id="knob"></div></div><button class="tb" id="tjump">Jump</button><button class="tb" id="tshoot">Shoot</button><button class="tb" id="tspirit">Dash</button><button class="tb" id="tstop">Tail</button><button class="tb" id="tgrab">Grab</button><button class="tb" id="tcat">Cat</button><button class="tb" id="tblink">Blink</button><button class="tb" id="tmode">Start</button><button class="tb" id="twd">Wardrobe</button><button class="tb" id="tmenu" aria-label="Menu">&#9776;</button></div>
@@ -1056,7 +1056,7 @@ addEventListener('touchstart',()=>{isTouch=true;},{passive:true});
   setTimeout(()=>{const cb=$('#micopt');cb.checked=micChoice==='yes';cb.addEventListener('change',()=>micSetChoice(cb.checked?'yes':'no'));micAsk();},700);
   $('#ownb').addEventListener('click',()=>{ownPaint();$('#ownp').classList.toggle('open');try{document.exitPointerLock();}catch(e){}});
   for(const k of ['kick','ban','fly','god'])$('#own_'+k).addEventListener('click',()=>ownToggle(k));
-  $('#own_hate').addEventListener('click',()=>hateTakeKind('hate'));$('#own_eye').addEventListener('click',()=>hateTakeKind('eye'));$('#own_pcb').addEventListener('click',()=>hateTakeKind('pc'));
+  $('#own_eye').addEventListener('click',()=>hateTakeKind('eye'));$('#own_pcb').addEventListener('click',()=>hateTakeKind('pc'));
   $('#ownuser').addEventListener('keydown',e=>e.stopPropagation());
   $('#ownunban').addEventListener('click',()=>{const n=$('#ownuser').value.trim();if(!n)return;sbFetch('/rest/v1/rpc/unban_player',{method:'POST',body:{target:n}}).then(()=>banner('Unbanned '+n,true)).catch(e=>banner('Could not unban: '+e.message,true));});
   addEventListener('keydown',e=>{if(state!=='desk'||e.repeat||!isOwner()||document.activeElement.tagName==='INPUT')return;const k={KeyK:'kick',KeyL:'ban',KeyV:'fly',KeyO:'god'}[e.code];if(k)ownToggle(k);});
@@ -4087,7 +4087,7 @@ function ownToggle(k){if(!isOwner())return;OWN[k]=!OWN[k];if(OWN[k]&&k==='kick')
   if(k==='fly'){P.vel.set(0,0,0);gorillaReset();}if(k==='god'&&OWN.god){P.bleedT=0;P.clot=0;P.grab=null;if(P.lost&&alive(P)){OWN.god=false;setLost(P,0);OWN.god=true;}}banner('★ '+ownLabel(k),true);tap(0.15);ownPaint();}
 function ownPaint(){const on=isOwner();const b=$('#ownb');if(b)b.style.display=on&&state==='desk'&&!XR.on?'block':'none';
   for(const k of ['kick','ban','fly','god']){const e=$('#own_'+k);if(e){e.textContent=ownLabel(k);e.classList.toggle('on',OWN[k]);}}
-  {const hb=HATE()&&HTB.on,cb=hb&&HTB.bots[HTB.cur];for(const [id,kd] of [['#own_hate','hate'],['#own_eye','eye'],['#own_pcb','pc']]){const e=$(id);if(e){e.style.display=hb?'':'none';e.classList.toggle('on',hb&&(kd==='hate'?HTB.cur<0:!!(cb&&cb.kind===kd)));}}}
+  {const hb=HATE()&&HTB.on,cb=hb&&HTB.bots[HTB.cur];for(const [id,kd] of [['#own_eye','eye'],['#own_pcb','pc']]){const e=$(id);if(e){e.style.display=hb?'':'none';e.classList.toggle('on',hb&&(kd==='hate'?HTB.cur<0:!!(cb&&cb.kind===kd)));}}}
   if(!on){OWN.kick=OWN.ban=OWN.fly=OWN.god=false;}hammerShow();}
 // the hammer sits in your right hand: orange for kicks, red for bans
 function hammerShow(){const kind=OWN.kick?'kick':OWN.ban?'ban':'';const h=P.hands&&P.hands.find(q=>q.side>0);
@@ -4376,7 +4376,7 @@ function addSpine(m){const g=new THREE.Group();g.position.set(0,-0.02,0.17);m.ad
 // You control one bot at a time and can jump into any of them (Q / left trigger). E / B sends out another bot.
 // The rest wander on their own and go after lizards. Only the account with the OWNER title can be HATE.
 const HATE=()=>P.it&&P.mt===6;
-const HTB={home:new V3(),bots:[],cur:-1,spawnT:0,sendCD:0,on:false,seq:0};
+const HTB={home:new V3(),bots:[],cur:0,spawnT:0,sendCD:0,on:false,seq:0};
 const HATE_MAX=2,hr2=v=>Math.round(v*100)/100;
 function hateEye(){const b=HTB.bots[HTB.cur];return !b?5.0:b.kind==='pc'?3.0:1.3;}
 // ----- models -----
@@ -4487,13 +4487,14 @@ function buildPCBot(){const g=new THREE.Group(),M=HATE_MAT;
   legs.forEach(L=>{const f=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.06,0.3),M.dark);f.position.z=0.06;L.tip.add(f);});
   g.userData={kind:'pc',head,arms,legs,screen:st,torso};g.traverse(o=>{if(o.isMesh)o.castShadow=HQ;});return g;}
 // ----- the HATE player's own bots -----
-function hateStart(){HTB.on=true;HTB.home.copy(P.pos);HTB.home.y=groundH(P.pos.x,P.pos.z);HTB.bots=[];HTB.cur=-1;HTB.spawnT=15;HTB.sendCD=0;
-  hateAdd('eye',_t.copy(P.pos).add(new V3(-2.5,0,1.5)));hateAdd('pc',_t.copy(P.pos).add(new V3(2.5,0,1.5)));try{ownPaint();}catch(e){}}
+function hateStart(){HTB.on=true;HTB.home.copy(P.pos);HTB.home.y=groundH(P.pos.x,P.pos.z);HTB.bots=[];HTB.cur=0;HTB.spawnT=15;HTB.sendCD=0;
+  {const f=new V3(-Math.sin(camYaw()),0,-Math.cos(camYaw())),r=new V3(-f.z,0,f.x);hateAdd('eye',_t.copy(P.pos).addScaledVector(f,4).addScaledVector(r,-1.5));hateAdd('pc',_t.copy(P.pos).addScaledVector(f,4).addScaledVector(r,1.5));HTB.yaw=camYaw();
+   const b=HTB.bots[0];P.pos.copy(b.pos);rig.position.set(b.pos.x,b.pos.y-0.45,b.pos.z);P.vel.set(0,0,0);}try{ownPaint();}catch(e){}}
 function hateAdd(kind,at){if(HTB.bots.length>=HATE_MAX)return null;const b={kind,pos:at.clone(),vel:new V3(),yaw:Math.random()*6.28,ripCD:2,wand:new V3(),wT:0,id:++HTB.seq};HTB.bots.push(b);return b;}
-// swap goes HATE -> Eye Bot -> PC Bot -> back to HATE
-function hateSwitch(){const n=HTB.bots.length;hateTake(HTB.cur+1>=n?-1:HTB.cur+1);}
+// swap goes Eye Bot <-> PC Bot (HATE itself stays put)
+function hateSwitch(){const n=HTB.bots.length;if(n<2){banner('Only one bot is out',true);return;}hateTake((HTB.cur+1)%n);}
 // the owner takes over one of HATE's two bots (Eye Bot or PC Bot): you jump into it and control it, and the other one runs by itself
-function hateTakeKind(kind){if(!HATE()||!HTB.on){banner('Play as HATE to take over its bots',true);return;}if(kind==='hate'){if(HTB.cur<0)banner('You are already HATE',true);else hateTake(-1);return;}const i=HTB.bots.findIndex(b=>b.kind===kind);if(i<0){banner('That bot is not out right now',true);return;}if(i===HTB.cur){banner('You are already controlling the '+(kind==='pc'?'PC Bot':'Eye Bot'),true);return;}hateTake(i);}
+function hateTakeKind(kind){if(!HATE()||!HTB.on){banner('Play as HATE to take over its bots',true);return;}const i=HTB.bots.findIndex(b=>b.kind===kind);if(i<0){banner('That bot is not out right now',true);return;}if(i===HTB.cur){banner('You are already controlling the '+(kind==='pc'?'PC Bot':'Eye Bot'),true);return;}hateTake(i);}
 function hateTake(i){if(i>=0&&!HTB.bots[i])return;
   if(HTB.bots[HTB.cur]){HTB.bots[HTB.cur].pos.copy(P.pos);HTB.bots[HTB.cur].yaw=camYaw();}HTB.cur=i;
   if(i<0){const h=HTB.home;rig.position.set(h.x,h.y+0.45-0.45,h.z);P.pos.set(h.x,h.y+0.45,h.z);P.vel.set(0,0,0);gorillaReset();banner('★ Back in HATE',true);tap(0.2);try{ownPaint();}catch(e){}return;}
@@ -4504,7 +4505,7 @@ function hateSend(){if(HTB.sendCD>0){banner('Next bot ready in '+Math.ceil(HTB.s
   const kind=HTB.bots.some(b=>b.kind==='eye')?'pc':'eye';
   hateAdd(kind,_t.copy(HTB.home).add(new V3(Math.random()*2-1,0,Math.random()*2-1)));HTB.sendCD=10;banner('HATE sent out a'+(kind==='eye'?'n Eye Bot':' PC Bot'),true);}
 // bots you aren't controlling: wander, and go after the nearest lizard
-function hateAI(dt){if(HTB.cur<0){HTB.home.set(P.pos.x,groundH(P.pos.x,P.pos.z),P.pos.z);HTB.yaw=camYaw();}HTB.sendCD-=dt;if((HTB.spawnT-=dt)<=0){HTB.spawnT=20;if(HTB.bots.length<HATE_MAX){const kind=HTB.bots.some(b=>b.kind==='eye')?'pc':'eye';hateAdd(kind,_t.copy(HTB.home).add(new V3(Math.random()*2-1,0,Math.random()*2-1)));}}
+function hateAI(dt){if(HTB.cur<0)hateTake(0);HTB.sendCD-=dt;if((HTB.spawnT-=dt)<=0){HTB.spawnT=20;if(HTB.bots.length<HATE_MAX){const kind=HTB.bots.some(b=>b.kind==='eye')?'pc':'eye';hateAdd(kind,_t.copy(HTB.home).add(new V3(Math.random()*2-1,0,Math.random()*2-1)));}}
   HTB.bots.forEach((b,i)=>{if(i===HTB.cur){b.pos.copy(P.pos);b.yaw=camYaw();return;}
     let tgt=null,bd=26;for(const p of parts){if(p.it||!alive(p))continue;const d=p.pos.distanceTo(b.pos);if(d<bd){bd=d;tgt=p;}}
     const sp=b.kind==='pc'?3.2*(0.55+0.45*Math.abs(Math.cos(performance.now()/1000*3.6))):3.8;   // the PC Bot limps: it lurches
@@ -4522,7 +4523,7 @@ const HV={core:null,pool:{eye:[],pc:[]},used:{eye:0,pc:0},tag:null,tn:''};
 function hateModel(kind){const i=HV.used[kind]++;let m=HV.pool[kind][i];if(!m){m=kind==='pc'?buildPCBot():buildEyeBot();scene.add(m);HV.pool[kind].push(m);}m.visible=true;return m;}
 function placeHate(m,dt){HV.used.eye=0;HV.used.pc=0;
   if(m){const mine=m===P;const home=mine?HTB.home:m.hb&&m.hb.h;const list=mine?HTB.bots.map((b,i)=>({kind:b.kind,pos:i===HTB.cur?P.pos:b.pos,yaw:b.yaw,sw:b.swing>0,me:i===HTB.cur})):m.hb?m.hb.b.map((b,i)=>i===m.hb.c?{kind:b.kind,pos:m.pos,yaw:m.yaw,sw:b.sw,me:false}:b):[];
-    if(home){if(!HV.core){HV.core=buildHateCore();scene.add(HV.core);}HV.core.visible=!(mine&&HTB.cur<0);if(Array.isArray(home))HV.core.position.set(home[0],home[1],home[2]);else HV.core.position.copy(home);{const yw=mine?HTB.yaw:m.hb&&m.hb.y;if(yw!=null)HV.core.rotation.y=yw;}
+    if(home){if(!HV.core){HV.core=buildHateCore();scene.add(HV.core);}HV.core.visible=true;if(Array.isArray(home))HV.core.position.set(home[0],home[1],home[2]);else HV.core.position.copy(home);{const yw=mine?HTB.yaw:m.hb&&m.hb.y;if(yw!=null)HV.core.rotation.y=yw;}
       if(HTB.screen&&(HV.st=(HV.st||0)-dt)<=0){HV.st=0.08;HTB.screen.draw(HTB.screen,performance.now()/1000);HTB.screen.tex.needsUpdate=true;}
       const tt=performance.now()/1000;HV.core.children.forEach(o=>{if(o.userData.blink!=null)o.visible=Math.sin(tt*3+o.userData.blink)>-0.3;});
       if(HV.tn!==(m.name||'HATE')){if(HV.tag){HV.core.remove(HV.tag);freeSprite(HV.tag);}HV.tag=nameTag((m===P?'You':m.name||'HATE')+' (HATE)','#ff4a4a',roleOf(m.name));HV.tag.position.y=7.6;HV.tag.scale.multiplyScalar(2.5);HV.core.add(HV.tag);HV.tn=m.name||'HATE';}}
@@ -4659,7 +4660,7 @@ function boxStep(dt){const on=lobby&&state==='desk';if(on)boxesBuild();for(const
     b.m.position.copy(b.pos);}}
 // ---------- the VR menu: a small panel that floats in front of you ----------
 const VRM={open:false,mesh:null,cv:null,tex:null,hov:-1,items:[]};
-function vrMenuItems(){return [['Resume','resume'],...(isOwner()?['kick','ban','fly','god'].map(k=>['\u2605 '+ownLabel(k),'own:'+k]):[]),...(isOwner()&&HATE()&&HTB.on?[['\u2605 Swap: '+(HTB.cur<0?'HATE':HTB.bots[HTB.cur]&&HTB.bots[HTB.cur].kind==='pc'?'PC Bot':'Eye Bot')+' (next)','hate:swap'],['\u2605 Be HATE','hate:hate'],['\u2605 Take over Eye Bot','hate:eye'],['\u2605 Take over PC Bot','hate:pc']]:[]),...(needLogin()?[['Log in / Sign up','login']]:[]),[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
+function vrMenuItems(){return [['Resume','resume'],...(isOwner()?['kick','ban','fly','god'].map(k=>['\u2605 '+ownLabel(k),'own:'+k]):[]),...(isOwner()&&HATE()&&HTB.on?[['\u2605 Swap bot (now: '+(HTB.bots[HTB.cur]&&HTB.bots[HTB.cur].kind==='pc'?'PC Bot':'Eye Bot')+')','hate:swap'],['\u2605 Take over Eye Bot','hate:eye'],['\u2605 Take over PC Bot','hate:pc']]:[]),...(needLogin()?[['Log in / Sign up','login']]:[]),[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
 function vrMenuDraw(){const x=VRM.cv.getContext('2d'),W=512,H=VRM.cv.height;x.clearRect(0,0,W,H);x.fillStyle='rgba(30,14,8,0.92)';x.beginPath();x.roundRect?x.roundRect(0,0,W,H,28):x.rect(0,0,W,H);x.fill();
   x.strokeStyle='#f2c891';x.lineWidth=6;x.stroke();x.fillStyle='#f2c891';x.textAlign='center';x.font='bold 44px sans-serif';x.fillText('MENU',W/2,58);
   VRM.items.forEach((it,i)=>{const y=86+i*96;x.fillStyle=i===VRM.hov?'#ff7a2f':'#4a2416';x.fillRect(36,y,W-72,78);x.fillStyle='#fff3d6';x.font='bold 40px sans-serif';x.fillText(it[0],W/2,y+54);});VRM.tex.needsUpdate=true;}
