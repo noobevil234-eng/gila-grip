@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796415224';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796415989';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -1567,7 +1567,8 @@ function placeMonster(dt){
   if(TH.pool&&!lobby){placeHate(null,dt);M.g.visible=false;placeFish(null,dt);placeIdol(null,dt);placeMerry(null,dt);FPSAW.visible=false;placeOcto(m&&!(m.isR&&m.fresh)?m:null,dt);return;}else OCTO.g.visible=false;
   if(lobby){placeHate(null,dt);placeFish(LMON[1],dt);placeIdol(LMON[2],dt);placeMerry(LMON[3],dt);fpSawStep(dt);m=LMON[0];}else{
   placeIdol(m&&m.mt===3&&m!==P&&!(m.isR&&m.fresh)?m:null,dt);placeMerry(m&&m.mt===4&&m!==P&&!(m.isR&&m.fresh)?m:null,dt);fpSawStep(dt);
-  if(m&&m.mt===6&&!(m.isR&&m.fresh)){M.g.visible=false;placeFish(null,dt);placeHate(m,dt);return;}placeHate(null,dt);
+  if(m&&m.mt===6&&!(m.isR&&m.fresh)){M.g.visible=false;placeFish(null,dt);placeHate(m,dt);placeStitch(null,dt);return;}placeHate(null,dt);
+  if(m&&m.mt===7&&!(m.isR&&m.fresh)){M.g.visible=false;placeFish(null,dt);placeStitch(m,dt);return;}placeStitch(null,dt);
   if(!m||m===P||(m.isR&&m.fresh)||m.mt===1||m.mt===2||m.mt===3||m.mt===4){M.g.visible=false;placeFish(m&&m.mt===2&&m!==P&&!(m.isR&&m.fresh)?m:null,dt);return;}
   FISH.g.visible=false;}
   M.g.visible=true;M.g.scale.setScalar(MON_K);
@@ -1696,7 +1697,7 @@ function monsterStep(dt){
 const GT={anch:[null,null],nrm:[new V3(),new V3()],tmp:[new V3(),new V3()],buzz:[0,0]},GT_R=0.07,_gc=new V3(),_gd=new V3(),_gv=new V3(),_gp=new V3(),_gtn=new V3();
 // lizards choose in the VR menu (Gorilla Tag or joystick), except in Don't Splash where they swim with the stick
 let lizGorilla=(()=>{try{return localStorage.getItem('lz-move')!=='stick';}catch(e){return true;}})();
-const gorillaOn=()=>XR.on&&(P.it?(RG()||IDOL()||SAW()||(HATE()&&HTB.bots[HTB.cur]&&HTB.bots[HTB.cur].kind==='eye')):lizGorilla&&!(TH.pool&&!lobby));
+const gorillaOn=()=>XR.on&&(P.it?(RG()||IDOL()||SAW()||STITCH()||(HATE()&&HTB.bots[HTB.cur]&&HTB.bots[HTB.cur].kind==='eye')):lizGorilla&&!(TH.pool&&!lobby));
 function gtHand(i){const k=xrSide(i?'right':'left');if(k<0||armGone(P.lost|0,i?1:-1))return null;const g=XR.grip[k];if(!g)return null;g.updateMatrixWorld(true);return g.getWorldPosition(GT.tmp[i]);}
 function gtBuzz(i,v,ms){const k=xrSide(i?'right':'left');const gp=k>=0?XR.gp[k]:null;try{const a=gp&&gp.hapticActuators&&gp.hapticActuators[0];if(a&&a.pulse)a.pulse(v,ms);}catch(e){}}
 const GT_DROP=0.55;   // real metres: the ground sits this far above your real floor, so your hands reach it
@@ -2180,7 +2181,7 @@ function netStep(dt){
     const nm=cleanName(pr.n);
     retag(r,nm,hexs(r.col));
     r.tpos.copy(pp);if(r.fresh){r.pos.copy(pp);r.fresh=false;}
-    r.mt=clamp(num(pr.mt)|0,0,6);if(r.mt===6&&roleOf(r.name)!=='owner')r.mt=0;if(r.mt===6)hateUnpack(r,pr.hb);else r.hb=null;r.rrPick=Array.isArray(pr.rr)?pr.rr:null;noLegs(r,num(pr.gt)===1);r.vr=num(pr.vr)===1;if(Array.isArray(pr.hp)){r.hPitchT=clamp(num(pr.hp[0]),-1.5,1.5);r.hCrouchT=clamp(num(pr.hp[1]),0,0.7);r.hRollT=clamp(num(pr.hp[2]),-1.2,1.2);}r.tk=num(pr.tk)>0;r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;r.rblink=num(pr.bk)===1;r.rrage=num(pr.rg)===1;
+    r.mt=clamp(num(pr.mt)|0,0,7);if(r.mt===6&&roleOf(r.name)!=='owner')r.mt=0;if(r.mt===6)hateUnpack(r,pr.hb);else r.hb=null;r.rrPick=Array.isArray(pr.rr)?pr.rr:null;noLegs(r,num(pr.gt)===1);r.vr=num(pr.vr)===1;if(Array.isArray(pr.hp)){r.hPitchT=clamp(num(pr.hp[0]),-1.5,1.5);r.hCrouchT=clamp(num(pr.hp[1]),0,0.7);r.hRollT=clamp(num(pr.hp[2]),-1.2,1.2);}r.tk=num(pr.tk)>0;r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;r.rblink=num(pr.bk)===1;r.rrage=num(pr.rg)===1;
     {let pc=typeof pr.c==='number'&&isFinite(pr.c)?(pr.c|0)&0xffffff:colFor(p.peer);if(r.it&&r.mt===1)pc=RUST_SKIN;if(pc!==r.col)recolorLizard(r,pc);}
     if(Array.isArray(pr.cs))applyCos(r,[clamp(num(pr.cs[0])|0,0,HATS.length-1),clamp(num(pr.cs[1])|0,0,ACCS.length-1)]);
     r.yaw=num(pr.y);r.gun.visible=num(pr.am)>0;r.catM.visible=num(pr.ct)>0;
@@ -2363,7 +2364,7 @@ function handleEvent(r,t,o,d){
   else if(t===1)startRush(r,o,d);
   else if(t===2&&stopT<=0&&r.it)startStop(r.id,r.name||'Someone');
   else if(t===3&&stopT<=0){const b=bots[clamp(Math.round(o.x),0,bots.length-1)];if(b&&b.it)startStop(b.id,b.name);}
-  else if(t===4){const m=parts.find(p=>p.it);if(m&&m.isR&&m===r){MON.jawT=0.45;MON.armT=0.4;if(r.mt===4){r.sawT=0.55;sawSound(0.5);}}applyRip(o,dirBit(d));}
+  else if(t===4){const m=parts.find(p=>p.it);if(m&&m.isR&&m===r){MON.jawT=0.45;MON.armT=0.4;if(r.mt===4){r.sawT=0.55;sawSound(0.5);}if(r.mt===7)STV.atkT=0.45;}applyRip(o,dirBit(d));}
   else if(t===5)throwCat(r.id,o,d);
   else if(t===6){d.y=0;if(d.lengthSq()>0.01){d.normalize();tailSwing(o,d);}}
   else if(t===7)hookHit(r,o,d);
@@ -2373,6 +2374,8 @@ function handleEvent(r,t,o,d){
   else if(t===11&&TH.pool)octoGrabStart(o);
   else if(t===13&&r.it){const v=ripVictimNear(o),oy=clamp(d.y,0,1.5);if(v===P&&!godOn()){mgHold(P,r,clamp(Math.round(d.x),0,1),oy);banner('The monster grabbed you!',true);}else if(v&&!v.isR&&v!==P&&amHost)mgHold(v,r,clamp(Math.round(d.x),0,1),oy);}
   else if(t===14){let best=null,bd=2.5;for(const p of parts){if(!p.hheld)continue;const q=p.pos.distanceTo(o);if(q<bd){bd=q;best=p;}}if(best)mgDrop(best,d.lengthSq()>0.01?d.clone():null);}
+  else if(t===16&&r.it)stabHit(o,d,false);
+  else if(t===17&&r.it)makeTrap(o,d);
   else if(t===15){const v=ripVictimNear(o);if(v)v.spineRip=true;}
   else if(t===16){const v=ripVictimNear(o);const b=Math.round(d.x);if(v&&[L_ARML,L_ARMR,L_LEGL,L_LEGR].includes(b)&&!(v===P&&godOn()))dislocate(v,b);}
   else if(t===12&&TH.pool){screechSound(Math.max(0.25,1-o.distanceTo(P.pos)/60));if(r.it)OCTO.screechT=2.2;}
@@ -2384,6 +2387,7 @@ function weaponStep(dt){
   if(TH.roul&&!lobby){if(wantFire){wantFire=false;rouAim();}if(jumpT>=0){jumpT=-1;rouPick(-2);}}
   if(wantFire){wantFire=false;if((OWN.kick||OWN.ban)&&isOwner()){if(!XR.on&&OWN.hitCD<=0)hammerSwing();}else P.it?(TH.pool?octoTryGrab():tryRip(1)):tryFire();}
   if(HATE()){if(wantRush){wantRush=false;hateSwitch();}if(wantStop){wantStop=false;hateSend();}}
+  if(STITCH()){if(wantRush){wantRush=false;stitchStab();}if(wantStop){wantStop=false;stitchTrap();}}
   if(wantRush){wantRush=false;if(TH.pool&&P.it)octoBurst();else P.it?(RG()?tryHook(0):FG()?tryKnife(1):SAW()?tryRev():IDOL()?tryRage():tryRip(0)):tryRush();}
   if(wantStop){wantStop=false;if(TH.pool&&P.it)octoScreech();else tryStop();}
   if(wantCat){wantCat=false;tryCat(catHand);}
@@ -2399,6 +2403,7 @@ function weaponStep(dt){
   $('#tspirit').style.opacity=rushCD>0?0.4:1;$('#tstop').style.opacity=(TH.pool&&P.it?screechCD:stopCD)>0?0.4:1;
   // HATE on phone: Swap button jumps between the Eye Bot and PC Bot, Bot button sends one back out if it is missing, Rip attacks
   {const sw=$('#tswap');if(sw){const on=HATE()&&alive(P)&&state==='desk';sw.style.display=on?'block':'none';}}
+  if(STITCH()){const sp=$('#tspirit'),st=$('#tstop');sp.style.display=alive(P)?'block':'none';if(sp.textContent!=='Stab')sp.textContent='Stab';sp.style.opacity=stabCD>0?0.4:1;st.style.display=alive(P)?'block':'none';if(st.textContent!=='Trap')st.textContent='Trap';st.style.opacity=trapCD>0?0.4:1;}
   if(HATE()&&HTB.on){$('#tspirit').style.display='none';const st=$('#tstop');st.style.display=HTB.bots.length<HATE_MAX?'block':'none';if(st.textContent!=='Bot')st.textContent='Bot';st.style.opacity=HTB.sendCD>0?0.4:1;}
   const now=performance.now()/1000;
   for(const p of pickups){p.g.visible=p.on;p.ring.visible=p.on;if(stopT<=0){p.g.rotation.y+=dt*1.5;p.g.position.y=p.base+Math.sin(now*2+p.base)*0.12;}}
@@ -2432,7 +2437,7 @@ function applyIt(id){
   P.mt=P.it&&TH.pool?5:P.it?P.mt:monPick;
   handMat.color.setHex(P.it?MONHAND():lizHandCol());handClawM.color.setHex(P.it?(RG()?RUST_METAL:FG()?0x3a3a40:IDOL()?0x6e6455:SAW()?0xb8a896:0xf3ead2):0x2a1c14);P.hands.forEach(h=>h.mesh.scale.setScalar(RG()?1.35:P.it?1.7:1));
   if(P.it){ammo=0;cats=0;}
-  if(P.it!==was&&state!=='menu'){if(state==='desk')camera.position.y=TH.pool&&P.it?1.25:P.it&&!RG()?(IDOL()?1.9:SAW()?1.85:FG()?1.35:2.4):RG()?RG_EYE:LIZ_EYE;P.stun=0;spawn();}
+  if(P.it!==was&&state!=='menu'){if(state==='desk')camera.position.y=TH.pool&&P.it?1.25:P.it&&!RG()?(STITCH()?STITCH_EYE:IDOL()?1.9:SAW()?1.85:FG()?1.35:2.4):RG()?RG_EYE:LIZ_EYE;P.stun=0;spawn();}
   $('#vig').style.opacity=0;
 }
 let bannerT=0;
@@ -2453,8 +2458,8 @@ const handsOf=p=>p===P?P.hands.map(h=>h.world):p.isR?p.handPos:null;
 let idolWon=(()=>{try{return localStorage.getItem('gila-idol')==='1';}catch(e){return false;}})();
 let brWins=0,rgWins=0,monPick=0;try{brWins=parseInt(localStorage.getItem('gila-brw')||'0')|0;rgWins=parseInt(localStorage.getItem('gila-rgw')||'0')|0;monPick=parseInt(localStorage.getItem('gila-mon')||'0')|0;}catch(e){}
 const rustOK=()=>brWins>=3||myLevel()>=20,fishOK=()=>rgWins>=1||myLevel()>=40,idolOK=()=>idolWon||myLevel()>=60;
-const monLocked=v=>v<0||v>6||v===5||(v===1&&!rustOK())||(v===2&&!fishOK())||(v===3&&!idolOK())||(v===6&&!isOwner());
-function paintMonSel(){const sel=$('#monsel');sel.innerHTML='';[['0','Canyon Raptor'],['1',rustOK()?'The Rustgrip':'The Rustgrip (locked)'],['2',fishOK()?'The Fish Golem':'The Fish Golem (locked)'],['3',idolOK()?'The Hollow Idol':'The Hollow Idol (locked)'],['4','The Merrymaker'],...(isOwner()?[['6','\u2605 HATE (owner only)']]:[])].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;if(monLocked(+v))o.disabled=true;sel.appendChild(o);});
+const monLocked=v=>v<0||v>7||v===5||(v===7&&!(myLevel()>=80||isOwner()))||(v===1&&!rustOK())||(v===2&&!fishOK())||(v===3&&!idolOK())||(v===6&&!isOwner());
+function paintMonSel(){const sel=$('#monsel');sel.innerHTML='';[['0','Canyon Raptor'],['1',rustOK()?'The Rustgrip':'The Rustgrip (locked)'],['2',fishOK()?'The Fish Golem':'The Fish Golem (locked)'],['3',idolOK()?'The Hollow Idol':'The Hollow Idol (locked)'],['4','The Merrymaker'],['7',monLocked(7)?'The Stitcher (level 80)':'The Stitcher'],...(isOwner()?[['6','\u2605 HATE (owner only)']]:[])].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;if(monLocked(+v))o.disabled=true;sel.appendChild(o);});
   if(monLocked(monPick))monPick=0;sel.value=String(monPick);
   {const nx=(LV_UNLOCK||[]).filter(u=>monLocked(u[1]));$('#monlock').textContent=lvText()+(nx.length?' · Next: '+nx.map(u=>u[2]+' at level '+u[0]).join(', '):'');}P.mt=monPick;}
 const MON_HELP=[["Watch out for the Canyon Raptor's tail swing: it sweeps sideways and slices anyone it hits in half.","Monster (Canyon Raptor): WASD or the stick walks, Shift sprints, click, F or Rip tears off a part, E or Tail swings the tail."],
@@ -2462,6 +2467,7 @@ const MON_HELP=[["Watch out for the Canyon Raptor's tail swing: it sweeps sidewa
   ["Watch out for the Fish Golem: its thrown cleavers rip parts off, and if it lands a jump on you, you get crushed flat.","Monster (Fish Golem): WASD or the stick walks, Shift sprints, click, F or Rip tears off a part, Q, right-click or Knife throws the cleaver, Space jumps (land on lizards to crush them)."],
   ["Watch out for the Hollow Idol: a stone statue that can only move while no lizard is looking at it. Keep your eyes on it, because one grab takes your head. Your eyes dry out and blink (watch the meter, or press B or tap Blink to blink early), so take turns blinking with your friends.","Monster (Hollow Idol): you turn to stone whenever a lizard looks at you, but lizards have to blink every few seconds. Your stone wings give you a big jump. While nobody is watching, WASD or the stick moves you faster than anything else in the game. Being stared at fills your rage meter, and when it's full Q, right-click or Rage lets you move while seen for 30 seconds and click, F or Rip takes a head."],
   ["Watch out for the Merrymaker: a ragged figure in three grinning masks with a chainsaw. Its swings take limbs or cut you in half, and its rev charge slices through anything in its path. Scatter and shoot it with goo.","Monster (Merrymaker): WASD or the stick walks, Shift sprints, click, F or Rip swings the chainsaw (it can cut lizards in half), Q, right-click or Rev does a rev charge that cuts through every lizard it touches."]];
+MON_HELP[7]=["Watch out for The Stitcher: a tall burlap sack-thing with button eyes. Its needle stab sews you to the ground, and red thread tripwires tie you up. Jump over the threads!","Monster (The Stitcher): click, F or Rip snips off a part with the scissors. Q (or Stab) lunges with the needle and sews down any lizard in front of you. E (or Trap) strings a red thread tripwire across the ground (3 at a time)."];
 MON_HELP[6]=["Watch out for HATE: a heap of wires with a huge screen. It can't move, so it sends out Eye Bots and PC Bots to hunt you, and any bot can rip you apart.","Monster (HATE, owner only): you control one bot at a time. WASD or the stick walks, click, F or Rip tears off a part, Q or left trigger jumps into the next bot, E or B sends out another bot (up to 6). In VR the Eye Bot uses Gorilla Tag movement."];
 function paintMonHelp(){const h=MON_HELP[monPick]||MON_HELP[0];$('#monhelp').textContent=h[0];$('#monctl').textContent=h[1];}
 $('#monsel').onchange=()=>{monPick=parseInt($('#monsel').value)|0;if(monLocked(monPick))monPick=0;try{localStorage.setItem('gila-mon',String(monPick));}catch(e){}if(!P.it)P.mt=monPick;paintMonHelp();};
@@ -2488,7 +2494,7 @@ function pickMonster(mid){
 function newRound(){
   if(lobby)lobbyExit();inMatch=true;
   nextMap();clearDrops();bloodyT=0;timeLeft=ROUND;roundOver=false;graceT=3;winner=-1;stopT=0;stopOwner=null;timeTint(false);
-  screechT=0;screechCD=0;OCTO.grabV=null;[P,...bots,...remotes.values()].forEach(p=>{setLost(p,0);p.stun=0;p.immune=0;p.grab=null;p.wetT=9;});
+  screechT=0;screechCD=0;OCTO.grabV=null;try{stitchClear();}catch(e){}[P,...bots,...remotes.values()].forEach(p=>{setLost(p,0);p.stun=0;p.immune=0;p.grab=null;p.wetT=9;});
   const pick=TH.roul?null:pickMonster(false);applyIt(pick?pick.id:null);if(TH.roul)rouNewGame();
   if(pick&&!pick.isP&&!pick.isR){const p=TH.pool?new V3(0,-0.35,POOL.z0-28):findFree(0,-(W-8),8,0.45);pick.pos.copy(p);pick.tpos.copy(p);}
   if(state!=='menu')spawn();
@@ -3680,6 +3686,7 @@ function hud(){
   $('#hstat').textContent=s+(remotes.size?' · '+(remotes.size+1)+' players':'');
   if(IDOL())$('#hgear').textContent=(idolRageT>0?'RAGE: move freely for '+Math.ceil(idolRageT)+'s! ':idolSeen?'SEEN: you are stone. Wait until they look away. ':'Unseen: move! ')+(ripCD>0?'Claws...':'Grab ready')+' · Rage '+(idolRage>=1?'READY (Q or right-click)':Math.floor(idolRage*100)+'%');
   else if(SAW())$('#hgear').textContent=(P.stun>0?'Stunned! ':'')+(ripCD>0?'Saw swinging...':'Saw ready')+' · '+(revT>0?'REVVING!':revCD>0?'Rev charge in '+Math.ceil(revCD)+'s':'Rev charge ready');
+  else if(STITCH())$('#hgear').textContent=(P.stun>0?'Stunned! ':'')+(ripCD>0?'Snipping...':'Scissors ready')+' · '+(stabCD>0?'Stab in '+Math.ceil(stabCD)+'s':'Q: needle stab')+' · '+(trapCD>0?'Trap in '+Math.ceil(trapCD)+'s':'E: thread trap ('+STRAPS.length+'/3)');
   else if(P.it)$('#hgear').textContent=(P.stun>0?'Stunned! ':'')+(ripCD>0?'Claws...':'Claws ready')+' · '+(RG()?(hookCD>0?'Hook in '+Math.ceil(hookCD)+'s':'Hook ready'):(FG()?(knifeCD>0?'Cleaver in '+Math.ceil(knifeCD)+'s · Jump on lizards to crush them':'Cleaver ready · Jump on lizards to crush them'):'')+(FG()?'':(stopCD>0?'Tail swing in '+Math.ceil(stopCD)+'s':'Tail swing ready')));
   else $('#hgear').textContent=!alive(P)?'':(P.bleedT>0?'BLEEDING OUT: '+Math.ceil(P.bleedT)+'s · ':'')+(meFrozen()?'Frozen in time! ':'')+(ammo>0?'Goo: '+ammo+' · ':'')+(cats>0?'Cats: '+cats+' · ':'')+(rushCD>0?'Dash in '+Math.ceil(rushCD)+'s':'Dash ready');
   const ht=SAW()?'WASD walk · Shift sprint · Space jump · Click/F chainsaw swing · Q or right-click rev charge (cuts lizards in half) · Esc menu':FG()?'WASD walk · Shift sprint · Space jump (land on lizards to crush them) · Click/F rip · Q or right-click throw cleaver · Esc menu':RG()?'WASD walk · Shift run · Space jump · Click/F rip · Q or right-click hook · Esc menu':P.it?'WASD walk · Shift sprint · Space jump · Click/F rip · E tail swing · Esc menu':'WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu';
@@ -4046,7 +4053,7 @@ try{renderer.xr.setReferenceSpaceType('local-floor');}catch(e){}
 for(let i=0;i<2;i++){const c=renderer.xr.getController(i),g=renderer.xr.getControllerGrip(i);rig.add(c);rig.add(g);
   c.addEventListener('connected',e=>{XR.gp[i]=e.data&&e.data.gamepad||null;XR.hand[i]=e.data&&e.data.handedness||'';});
   c.addEventListener('disconnected',()=>{XR.gp[i]=null;XR.hand[i]='';});XR.ctrl.push(c);XR.grip.push(g);}
-const eyeFor=()=>HATE()?hateEye():TH.pool&&P.it&&!lobby?1.25:P.it&&!RG()?(IDOL()?1.9:SAW()?1.85:FG()?1.35:2.4):RG()?RG_EYE:LIZ_EYE;
+const eyeFor=()=>HATE()?hateEye():STITCH()?STITCH_EYE:TH.pool&&P.it&&!lobby?1.25:P.it&&!RG()?(IDOL()?1.9:SAW()?1.85:FG()?1.35:2.4):RG()?RG_EYE:LIZ_EYE;
 const moveYaw=()=>{if(!XR.on)return yaw;_xd.set(0,0,-1).applyQuaternion(camera.quaternion);return yaw+Math.atan2(-_xd.x,-_xd.z);};
 try{if(MAXQ){renderer.xr.setFramebufferScaleFactor(1.4);if(renderer.xr.setFoveation)renderer.xr.setFoveation(0);}}catch(e){}
 const vrBtn=document.createElement('button');vrBtn.textContent='Enter VR';
@@ -4861,6 +4868,62 @@ function animStitcher(g,dt,t,moving,attack){const u=g.userData;
   R.sh.rotation.x=-0.25+0.2*Math.sin(w)*sp-(attack?0.7:0);R.sh.rotation.z=0.22;R.el.rotation.x=-0.5;
   const snip=attack?Math.abs(Math.sin(t*9)):(t%3.1<0.5?Math.abs(Math.sin(t*12)):0.15);u.blades[0].rotation.z=0.5*snip;u.blades[1].rotation.z=-0.5*snip;
   u.needle.rotation.z=0.1*Math.sin(t*2.3);u.spool.rotation.x+=dt*(moving?3:0.5);}
+// ---------- The Stitcher in play (monster 7, unlocks at level 80) ----------
+// Rip: the scissors snip off parts. Q / Stab: lunge with the needle; a lizard in front gets sewn to the ground for 2.5 s.
+// E / Trap: stretch a red thread tripwire across the ground; the first lizard to cross it is tied up for 3 s. Up to 3 traps, 40 s each.
+const STITCH=()=>P.it&&P.mt===7,STITCH_EYE=2.75;
+const STV={g:null,yaw:0,walk:0,atkT:0,tn:''};
+let stabCD=0,trapCD=0;const STRAPS=[];
+function placeStitch(m,dt){if(!m||m===P){if(STV.g)STV.g.visible=false;return;}
+  if(!STV.g){STV.g=buildStitcher();scene.add(STV.g);}const S=STV;S.g.visible=true;dt=Math.min(dt||0.016,0.05);
+  if(S.tn!==m.name){if(S.tag){S.g.remove(S.tag);freeSprite(S.tag);}S.tag=nameTag(m.name,'#e8c8a0');S.tag.position.y=3.5;S.g.add(S.tag);S.tn=m.name;}
+  const hs=Math.hypot(m.vel.x,m.vel.z);let ty=S.yaw;if(m.isR)ty=m.yaw;else if(hs>0.3)ty=Math.atan2(-m.vel.x,-m.vel.z);let dy=ty-S.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));S.yaw+=dy*Math.min(1,dt*8);
+  S.g.rotation.y=S.yaw+Math.PI;S.g.position.copy(m.pos);S.g.position.y-=0.45;S.walk+=dt*(0.6+hs*0.5);if(m.sawT>0)m.sawT-=dt;S.atkT-=dt;
+  animStitcher(S.g,dt,S.walk,hs>0.6,S.atkT>0||m.sawT>0);}
+// first person: the needle in your left hand, the scissors in your right
+const SFP={g:[],built:false};
+function stitchFpStep(dt){const on=STITCH()&&alive(P)&&state==='desk';if(!on&&!SFP.built)return;
+  if(!SFP.built){SFP.built=true;const M=STITCH_MAT;
+    {const g=new THREE.Group(),cuff=new THREE.Mesh(lumpy(new THREE.CylinderGeometry(0.07,0.06,0.16,10,3),0.08,2),M.sack);cuff.rotation.x=Math.PI/2;cuff.position.z=0.1;g.add(cuff);
+     const nd=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.008,0.75,12),M.steel);nd.rotation.x=-Math.PI/2;nd.position.z=-0.36;g.add(nd);const tp=new THREE.Mesh(new THREE.ConeGeometry(0.008,0.12,10),M.steel);tp.rotation.x=-Math.PI/2;tp.position.z=-0.79;g.add(tp);
+     const th=wireTube([new V3(0,0,0.02),new V3(0.04,-0.08,0.08),new V3(0.02,-0.22,0.12),new V3(-0.03,-0.38,0.1)],0.006,M.red,16);g.add(th);g.userData.th=th;g.visible=false;scene.add(g);SFP.g.push(g);}
+    {const g=new THREE.Group(),cuff=new THREE.Mesh(lumpy(new THREE.CylinderGeometry(0.07,0.06,0.16,10,3),0.08,4),M.patch1);cuff.rotation.x=Math.PI/2;cuff.position.z=0.1;g.add(cuff);
+     const bl=[];for(const s of [-1,1]){const b=new THREE.Group();g.add(b);const m=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.012,0.5),M.steel);m.geometry.translate(s*0.008,0,-0.25);const pa=m.geometry.attributes.position;for(let i=0;i<pa.count;i++){const z=pa.getZ(i);if(z<-0.35)pa.setX(i,pa.getX(i)*(1+(z+0.35)*5));}m.geometry.computeVertexNormals();b.add(m);bl.push(b);}
+     const pv=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.04,10),M.gold);g.add(pv);g.userData.bl=bl;g.visible=false;scene.add(g);SFP.g.push(g);}}
+  const tt=performance.now()/1000;
+  for(let i=0;i<2;i++){const h=P.hands[i],G=SFP.g[h&&h.side<0?0:1];if(!h)continue;G.visible=on&&!armGone(P.lost,h.side);if(!G.visible)continue;
+    G.position.copy(h.mesh.position);G.quaternion.copy(h.mesh.quaternion);const st=Math.max(0,h.strikeT||0),hit=st>0?Math.sin(Math.min(1,st/0.38)*Math.PI):0;
+    if(!XR.on){camera.getWorldQuaternion(_cq);G.quaternion.copy(_cq);G.position.add(_t.set(-h.side*0.02,0.12,-0.05).applyQuaternion(_cq));G.rotateX(0.12+hit*-0.25);G.rotateY(h.side*0.12);}
+    if(h.side<0){const stab=stabAnim>0?Math.sin((1-stabAnim/0.4)*Math.PI):0;G.translateZ(-stab*0.45);G.rotateZ(0.1*Math.sin(tt*1.3));G.userData.th.rotation.z=0.2*Math.sin(tt*2);}
+    else{const sn=hit>0?Math.abs(Math.sin(tt*30)):0.12+0.05*Math.sin(tt*2);G.userData.bl[0].rotation.y=sn*0.45;G.userData.bl[1].rotation.y=-sn*0.45;}}}
+let stabAnim=0;
+// needle stab: lunge; anyone in a narrow cone in front within 3 m is sewn down
+function stitchStab(){if(stabCD>0||P.stun>0||!alive(P))return;stabCD=4;stabAnim=0.4;const d=headDir().clone();d.y=0;d.normalize();P.vel.addScaledVector(d,7);
+  const o=P.pos.clone();pushEv(16,o,d);stabHit(o,d,true);swishSound();}
+function stabHit(o,d,mine){if(!mine){STV.atkT=0.5;}setTimeout(()=>{try{
+    const inCone=p=>{const dx=p.pos.x-o.x,dz=p.pos.z-o.z,dd=Math.hypot(dx,dz);return dd<3.2&&(dx*d.x+dz*d.z)/Math.max(dd,1e-3)>0.7;};
+    if(!P.it&&alive(P)&&inCone(P)&&!godOn())sewDown(P,2.5);
+    if(amHost)for(const b of bots)if(b.active&&!b.it&&alive(b)&&inCone(b))sewDown(b,2.5);}catch(e){console.error(e);}},180);}
+// a sewn or tied lizard: frozen, with red thread criss-crossing over it pinned into the ground
+const SEWN=[];
+function sewDown(p,t){p.stun=Math.max(p.stun||0,t);if(p===P){P.vel.set(0,0,0);banner('You got sewn to the ground!',true);shakeT=Math.max(shakeT,0.25);}
+  const g=new THREE.Group();for(let k=0;k<4;k++){const a=k/4*Math.PI+0.3,w=wireTube([new V3(Math.cos(a)*0.55,0,Math.sin(a)*0.55),new V3(Math.cos(a)*0.2,0.55,Math.sin(a)*0.2),new V3(-Math.cos(a)*0.2,0.55,-Math.sin(a)*0.2),new V3(-Math.cos(a)*0.55,0,-Math.sin(a)*0.55)],0.012,STITCH_MAT.red,18);g.add(w);
+    for(const s of [-1,1]){const pn=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.18,5),STITCH_MAT.steel);pn.position.set(s*Math.cos(a)*0.55,0.04,s*Math.sin(a)*0.55);pn.rotation.z=s*0.3;g.add(pn);}}
+  scene.add(g);SEWN.push({g,p,t});if(gore)bloodSpurt(p.pos,UP,6);}
+function sewStep(dt){for(let i=SEWN.length-1;i>=0;i--){const S=SEWN[i];S.t-=dt;if(S.t<=0||!S.p||!S.p.pos){scene.remove(S.g);SEWN.splice(i,1);continue;}S.g.position.set(S.p.pos.x,groundH(S.p.pos.x,S.p.pos.z),S.p.pos.z);S.g.rotation.y+=dt*0.2;if(S.p.isR)S.p.vel&&S.p.vel.set(0,0,0);}}
+// thread trap: a red tripwire between two pins, across where you are facing
+function stitchTrap(){if(trapCD>0||!alive(P))return;trapCD=6;const d=headDir().clone();d.y=0;d.normalize();const o=P.pos.clone().addScaledVector(d,1.5);pushEv(17,o,d);makeTrap(o,d);chirp(false);banner('Thread trap set ('+Math.min(3,STRAPS.length)+'/3)');}
+function makeTrap(o,d){if(STRAPS.length>=3){const t=STRAPS.shift();scene.remove(t.g);}const r=new V3(-d.z,0,d.x),a=o.clone().addScaledVector(r,-1.6),b=o.clone().addScaledVector(r,1.6);
+  a.y=groundH(a.x,a.z)+0.25;b.y=groundH(b.x,b.z)+0.25;const g=new THREE.Group();const mid=a.clone().lerp(b,0.5);mid.y-=0.04;g.add(wireTube([a,mid,b],0.01,STITCH_MAT.red,12));
+  for(const q of [a,b]){const pn=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.4,6),STITCH_MAT.steel);pn.position.set(q.x,q.y-0.1,q.z);g.add(pn);const hd=new THREE.Mesh(new THREE.SphereGeometry(0.045,10,8),STITCH_MAT.btnR);hd.position.set(q.x,q.y+0.1,q.z);g.add(hd);}
+  scene.add(g);STRAPS.push({g,a,b,t:40});}
+function trapStep(dt){for(let i=STRAPS.length-1;i>=0;i--){const T=STRAPS[i];T.t-=dt;if(T.t<=0){scene.remove(T.g);STRAPS.splice(i,1);continue;}
+    const hitBy=p=>{if(!p||p.it||!alive(p)||(p.stun||0)>0)return false;const ax=T.b.x-T.a.x,az=T.b.z-T.a.z,L2=ax*ax+az*az,u=clamp(((p.pos.x-T.a.x)*ax+(p.pos.z-T.a.z)*az)/L2,0,1);return Math.hypot(T.a.x+ax*u-p.pos.x,T.a.z+az*u-p.pos.z)<0.35&&p.pos.y-groundH(p.pos.x,p.pos.z)<1.0;};
+    let who=null;if(hitBy(P)&&!godOn())who=P;else{for(const b of bots)if(b.active&&hitBy(b)){who=b;break;}if(!who)for(const r of remotes.values())if(hitBy(r)){who=r;break;}}
+    if(who){if(who===P||(!who.isR&&amHost))sewDown(who,3);else if(who.isR)sewDown(who,0.01);if(who===P)banner('You tripped a thread trap!',true);scene.remove(T.g);STRAPS.splice(i,1);twang();}}}
+function twang(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(140,t+0.35);g.gain.setValueAtTime(0.18,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.4);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+0.45);}
+function stitchStep(dt){stabCD-=dt;trapCD-=dt;stabAnim-=dt;sewStep(dt);trapStep(dt);stitchFpStep(dt);}
+function stitchClear(){STRAPS.forEach(t=>scene.remove(t.g));STRAPS.length=0;SEWN.forEach(s=>scene.remove(s.g));SEWN.length=0;}
 // ---------- model viewer: every model in the game on a turntable ----------
 // Open it from the title screen (Models) or with ?models in the address. Drag to turn, scroll or pinch to zoom, arrows to switch.
 const VIEW={on:false,i:0,list:[],sc:null,cam:null,cur:null,yaw:0.6,pitch:0.18,dist:4,auto:true,last:0,drag:null};
@@ -4914,7 +4977,7 @@ function viewFrame(){const now=performance.now(),dt=Math.min(0.05,(now-(VIEW.las
 // XP is saved with your stats (and your account). Level 1 needs 100 XP, and each level after needs 10 more than the last.
 // You get XP by shelving boxes in the lobby safe zone, surviving rounds, ripping lizards, winning as the monster and reaching summits.
 // The locked monsters unlock at levels: Rustgrip at 20, Fish Golem at 40, Hollow Idol at 60 (a new monster every 20 levels).
-var LV_UNLOCK=[[20,1,'The Rustgrip'],[40,2,'The Fish Golem'],[60,3,'The Hollow Idol']];
+var LV_UNLOCK=[[20,1,'The Rustgrip'],[40,2,'The Fish Golem'],[60,3,'The Hollow Idol'],[80,7,'The Stitcher']];
 function lvInfo(xp){xp=Math.max(0,xp|0);let lv=1,need=100;while(xp>=need){xp-=need;lv++;need=100+10*(lv-1);}return {lv,into:xp,need};}
 function myLevel(){let x=0;try{x=(myStats&&myStats.xp)|0;}catch(e){}return lvInfo(x).lv;}
 function addXP(n,why){if(!n)return;const before=myLevel();myStats.xp=((myStats.xp|0)+n)|0;try{localStorage.setItem('gila-stats',JSON.stringify(myStats));}catch(e){}acctDirty();
@@ -5047,7 +5110,7 @@ function frame(){
   {const x=$('#xhair'),on=state==='desk'&&alive(P)&&(FG()||RG());x.style.display=on?'block':'none';if(on&&FG()){if((xhairT-=dt)<=0){xhairT=0.1;x.classList.toggle('lock',!!knifeTarget());}}else x.classList.remove('lock');}
   if(state!=='menu')fingerStep(dt);
   backroomsStep();
-  P.hands.forEach(h=>h.mesh.visible=state!=='menu'&&!dead&&!armGone(P.lost,h.side)&&!SAW()&&!(TH.pool&&P.it)&&!(HATE()&&HTB.on));fpArmsStep();hateFpStep(dt);
+  P.hands.forEach(h=>h.mesh.visible=state!=='menu'&&!dead&&!armGone(P.lost,h.side)&&!SAW()&&!(TH.pool&&P.it)&&!(HATE()&&HTB.on)&&!STITCH());fpArmsStep();hateFpStep(dt);stitchStep(dt);
   snowStep(dt);xmasLights();boxStep(dt);gfxStep(dt);if(state!=='menu')arteryStep(dt);netStep(dt);vrMonGrabStep(dt);if(HATE()&&!lobby&&state==='desk'){if(!HTB.on)hateStart();hateAI(dt);}else if(HTB.on)HTB.on=false;voiceStep(dt);acctStep(dt);roleStep(dt);ownStep(dt);
   for(const p of parts)p.immune-=dt;
   const k=1-Math.exp(-12*dt);
