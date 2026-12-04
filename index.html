@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796404542';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796404621';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -2286,6 +2286,8 @@ function weaponStep(dt){
   {const sh=$('#tshoot');sh.style.display=P.it||(ammo>0&&alive(P)&&!armGone(P.lost,1))?'block':'none';const lb=P.it?'Rip':'Shoot';if(sh.textContent!==lb)sh.textContent=lb;}
   $('#tspirit').style.display=(P.it&&!RG())||!alive(P)?'none':'block';$('#tstop').style.display=P.it&&!RG()&&!FG()&&!IDOL()&&!SAW()?'block':'none';{const tb=TH.pool&&P.it?'Screech':'Tail',te=$('#tstop');if(te.textContent!==tb)te.textContent=tb;te.style.opacity=TH.pool&&P.it?(screechCD>0?0.4:1):te.style.opacity;}{const lb=RG()?'Hook':FG()?'Knife':SAW()?'Rev':IDOL()?'Rage':'Dash',e=$('#tspirit');if(e.textContent!==lb)e.textContent=lb;e.style.opacity=(IDOL()?idolRage<1:(RG()?hookCD:FG()?knifeCD:SAW()?revCD:rushCD)>0)?0.4:1;}if(FG()||SAW()||IDOL())$('#tspirit').style.display=alive(P)?'block':'none';
   $('#tspirit').style.opacity=rushCD>0?0.4:1;$('#tstop').style.opacity=(TH.pool&&P.it?screechCD:stopCD)>0?0.4:1;
+  // HATE on phone: Swap button jumps between the Eye Bot and PC Bot, Bot button sends one back out if it is missing, Rip attacks
+  if(HATE()&&HTB.on){const sp=$('#tspirit'),st=$('#tstop'),nx=HTB.bots[HTB.cur]&&HTB.bots[HTB.cur].kind==='pc'?'Eye Bot':'PC Bot';sp.style.display=alive(P)&&HTB.bots.length>1?'block':'none';if(sp.textContent!=='Swap')sp.textContent='Swap';sp.style.opacity=1;sp.title='Swap to '+nx;st.style.display=HTB.bots.length<HATE_MAX?'block':'none';if(st.textContent!=='Bot')st.textContent='Bot';st.style.opacity=HTB.sendCD>0?0.4:1;}
   const now=performance.now()/1000;
   for(const p of pickups){p.g.visible=p.on;p.ring.visible=p.on;if(stopT<=0){p.g.rotation.y+=dt*1.5;p.g.position.y=p.base+Math.sin(now*2+p.base)*0.12;}}
   for(let i=shots.length-1;i>=0;i--){
