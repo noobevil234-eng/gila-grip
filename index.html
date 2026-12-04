@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796420051';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796420137';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -4943,7 +4943,7 @@ function animStitcher(g,dt,t,moving,attack){const u=g.userData;FUZZ_T.value+=dt*
 // ---------- The Stitcher, Rec Room style: a floating voodoo-doll head and body, floating mitten hands with the needle and scissors ----------
 const SRR=(()=>{const m=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.72,metalness:0},o||{}));
   return {sack:m(0xa87a4e),sackD:m(0x86603a),patch:m(0x6c86a8),red:m(0xd8333a),white:m(0xf4ece0),dark:m(0x2a1d18),thread:m(0x1e1a18),gold:m(0xf0b838,{metalness:0.4,roughness:0.35}),
-    steel:m(0xdfe4ea,{metalness:0.7,roughness:0.25}),mouth:m(0x3a0d10),tooth:m(0xf6f0e4),pinB:m(0x3a8ae8),pinG:m(0x48c060),pinY:m(0xf6d23a)};})();
+    steel:m(0xdfe4ea,{metalness:0.7,roughness:0.25}),mouth:m(0x3a0d10,{emissive:0xff3010,emissiveIntensity:0.35}),glow:new THREE.MeshBasicMaterial({color:0xff4020}),tooth:m(0xf6f0e4),pinB:m(0x3a8ae8),pinG:m(0x48c060),pinY:m(0xf6d23a)};})();
 function rrStitch(parent,pts,w){const c=new THREE.CatmullRomCurve3(pts),n=Math.max(2,Math.round(c.getLength()/(w*3)));for(let i=0;i<=n;i++){const p=c.getPointAt(i/n),t=c.getTangentAt(i/n);
   const s=new THREE.Mesh(new THREE.CylinderGeometry(w*0.28,w*0.28,w*1.5,6),SRR.thread);s.position.copy(p);s.lookAt(_t.copy(p).add(t));s.rotateX(Math.PI/2);parent.add(s);}}
 function rrPin(parent,pos,dir,mat,len){const g=new THREE.Group();g.position.copy(pos);g.lookAt(_t.copy(pos).add(dir));parent.add(g);const s=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,len,8),SRR.steel);s.rotation.x=Math.PI/2;s.position.z=len*0.3;g.add(s);
@@ -4958,7 +4958,8 @@ function buildStitcherRR(){const g=new THREE.Group(),M=SRR,u={rr:true};
   const bean=new THREE.Mesh(new THREE.SphereGeometry(0.5,40,30),M.sack);bean.scale.set(1.05,1.15,0.82);body.add(bean);
   {const pa=bean.geometry.attributes.position;for(let i=0;i<pa.count;i++){const y=pa.getY(i);pa.setX(i,pa.getX(i)*(1+Math.max(0,y)*0.25));pa.setZ(i,pa.getZ(i)*(1-Math.max(0,-y)*0.1));}bean.geometry.computeVertexNormals();}
   const patch=new THREE.Mesh(new THREE.CircleGeometry(0.13,6),M.patch);patch.position.set(0.24,-0.2,0.385);patch.rotation.y=0.45;body.add(patch);rrStitch(body,[new V3(0.13,-0.1,0.4),new V3(0.24,-0.06,0.38),new V3(0.34,-0.12,0.33),new V3(0.34,-0.3,0.3),new V3(0.2,-0.34,0.36)],0.03);
-  rrStitch(body,[new V3(0,0.5,0.25),new V3(0,0.25,0.42),new V3(0,-0.1,0.43),new V3(0,-0.45,0.3)],0.04);
+  {const pts=[new V3(0,0.5,0.25),new V3(0,0.25,0.42),new V3(0,-0.1,0.43),new V3(0,-0.45,0.3)];const crack=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>p.clone().multiplyScalar(0.995))),40,0.02,8,false),M.glow);body.add(crack);u.crack=crack;rrStitch(body,pts,0.04);}
+  {const l=new THREE.PointLight(0xff3a1a,1.2,3.5,2);l.position.set(0,0,0.7);body.add(l);u.core=l;}
   {const hs=new THREE.Shape();hs.moveTo(0,-0.09);hs.bezierCurveTo(-0.02,-0.06,-0.11,-0.02,-0.1,0.04);hs.bezierCurveTo(-0.09,0.1,-0.02,0.1,0,0.05);hs.bezierCurveTo(0.02,0.1,0.09,0.1,0.1,0.04);hs.bezierCurveTo(0.11,-0.02,0.02,-0.06,0,-0.09);
    const heart=new THREE.Mesh(new THREE.ExtrudeGeometry(hs,{depth:0.03,bevelEnabled:true,bevelSize:0.015,bevelThickness:0.015,bevelSegments:3}),M.red);heart.scale.setScalar(1.5);heart.position.set(-0.2,0.12,0.4);heart.rotation.y=-0.4;body.add(heart);
    rrPin(body,new V3(-0.2,0.15,0.45),new V3(-0.4,0.35,1),M.gold,0.36);}
@@ -4975,6 +4976,7 @@ function buildStitcherRR(){const g=new THREE.Group(),M=SRR,u={rr:true};
   const eye=(r,mat,x,y)=>{const b=new THREE.Group();b.position.set(x,y,0.43);b.lookAt(x*3,y*3,2.6);head.add(b);const d=new THREE.Mesh(new THREE.CylinderGeometry(r,r,0.05,32),mat);d.rotation.x=Math.PI/2;b.add(d);
     const rim=new THREE.Mesh(new THREE.TorusGeometry(r*0.8,r*0.09,8,28),mat);rim.position.z=0.027;b.add(rim);for(const s of [-1,1]){const t=new THREE.Mesh(new THREE.BoxGeometry(r*0.16,r*1.0,0.02),M.thread);t.position.z=0.034;t.rotation.z=s*0.785;b.add(t);}return b;};
   u.eyes=[eye(0.15,M.red,-0.18,0.08),eye(0.1,M.white,0.19,0.1)];
+  {const gm=new THREE.Mesh(new THREE.CircleGeometry(0.17,32),new THREE.MeshBasicMaterial({color:0xff2a10,transparent:true,opacity:0.55,blending:THREE.AdditiveBlending,depthWrite:false}));gm.position.z=-0.02;u.eyes[0].add(gm);u.eyeGlow=gm;}
   // stitched zipper grin: a dark mouth with chunky teeth that opens wide
   const mouth=new THREE.Group();mouth.position.set(0,-0.17,0.39);mouth.rotation.x=0.2;head.add(mouth);u.mouth=mouth;
   const hole=new THREE.Mesh(new THREE.SphereGeometry(0.2,24,12),M.mouth);hole.scale.set(1.25,0.12,0.4);mouth.add(hole);u.hole=hole;
@@ -4982,6 +4984,11 @@ function buildStitcherRR(){const g=new THREE.Group(),M=SRR,u={rr:true};
   rrStitch(head,[new V3(-0.3,-0.12,0.32),new V3(-0.26,-0.2,0.35)],0.025);rrStitch(head,[new V3(0.3,-0.12,0.32),new V3(0.26,-0.2,0.35)],0.025);
   rrPin(head,new V3(0.2,0.33,-0.15),new V3(0.5,1,-0.3),M.pinB,0.34);rrPin(head,new V3(-0.32,0.22,0.1),new V3(-1,0.6,0.2),M.pinY,0.34);rrPin(head,new V3(0.05,0.15,-0.43),new V3(0,0.3,-1),M.pinG,0.34);
   rrStitch(head,[new V3(-0.35,0.3,0.1),new V3(-0.15,0.42,0.18),new V3(0.1,0.44,0.15)],0.03);
+  {const halo=new THREE.Group();halo.position.y=1.75;root.add(halo);u.halo=halo;const mats=[M.pinB,M.pinY,M.pinG,M.red,M.gold];
+   for(let k=0;k<10;k++){const a=k/10*Math.PI*2,it=new THREE.Group();it.position.set(Math.cos(a)*0.85,0.12*Math.sin(a*2),Math.sin(a)*0.85);halo.add(it);
+     if(k%3===2){const b=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.025,20),mats[k%5]);b.rotation.x=Math.PI/2;it.add(b);for(const sx of [-1,1])for(const sy of [-1,1]){const h=new THREE.Mesh(new THREE.CircleGeometry(0.012,8),M.dark);h.position.set(sx*0.022,sy*0.022,0.014);it.add(h);}}
+     else{const s=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.3,6),M.steel);it.add(s);const h=new THREE.Mesh(new THREE.SphereGeometry(0.04,12,10),mats[k%5]);h.position.y=0.15;it.add(h);it.rotation.z=0.6;}
+     it.userData.a=a;}}
   // floating mitten hands holding the needle and the scissors
   const hands=[-1,1].map(s=>{const h=new THREE.Group();h.scale.setScalar(1.5);h.position.set(s*0.75,1.55,0.35);root.add(h);const mt=rrMitten(M.sack);mt.rotation.y=Math.PI;if(s<0)mt.scale.x=-1;h.add(mt);return {g:h,s,mt};});u.hands=hands;
   {const nd=new THREE.Group();nd.position.set(0,-0.02,0.05);nd.rotation.set(0.25,Math.PI,0);hands[0].g.add(nd);const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.016,1.0,16),M.steel);sh.rotation.x=-Math.PI/2;sh.position.z=-0.5;nd.add(sh);
@@ -5007,7 +5014,11 @@ function animStitcherRR(g,dt,t,moving,attack){const u=g.userData,sp=moving?1:0,w
   L.g.position.set(-0.85,1.5+0.06*Math.sin(t*2.2)+0.05*Math.sin(w)*sp,0.35+0.25*Math.sin(w+Math.PI)*sp+(attack?0.35+0.3*st:0));L.g.rotation.set(-0.15-(attack?0.3:0),0.15,0.1*Math.sin(t*1.7));
   R.g.position.set(0.85,1.5+0.06*Math.sin(t*2.2+1)+0.05*Math.sin(w+Math.PI)*sp,0.35+0.25*Math.sin(w)*sp+(attack?0.5:0));R.g.rotation.set(-0.1,-0.15,-0.1*Math.sin(t*1.5));
   const sn=attack?Math.abs(Math.sin(t*9)):(t%3.1<0.5?Math.abs(Math.sin(t*12)):0.12);u.blades[0].rotation.y=0.45*sn;u.blades[1].rotation.y=-0.45*sn;
-  u.shadow.scale.setScalar(1-0.08*Math.sin(t*2));}
+  u.shadow.scale.setScalar(1-0.08*Math.sin(t*2));
+  // glow pulses like a heartbeat and flares when it attacks; the halo spins faster when angry
+  const hb=Math.pow(Math.max(0,Math.sin(t*5)),8)+0.6*Math.pow(Math.max(0,Math.sin(t*5-0.9)),8),gl=(attack?1.6:0.6)+hb*0.8;
+  if(u.core)u.core.intensity=gl*1.5;if(u.crack)u.crack.material.color.setRGB(1,0.25+0.25*hb,0.1);if(u.eyeGlow)u.eyeGlow.material.opacity=0.35+0.5*hb+(attack?0.3:0);
+  if(u.halo){u.halo.rotation.y+=dt*(attack?3:0.6);u.halo.children.forEach((it,k)=>{it.position.y=0.12*Math.sin(it.userData.a*2+t*1.5);it.rotation.y+=dt*2;});}}
 // ---------- The Stitcher in play (monster 7, unlocks at level 80) ----------
 // Rip: the scissors snip off parts. Q / Stab: lunge with the needle; a lizard in front gets sewn to the ground for 2.5 s.
 // E / Trap: stretch a red thread tripwire across the ground; the first lizard to cross it is tied up for 3 s. Up to 3 traps, 40 s each.
