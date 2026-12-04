@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796360134';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796360291';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -1470,10 +1470,12 @@ function monsterStep(dt){
   monsterHands(dt);
 }
 
-// ---------- Gorilla Tag movement (VR): Rustgrip, Hollow Idol and Merrymaker move by pushing off the ground and walls with their hands ----------
+// ---------- Gorilla Tag movement (VR): lizards, Rustgrip, Hollow Idol and Merrymaker move by pushing off the ground and walls with their hands ----------
 // A hand that touches a surface sticks to it; moving that hand drags your body the other way. Let go mid-swing to fling yourself.
 const GT={anch:[null,null],nrm:[new V3(),new V3()],tmp:[new V3(),new V3()],buzz:[0,0]},GT_R=0.07,_gc=new V3(),_gd=new V3(),_gv=new V3(),_gp=new V3(),_gtn=new V3();
-const gorillaOn=()=>XR.on&&P.it&&(RG()||IDOL()||SAW());
+// lizards choose in the VR menu (Gorilla Tag or joystick), except in Don't Splash where they swim with the stick
+let lizGorilla=(()=>{try{return localStorage.getItem('lz-move')!=='stick';}catch(e){return true;}})();
+const gorillaOn=()=>XR.on&&(P.it?(RG()||IDOL()||SAW()):lizGorilla&&!(TH.pool&&!lobby));
 function gtHand(i){const k=xrSide(i?'right':'left');if(k<0||armGone(P.lost|0,i?1:-1))return null;const g=XR.grip[k];if(!g)return null;g.updateMatrixWorld(true);return g.getWorldPosition(GT.tmp[i]);}
 function gtBuzz(i,v,ms){const k=xrSide(i?'right':'left');const gp=k>=0?XR.gp[k]:null;try{const a=gp&&gp.hapticActuators&&gp.hapticActuators[0];if(a&&a.pulse)a.pulse(v,ms);}catch(e){}}
 function gorillaMove(dt,bodyR,bodyY){
@@ -3727,7 +3729,7 @@ function xrSide(h){return XR.hand.indexOf(h);}
 
 // ---------- the VR menu: a small panel that floats in front of you ----------
 const VRM={open:false,mesh:null,cv:null,tex:null,hov:-1,items:[]};
-function vrMenuItems(){return [['Resume','resume'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
+function vrMenuItems(){return [['Resume','resume'],[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
 function vrMenuDraw(){const x=VRM.cv.getContext('2d'),W=512,H=VRM.cv.height;x.clearRect(0,0,W,H);x.fillStyle='rgba(30,14,8,0.92)';x.beginPath();x.roundRect?x.roundRect(0,0,W,H,28):x.rect(0,0,W,H);x.fill();
   x.strokeStyle='#f2c891';x.lineWidth=6;x.stroke();x.fillStyle='#f2c891';x.textAlign='center';x.font='bold 44px sans-serif';x.fillText('MENU',W/2,58);
   VRM.items.forEach((it,i)=>{const y=86+i*96;x.fillStyle=i===VRM.hov?'#ff7a2f':'#4a2416';x.fillRect(36,y,W-72,78);x.fillStyle='#fff3d6';x.font='bold 40px sans-serif';x.fillText(it[0],W/2,y+54);});VRM.tex.needsUpdate=true;}
@@ -3744,7 +3746,9 @@ function vrMenuToggle(){if(VRM.open){vrMenuClose();return;}
 function vrMenuClose(){VRM.open=false;if(VRM.mesh&&VRM.mesh.parent)VRM.mesh.parent.remove(VRM.mesh);if(XR.laser)XR.laser.visible=false;}
 function vrMenuPick(){const i=xrSide('right');if(i<0||!VRM.mesh)return -1;const c=XR.ctrl[i];c.updateMatrixWorld();VRM.mesh.updateMatrixWorld();_xo.setFromMatrixPosition(c.matrixWorld);_xd.set(0,0,-1).transformDirection(c.matrixWorld);pcRay.set(_xo,_xd);
   const h=pcRay.intersectObject(VRM.mesh)[0];if(!h||!h.uv)return -1;const py=(1-h.uv.y)*VRM.cv.height;const k=Math.floor((py-86)/96);return k>=0&&k<VRM.items.length&&py-86-k*96<78?k:-1;}
-function vrMenuUse(k){const a=VRM.items[k]&&VRM.items[k][1];vrMenuClose();tap(0.15);
+function vrMenuUse(k){const a=VRM.items[k]&&VRM.items[k][1];
+  if(a==='move'){lizGorilla=!lizGorilla;try{localStorage.setItem('lz-move',lizGorilla?'gorilla':'stick');}catch(e){}gorillaReset();VRM.items=vrMenuItems();vrMenuDraw();tap(0.15);return;}
+  vrMenuClose();tap(0.15);
   if(a==='lobby'){if(TH.pool&&!lobby)poolOff();$('#menu').style.display='none';$('#hud').style.display='block';document.body.classList.add('playing');state='desk';inMatch=false;enterLobby();}
   else if(a==='exit'){const se=renderer.xr.getSession();if(se)se.end();}}
 function xrPick(){const i=xrSide('right');if(i<0)return null;const c=XR.ctrl[i];c.updateMatrixWorld();_xo.setFromMatrixPosition(c.matrixWorld);_xd.set(0,0,-1).transformDirection(c.matrixWorld);pcRay.set(_xo,_xd);
