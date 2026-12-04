@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796361130';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796361426';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -898,7 +898,12 @@ function wiggle(b,spd){
     if(b.jr){b.jr.rotation.x=-a;b.jr.visible=ok;}}
   p.needsUpdate=true;
 }
-function nameTag(text,col){
+function nameTag(text,col,role){
+  if(role==='owner'||role==='mod'){const c=document.createElement('canvas');c.width=320;c.height=112;const x=c.getContext('2d');const own=role==='owner',gold=own?'#ffcf3a':'#7fd3ff';
+    x.textAlign='center';x.textBaseline='middle';x.font='600 30px Rubik, sans-serif';const w=Math.min(310,Math.max(x.measureText(text).width,150)+36);
+    x.fillStyle='rgba(20,10,4,.88)';x.fillRect(160-w/2,6,w,100);x.strokeStyle=gold;x.lineWidth=4;x.strokeRect(160-w/2+2,8,w-4,96);
+    x.fillStyle=gold;x.font='800 24px Rubik, sans-serif';x.fillText(own?'\u2605 OWNER \u2605':'\u2605 MOD',160,32);x.font='600 30px Rubik, sans-serif';x.fillStyle=own?'#fff3c0':col;x.fillText(text,160,74);
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),fog:false,transparent:true}));s.scale.set(2,0.7,1);s.position.y=1.38;return s;}
   const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');
   x.font='600 30px Rubik, sans-serif';x.textAlign='center';x.textBaseline='middle';
   const w=Math.min(250,x.measureText(text).width+30);x.fillStyle='rgba(43,18,11,.78)';x.fillRect(128-w/2,10,w,44);
@@ -1923,7 +1928,7 @@ function netStep(dt){
     players.push(p.peer);seen.add(p.peer);
     const r=remotes.get(p.peer)||makeRemote(p.peer);
     const nm=cleanName(pr.n);
-    if(nm!==r.name){r.name=nm;if(r.tagSprite){r.g.remove(r.tagSprite);freeSprite(r.tagSprite);}r.tagSprite=nameTag(nm,hexs(r.col));r.g.add(r.tagSprite);}
+    retag(r,nm,hexs(r.col));
     r.tpos.copy(pp);if(r.fresh){r.pos.copy(pp);r.fresh=false;}
     r.mt=clamp(num(pr.mt)|0,0,5);r.vr=num(pr.vr)===1;if(Array.isArray(pr.hp)){r.hPitchT=clamp(num(pr.hp[0]),-1.5,1.5);r.hCrouchT=clamp(num(pr.hp[1]),0,0.7);}r.tk=num(pr.tk)>0;r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;r.rblink=num(pr.bk)===1;r.rrage=num(pr.rg)===1;
     {let pc=typeof pr.c==='number'&&isFinite(pr.c)?(pr.c|0)&0xffffff:colFor(p.peer);if(r.it&&r.mt===1)pc=RUST_SKIN;if(pc!==r.col)recolorLizard(r,pc);}
@@ -3546,7 +3551,7 @@ function kbOpen(){KB.mode==='name'?KB.text=myName||'':KB.text=myLobby||p2pCode||
 function acctDraw(x,btn,W){x.fillStyle='#7dffb0';x.font='bold 40px sans-serif';x.fillText('Account',60,138);
   x.font='22px sans-serif';x.fillStyle=ACC.msg?'#ffd27a':'#8aa0ae';x.fillText(!sbOn()?'Accounts are being set up. Check back soon!':ACC.msg||'Keep your name, stats and look on every device.',250,134);
   if(!sbOn())return;
-  if(ACC.prof){x.font='bold 46px sans-serif';x.fillStyle='#eafff0';x.fillText('Logged in as '+ACC.prof.username,60,240);
+  if(ACC.prof){x.font='bold 46px sans-serif';x.fillStyle='#eafff0';x.fillText('Logged in as '+ACC.prof.username+(ACC.prof.role==='owner'?'  \u2605 OWNER':''),60,240);
     x.font='24px sans-serif';x.fillStyle='#b8c4cc';x.fillText('Your name, stats, colour, hat and accessory are saved to your account.',60,292);
     x.font='bold 34px sans-serif';btn('acLO',60,340,300,80,'LOG OUT',false);return;}
   const caret=(performance.now()/500|0)%2?'_':' ';
@@ -3686,7 +3691,7 @@ function dropLobbyPeer(r){scene.remove(r.g);if(r.hands)r.hands.forEach(h=>scene.
 function lobbyNet(ps){const seen=new Set();
   for(const p of ps){if(p.sameTab||p.kind!=='viewer')continue;const pr=p.presence||{};if(pr.lb!==1)continue;const pp=vec(pr.p);if(!pp)continue;seen.add(p.peer);
     let r=lobbyPeers.get(p.peer);if(!r){r=makeLobbyPeer(p.peer);lobbyPeers.set(p.peer,r);}
-    const nm=cleanName(pr.n);if(nm!==r.name){r.name=nm;if(r.tagSprite){r.g.remove(r.tagSprite);freeSprite(r.tagSprite);}r.tagSprite=nameTag(nm,'#ffffff');r.g.add(r.tagSprite);}
+    const nm=cleanName(pr.n);retag(r,nm,'#ffffff');
     r.tpos.copy(pp);if(r.fresh){r.pos.copy(pp);r.fresh=false;}r.yaw=num(pr.y);r.vr=num(pr.vr)===1;if(Array.isArray(pr.hp)){r.hPitchT=clamp(num(pr.hp[0]),-1.5,1.5);r.hCrouchT=clamp(num(pr.hp[1]),0,0.7);}if(Array.isArray(pr.h)){const a=vec(pr.h.slice(0,3)),b=vec(pr.h.slice(3,6));if(a)r.handPos[0].copy(a);if(b)r.handPos[1].copy(b);}r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;if(Array.isArray(pr.cs))applyCos(r,[clamp(num(pr.cs[0])|0,0,HATS.length-1),clamp(num(pr.cs[1])|0,0,ACCS.length-1)]);if(typeof pr.c==='number'&&(pr.c&0xffffff)!==r.col)recolorLizard(r,pr.c&0xffffff);}
   for(const [id,r] of lobbyPeers)if(!seen.has(id)){dropLobbyPeer(r);lobbyPeers.delete(id);}}
 function lobbyPeersStep(dt){const k=1-Math.exp(-12*dt);for(const r of lobbyPeers.values()){_t.copy(r.pos);r.pos.lerp(r.tpos,k);r.vel.lerp(_d.subVectors(r.pos,_t).divideScalar(Math.max(dt,1e-3)),0.3);r.onGround=Math.abs(r.vel.y)<1.2;r.g.visible=true;headEase(r,dt);placeLizard(r,dt);if(r.hands){r.hm.color.setHex(r.col).multiplyScalar(0.88);r.hands.forEach((h,i)=>{const ok=r.handPos[i].y>-40;h.visible=ok;const tip=ok?armIK(r,i,r.handPos[i]):null;if(tip)h.position.copy(tip);else h.position.lerp(r.handPos[i],Math.min(1,k*1.5));});}}}
@@ -3797,7 +3802,7 @@ function acctMail(u){return u.toLowerCase()+'@'+ACCT_MAIL;}
 function acctSay(t){ACC.msg=t;if(VLOG.open&&VLOG.cv)setTimeout(vlogDraw,0);for(const id of ['#acmsg','#tlmsg']){const el=$(id);if(el)el.textContent=t;}PC.dirty=true;}
 function acctKeep(sess){ACC.sess=sess;ACC.sess.exp=Date.now()+((sess.expires_in||3600)-60)*1000;try{localStorage.setItem('lz-sess',sess.refresh_token);}catch(e){}}
 async function acctLoad(){const uid=ACC.sess&&ACC.sess.user&&ACC.sess.user.id;if(!uid)return;
-  const rows=await sbFetch('/rest/v1/profiles?id=eq.'+uid+'&select=username,stats,look');const pr=rows&&rows[0];if(!pr)throw new Error('No profile found for this account');
+  const rows=await sbFetch('/rest/v1/profiles?id=eq.'+uid+'&select=username,stats,look,role');const pr=rows&&rows[0];if(!pr)throw new Error('No profile found for this account');
   ACC.prof=pr;
   // your name is your username now
   myName=pr.username;nickEl.value=myName;nickEl.disabled=true;try{localStorage.setItem('gila-nick',myName);}catch(e){}
@@ -3836,7 +3841,7 @@ async function guestNameCheck(){if(!sbOn()||ACC.prof||!myName)return;const my=++
   try{const t=await sbFetch('/rest/v1/profiles?username_lc=eq.'+encodeURIComponent(n.toLowerCase())+'&select=id',{anon:true});
     if(my===nameChk&&t&&t.length&&!ACC.prof&&myName===n){myName='';nickEl.value='';try{localStorage.setItem('gila-nick','');}catch(e){}acctSay('"'+n+'" belongs to an account. Log in to use it, or pick another name');kbSay('"'+n+'" belongs to an account');}}catch(e){}}
 function titleAcct(){const t=$('#title');if(!t)return;t.dataset.acct=!sbOn()?'off':ACC.prof?'in':ACC.checking?'wait':'out';
-  const w=$('#tlwho');if(w&&ACC.prof){w.textContent='Logged in as '+ACC.prof.username+' \u00b7 ';const a=document.createElement('a');a.textContent='Log out';a.onclick=acctLogout;w.appendChild(a);}}
+  const w=$('#tlwho');if(w&&ACC.prof){w.textContent='Logged in as '+ACC.prof.username+(ACC.prof.role==='owner'?' \u2605 OWNER':ACC.prof.role==='mod'?' \u2605 MOD':'')+' \u00b7 ';const a=document.createElement('a');a.textContent='Log out';a.onclick=acctLogout;w.appendChild(a);}}
 function acctPaint(){titleAcct();const box=$('#acct');if(!box)return;box.dataset.st=!sbOn()?'off':ACC.prof?'in':'out';const who=$('#acwho');if(who)who.textContent=ACC.prof?ACC.prof.username:'';PC.dirty=true;}
 
 // ---------- VR login: a floating panel with its own keyboard; point with the right controller and pull the trigger ----------
@@ -3879,6 +3884,16 @@ async function vlogPress(k){const bt=VLOG.btns[k];if(!bt)return;tickSound();if(X
 function vlogStep(dt){if(!VLOG.open)return;if(!XR.on||ACC.prof){vlogClose();return;}
   if(XR.laser){const i=xrSide('right');if(i>=0){if(XR.laser.parent!==XR.ctrl[i])XR.ctrl[i].add(XR.laser);XR.laser.visible=true;}}
   const hv=vlogPick();VLOG.t=(VLOG.t||0)+dt;if(hv!==VLOG.hov||VLOG.t>0.25){VLOG.hov=hv;VLOG.t=0;vlogDraw();}}
+
+// ---------- titles: the owner (and mods) get a gold tag. Titles live on the account server, so nobody can give themselves one ----------
+const ROLE={map:new Map(),want:new Set(),t:0};
+function roleOf(n){const k=String(n||'').toLowerCase();if(!k||k==='lizard')return 'player';if(ACC.prof&&ACC.prof.username.toLowerCase()===k)return ACC.prof.role||'player';
+  if(!ROLE.map.has(k)){ROLE.want.add(k);return 'player';}return ROLE.map.get(k);}
+function retag(r,nm,col){const rl=roleOf(nm);if(nm===r.name&&rl===r.roleShown)return;r.name=nm;r.roleShown=rl;if(r.tagSprite){r.g.remove(r.tagSprite);freeSprite(r.tagSprite);}r.tagSprite=nameTag(nm,col,rl);r.g.add(r.tagSprite);}
+async function roleStep(dt){if(!sbOn()||(ROLE.t-=dt)>0||!ROLE.want.size)return;ROLE.t=2;const ks=[...ROLE.want].filter(k=>/^[a-z0-9_]{3,14}$/.test(k)).slice(0,40);ROLE.want.clear();
+  ks.forEach(k=>ROLE.map.set(k,'player'));if(!ks.length)return;
+  try{const rows=await sbFetch('/rest/v1/profiles?username_lc=in.('+ks.join(',')+')&role=neq.player&select=username_lc,role',{anon:true});for(const r of rows||[])ROLE.map.set(r.username_lc,r.role);}
+  catch(e){ks.forEach(k=>ROLE.map.delete(k));ROLE.t=15;}}
 // ---------- the VR menu: a small panel that floats in front of you ----------
 const VRM={open:false,mesh:null,cv:null,tex:null,hov:-1,items:[]};
 function vrMenuItems(){return [['Resume','resume'],...(needLogin()?[['Log in / Sign up','login']]:[]),[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
@@ -3964,7 +3979,7 @@ function frame(){
   if(state!=='menu')fingerStep(dt);
   backroomsStep();
   P.hands.forEach(h=>h.mesh.visible=state!=='menu'&&!dead&&!armGone(P.lost,h.side)&&!SAW()&&!(TH.pool&&P.it));fpArmsStep();
-  netStep(dt);voiceStep(dt);acctStep(dt);
+  netStep(dt);voiceStep(dt);acctStep(dt);roleStep(dt);
   for(const p of parts)p.immune-=dt;
   const k=1-Math.exp(-12*dt);
   if(lobby&&state==='desk'){lobbyMonStep(dt);}
