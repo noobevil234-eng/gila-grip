@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796421280';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796421821';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -2375,6 +2375,7 @@ function handleEvent(r,t,o,d){
   else if(t===13&&r.it){const v=ripVictimNear(o),oy=clamp(d.y,0,1.5);if(v===P&&!godOn()){mgHold(P,r,clamp(Math.round(d.x),0,1),oy);banner('The monster grabbed you!',true);}else if(v&&!v.isR&&v!==P&&amHost)mgHold(v,r,clamp(Math.round(d.x),0,1),oy);}
   else if(t===14){let best=null,bd=2.5;for(const p of parts){if(!p.hheld)continue;const q=p.pos.distanceTo(o);if(q<bd){bd=q;best=p;}}if(best)mgDrop(best,d.lengthSq()>0.01?d.clone():null);}
   else if(t===16&&r.it)stabHit(o,d,false);
+  else if(t===18&&r.it){const v=lizNearPoint(o,0.6);if(v)scarAt(v,o,d,false);}
   else if(t===17&&r.it)makeTrap(o,d);
   else if(t===15){const v=ripVictimNear(o);if(v)v.spineRip=true;}
   else if(t===16){const v=ripVictimNear(o);const b=Math.round(d.x);if(v&&[L_ARML,L_ARMR,L_LEGL,L_LEGR].includes(b)&&!(v===P&&godOn()))dislocate(v,b);}
@@ -5107,6 +5108,7 @@ function stitchStab(){if(stabCD>0||P.stun>0||!alive(P))return;if(XR.on&&!SH.held
   const o=P.pos.clone();pushEv(16,o,d);stabHit(o,d,true);swishSound();}
 function stabHit(o,d,mine){if(!mine){STV.atkT=0.5;}setTimeout(()=>{try{
     const inCone=p=>{const dx=p.pos.x-o.x,dz=p.pos.z-o.z,dd=Math.hypot(dx,dz);return dd<3.2&&(dx*d.x+dz*d.z)/Math.max(dd,1e-3)>0.7;};
+    for(const p of parts){if(p&&!p.it&&alive(p)&&inCone(p))for(let k=0;k<4;k++){const pt=p.pos.clone().add(_t.set(-d.x*0.3+(rnd()-0.5)*0.1,-0.15+k*0.1,-d.z*0.3+(rnd()-0.5)*0.1));scarAt(p,pt,new V3(d.x,0.4,d.z),false);}}
     if(!P.it&&alive(P)&&inCone(P)&&!godOn())sewDown(P,2.5);
     if(amHost)for(const b of bots)if(b.active&&!b.it&&alive(b)&&inCone(b))sewDown(b,2.5);}catch(e){console.error(e);}},180);}
 // a sewn or tied lizard: frozen, with red thread criss-crossing over it pinned into the ground
@@ -5144,8 +5146,35 @@ function stitchHolsterStep(dt){SH.eat[0]=SH.eat[1]=false;const on=STITCH()&&XR.o
   const tt=performance.now()/1000;
   for(let i=0;i<2&&i<P.hands.length;i++){const h=P.hands[i],e=SH.empty[h.side<0?0:1];e.visible=!SH.held[i]&&!armGone(P.lost,h.side);if(!e.visible)continue;
     e.position.copy(h.mesh.position);e.quaternion.copy(h.mesh.quaternion);curlHand(e,SH.sq[i]||(MG.v&&(MG.hand===i||MG.two===i))?1.25:0.35,tt,i*2,0.6);}}
-function stitchStep(dt){stitchHolsterStep(dt);stabCD-=dt;trapCD-=dt;stabAnim-=dt;sewStep(dt);trapStep(dt);stitchFpStep(dt);}
-function stitchClear(){STRAPS.forEach(t=>scene.remove(t.g));STRAPS.length=0;SEWN.forEach(s=>scene.remove(s.g));SEWN.length=0;}
+
+// ---------- the needle pierces without tearing: wherever its tip drags over a lizard, it leaves a scar on the body ----------
+const SCAR_M=new THREE.MeshStandardMaterial({color:0x5a0a0c,roughness:0.45,emissive:0x1a0000,polygonOffset:true,polygonOffsetFactor:-3,side:THREE.DoubleSide});
+const SCAR_ME=new THREE.MeshStandardMaterial({color:0xb04040,roughness:0.7,polygonOffset:true,polygonOffsetFactor:-2,side:THREE.DoubleSide});
+const SCAR_G=new THREE.PlaneGeometry(1,1),_scRay=new THREE.Raycaster(),_scA=new V3(),_scB=new V3(),_scN=new V3(),_scQ=new THREE.Quaternion();
+function lizNearPoint(o,r){let best=null,bd=r;for(const p of parts){if(!p||p.it||!alive(p)||!p.g||!p.g.visible)continue;const dy=clamp(o.y,p.pos.y-0.35,p.pos.y+0.3);const d=Math.hypot(o.x-p.pos.x,o.y-dy,o.z-p.pos.z);if(d<bd){bd=d;best=p;}}return best;}
+// put a scar on p's skin where the point is, running along dir
+function scarAt(p,pt,dir,send){if(!gore||!p||!p.g)return false;const c=_scA.set(p.pos.x,clamp(pt.y,p.pos.y-0.3,p.pos.y+0.28),p.pos.z);
+  _scB.subVectors(pt,c);if(_scB.lengthSq()<1e-5)_scB.set(dir.z,0,-dir.x);_scB.normalize();
+  _scRay.camera=camera;_scRay.set(_scN.copy(c).addScaledVector(_scB,0.6),_scB.clone().negate());_scRay.far=0.9;const hits=_scRay.intersectObject(p.g,true).filter(h=>h.object.isMesh&&!h.object.isSprite&&h.face&&h.object.visible&&!h.object.userData.scar);if(!hits.length)return false;
+  const h=hits[0],obj=h.object,host=p.body||obj.parent;const n=h.face.normal.clone().transformDirection(obj.matrixWorld);
+  const t=dir.clone().addScaledVector(n,-dir.dot(n));if(t.lengthSq()<1e-6)t.set(n.z,0,-n.x);t.normalize();
+  const len=clamp(dir.length?0.05:0.05,0.03,0.08);
+  const mk=(mat,w,l,off)=>{const m=new THREE.Mesh(SCAR_G,mat);m.userData.scar=true;const wp=h.point.clone().addScaledVector(n,off);m.position.copy(wp);
+    const x=new V3().crossVectors(n,t);const mx=new THREE.Matrix4().makeBasis(x,t,n);m.quaternion.setFromRotationMatrix(mx);m.scale.set(w,l,1);
+    host.updateMatrixWorld(true);host.worldToLocal(m.position);host.getWorldQuaternion(_scQ);m.quaternion.premultiply(_scQ.invert());const hs=new V3();host.getWorldScale(hs);m.scale.divide(hs);m.scale.z=1;host.add(m);return m;};
+  const a=mk(SCAR_ME,0.022,len*1.15,0.003),b=mk(SCAR_M,0.01,len,0.005);
+  (p._scars||(p._scars=[])).push(a,b);while(p._scars.length>160){const o=p._scars.shift();o.parent&&o.parent.remove(o);}
+  if(rnd()<0.35)bloodDrop(h.point,_t.copy(n).multiplyScalar(0.6).add(_d.set(0,-0.3,0)),0.01);
+  if(send)pushEv(18,h.point,t);return true;}
+function clearScars(p){if(p&&p._scars){p._scars.forEach(o=>o.parent&&o.parent.remove(o));p._scars.length=0;}}
+// VR: track the needle tip every frame
+const NT={last:null,sendT:0,buzzT:0};
+function needleScarStep(dt){NT.sendT-=dt;NT.buzzT-=dt;const G=SFP.g[0];if(!STITCH()||!XR.on||!G||!G.visible||!SH.held[0]||!alive(P)){NT.last=null;return;}
+  const tip=G.localToWorld(_t.set(0,0,-0.86)).clone();const v=lizNearPoint(tip,0.3);
+  if(v){if(NT.last&&NT.last.v===v){const mv=tip.clone().sub(NT.last.p);if(mv.length()>0.02){const send=NT.sendT<=0;if(scarAt(v,tip,mv,send)&&send)NT.sendT=0.25;NT.last.p.copy(tip);if(NT.buzzT<=0){gtBuzz(0,0.35,25);NT.buzzT=0.08;}}}else NT.last={v,p:tip.clone()};}
+  else NT.last=null;}
+function stitchStep(dt){stitchHolsterStep(dt);needleScarStep(dt);stabCD-=dt;trapCD-=dt;stabAnim-=dt;sewStep(dt);trapStep(dt);stitchFpStep(dt);}
+function stitchClear(){parts.forEach(clearScars);bots.forEach(clearScars);STRAPS.forEach(t=>scene.remove(t.g));STRAPS.length=0;SEWN.forEach(s=>scene.remove(s.g));SEWN.length=0;}
 // ---------- model viewer: every model in the game on a turntable ----------
 // Open it from the title screen (Models) or with ?models in the address. Drag to turn, scroll or pinch to zoom, arrows to switch.
 const VIEW={on:false,i:0,list:[],sc:null,cam:null,cur:null,yaw:0.6,pitch:0.18,dist:4,auto:true,last:0,drag:null};
