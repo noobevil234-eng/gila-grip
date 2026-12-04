@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796405570';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796409771';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -1864,12 +1864,21 @@ function arteryStep(dt){if(!gore){ARTERY.length=0;return;}camera.getWorldPositio
   for(const p of [P,...bots,...remotes.values()]){if(!p||!p.pos||p.it||!alive(p))continue;const sc=dmgScore(p.lost|0);if(sc<1){p._tr=null;continue;}
     if(!p._tr){p._tr=p.pos.clone();continue;}const d=Math.hypot(p.pos.x-p._tr.x,p.pos.z-p._tr.z);if(d<Math.max(0.35,1.4-sc*0.25))continue;p._tr.copy(p.pos);
     addSplat(p.pos.x+(rnd()-0.5)*0.3,p.pos.z+(rnd()-0.5)*0.3,0.06+Math.min(0.14,sc*0.03)+rnd()*0.05,bsplatM,false,45);}}
+// blood that flies into walls, rocks, pillars and cactus sticks to them and runs down in streaks
+let wallFrame=0;
+function wallHit(x,y,z){for(const c of cols){if(c.t==='b'){if(x<c.min.x||x>c.max.x||z<c.min.z||z>c.max.z||y<c.min.y||y>c.max.y)continue;
+      const dx0=x-c.min.x,dx1=c.max.x-x,dz0=z-c.min.z,dz1=c.max.z-z,dy1=c.max.y-y,m=Math.min(dx0,dx1,dz0,dz1);if(dy1<m)return null;
+      if(m===dx0)return [c.min.x-0.02,y,z,-1,0];if(m===dx1)return [c.max.x+0.02,y,z,1,0];if(m===dz0)return [x,y,c.min.z-0.02,0,-1];return [x,y,c.max.z+0.02,0,1];}
+    if(c.t==='c'){if(y<c.y0||y>c.y1)continue;const dx=x-c.x,dz=z-c.z,d=Math.hypot(dx,dz);if(d>c.r||d<1e-3)continue;const nx=dx/d,nz=dz/d;return [c.x+nx*(c.r+0.02),y,c.z+nz*(c.r+0.02),nx,nz];}}return null;}
+function wallSplat(h,r){const [x,y,z,nx,nz]=h;const mk=(sx,sy,oy)=>{const m=new THREE.Mesh(splatG,bsplatM);m.scale.set(sx,sy,1);m.position.set(x,y+oy,z);m.lookAt(x+nx,y+oy,z+nz);if(sx===sy)m.rotateZ(rnd()*6);scene.add(m);bsplats.push({m,life:120,r:sx,grow:false,t:0});};
+  mk(r,r,0);if(y>0.4&&rnd()<0.8){const L=0.5+rnd()*1.4;mk(r*0.2,L,-L*0.28-r*0.3);}}
 function bloodSpurt(pos,dirv,n){if(!gore)return;n=Math.round(n*2.5);screenSplat(pos,n);for(let i=0;i<n;i++){const v=_d.set(rnd()-0.5,rnd()*0.6+0.2,rnd()-0.5).multiplyScalar(4);if(dirv)v.addScaledVector(dirv,3+rnd()*6);bloodDrop(pos,v,0.01+rnd()*0.024);}}
 const UPY=new V3(0,1,0),_dv=new V3(),_dp=new V3(),_ds=new V3(),_dq=new THREE.Quaternion();
 function dropsStep(dt){
-  let any=false;
+  let any=false;wallFrame++;
   for(let i=0;i<DROPN;i++){if(dS[i]<=0)continue;any=true;const o=i*3;dV[o+1]-=G*dt;dP[o]+=dV[o]*dt;dP[o+1]+=dV[o+1]*dt;dP[o+2]+=dV[o+2]*dt;
     if(dP[o+1]<groundH(dP[o],dP[o+2])+0.02||dP[o+1]<-10){if(rnd()<0.25)bloodSplat(dP[o],dP[o+2],0.12+rnd()*0.25);dS[i]=0;dropIM.setMatrixAt(i,zeroM);continue;}
+    if(((i+wallFrame)&3)===0&&(dV[o]*dV[o]+dV[o+2]*dV[o+2])>1){const h=wallHit(dP[o],dP[o+1],dP[o+2]);if(h){if(rnd()<0.6)wallSplat(h,0.1+dS[i]*7+rnd()*0.14);dS[i]=0;dropIM.setMatrixAt(i,zeroM);continue;}}
     const s=dS[i];_dv.set(dV[o],dV[o+1],dV[o+2]);const sp=_dv.length();_dq.setFromUnitVectors(UPY,sp>0.01?_dv.multiplyScalar(1/sp):UPY);_ds.set(s*0.8,s*(1+Math.min(1.6,sp*0.18)),s*0.8);_dp.set(dP[o],dP[o+1],dP[o+2]);_m4.compose(_dp,_dq,_ds);dropIM.setMatrixAt(i,_m4);}
   dropIM.instanceMatrix.needsUpdate=true;dropIM.visible=any;
   for(let i=bsplats.length-1;i>=0;i--){const s=bsplats[i];s.life-=dt;s.t+=dt;
@@ -4827,7 +4836,8 @@ function frame(){
   if(TH.pool&&!lobby)poolStep(dt);else poolOff();if(!(state==='desk'&&TH.pool&&!lobby&&P.it&&!P.grab)&&WRONG.on){WRONG.on=false;WRONG.t=0;wrongWayShow(false);}
   if(shakeT>0){shakeT-=dt;if(state==='desk')camera.rotation.z=Math.sin(shakeT*90)*0.03*shakeT/0.35;}else if(state==='desk')camera.rotation.z=0;
   if(state==='desk'&&alive(P))fpAnim(dt);xrHands();
-  bloodyT-=dt;{const k=gore&&bloodyT>0?Math.min(1,bloodyT/3)*0.75:0;if(!P.it)handMat.color.setHex(lizHandCol());if(P.it){handMat.color.setHex(MONHAND()).lerp(_bc.setHex(0x8a0a12),k*0.5);handClawM.color.setHex(RG()?RUST_METAL:0xf3ead2).lerp(_bc.setHex(0x9a0e16),k);}MON.bone.color.setHex(0xf3ead2).lerp(_bc.setHex(0x9a0e16),k);}
+  bloodyT-=dt;if(gore&&P.it&&bloodyT>0&&!XR.on&&rnd()<dt*7*Math.min(1,bloodyT/3)){camera.getWorldPosition(_cp);const sd=rnd()<0.5?-1:1;_t.set(sd*0.3,-0.36,-0.55).applyQuaternion(camera.getWorldQuaternion(_cq)).add(_cp);bloodDrop(_t,_d.set((rnd()-0.5)*0.3,-0.3,(rnd()-0.5)*0.3),0.012+rnd()*0.01);}
+  {const k=gore&&bloodyT>0?Math.min(1,bloodyT/3)*0.75:0;if(!P.it)handMat.color.setHex(lizHandCol());if(P.it){handMat.color.setHex(MONHAND()).lerp(_bc.setHex(0x8a0a12),k*0.5);handClawM.color.setHex(RG()?RUST_METAL:0xf3ead2).lerp(_bc.setHex(0x9a0e16),k);}MON.bone.color.setHex(0xf3ead2).lerp(_bc.setHex(0x9a0e16),k);}
   for(const m of RUST_BOT.gears)if(m.parent&&m.visible!==false)m.rotation.z+=dt*2.5;
   gutsStep(dt);rageFx();if(scrBlood>0){scrBlood=Math.max(0,scrBlood-dt*0.35);$('#bscreen').style.opacity=gore?Math.min(1,scrBlood*1.3).toFixed(2):'0';}placeMonster(dt);tailFxStep(dt);debrisStep(dt);strandStep(dt);dropsStep(dt);bleedStep(dt);catStep(dt);
   if(stopT<=0)MON.dizzy-=dt;{const m=parts.find(p=>p.it);dizzy.visible=MON.dizzy>0&&!!m&&m!==P;if(dizzy.visible){dizzy.position.set(m.pos.x,m.pos.y-0.45+2.35,m.pos.z);dizzy.rotation.y+=dt*3;}}
