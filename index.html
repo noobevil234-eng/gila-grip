@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796410282';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796410449';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -4548,8 +4548,18 @@ function wheezeStep(g,dt,listener){if(!ac||!g||!g.visible)return;const u=g.userD
 function wheezeOff(g){if(g&&g.userData.wz)g.userData.wz.gn.gain.value=0;}
 // the bots' own idle and attack motion (used in the game and in the model viewer)
 function animBot(g,b,tgt,tt){const u=g.userData;
-  if(u.kind==='eye'){u.body.position.y=1.2+0.08*Math.sin(tt*2.2+b.pos.x);u.body.rotation.z=0.1*Math.sin(tt*1.3);
-    if(tgt){_gq.copy(tgt);u.eyeG.lookAt(_gq);}else{u.eyeG.rotation.set(0.2*Math.sin(tt*0.7),0.8*Math.sin(tt*0.5),0);}
+  if(u.kind==='eye'){const dt=Math.min(0.05,Math.max(0.001,tt-(u.lt??tt-0.016)));u.lt=tt;
+    g.getWorldPosition(_wg);if(!u.lp)u.lp=_wg.clone();const vx=(_wg.x-u.lp.x)/dt,vz=(_wg.z-u.lp.z)/dt;u.lp.copy(_wg);
+    const yw=g.rotation.y,fwd=-(vx*Math.sin(yw)+vz*Math.cos(yw))*-1,side=vx*Math.cos(yw)-vz*Math.sin(yw);
+    u.lean=(u.lean||0)+(clamp(fwd*0.06,-0.45,0.45)-(u.lean||0))*Math.min(1,dt*5);u.bank=(u.bank||0)+(clamp(-side*0.06,-0.4,0.4)-(u.bank||0))*Math.min(1,dt*5);
+    u.body.position.y=1.2+0.08*Math.sin(tt*2.2+b.pos.x)+0.03*Math.sin(tt*9)*Math.min(1,Math.abs(fwd)*0.3);
+    u.body.rotation.x=u.lean;u.body.rotation.z=0.1*Math.sin(tt*1.3)+u.bank;
+    if(u.frame){u.frame.rotation.z+=dt*(0.8+Math.abs(fwd)*0.6);}
+    if(tgt){_gq.copy(tgt);u.eyeG.lookAt(_gq);u.eyeG.rotation.x+=(Math.random()-0.5)*0.03;u.eyeG.rotation.y+=(Math.random()-0.5)*0.03;}
+    else{const sn=Math.floor(tt*1.3+b.pos.x);const jx=Math.sin(sn*12.9)*0.35,jy=Math.sin(sn*78.2)*0.9;u.ex=(u.ex||0)+(jx-(u.ex||0))*Math.min(1,dt*14);u.ey=(u.ey||0)+(jy-(u.ey||0))*Math.min(1,dt*14);u.eyeG.rotation.set(u.ex,u.ey,0);}
+    if(u.lid){const bt=(tt+b.pos.x*0.37)%3.7,bl=bt<0.16?Math.sin(bt/0.16*Math.PI):0,an=tgt?0.35:0;u.lid.rotation.x=-0.3+(bl*1.35)+an*0.25;if(u.lid.userData.lo)u.lid.userData.lo.rotation.x=0.3-bl*1.1-an*0.2;}
+    if(u.pup){const pk=tgt?1.6+0.15*Math.sin(tt*20):0.9+0.1*Math.sin(tt*1.1);u.ps=(u.ps||1)+(pk-(u.ps||1))*Math.min(1,dt*6);u.pup.scale.setScalar(u.ps);if(u.iris)u.iris.material.emissiveIntensity=tgt?1.6+0.6*Math.sin(tt*14):1;}
+    eyeWiresStep(g,u,dt);
     u.cl.forEach((c,k)=>{c.position.y=-0.25+0.06*Math.sin(tt*3+k)+(b.sw?0.25:0);c.position.z=0.15+(b.sw?0.45:0);c.rotation.z=0.3*Math.sin(tt*1.7+k*2);for(let f=0;f<3;f++){const ff=c.userData['f'+f];ff.rotation.z=(b.sw?0.1:0.35+0.2*Math.sin(tt*2.5+k))*(f===0?-1:1)*Math.cos(f/3*Math.PI*2);}});}
   else{// a limp: the right leg is stiff and drags; every time weight lands on it the whole bot drops and leans that way
     const sp=b.moving?1:0.35,w=tt*3.6,ph=w%(Math.PI*2),onBad=Math.max(0,Math.sin(w))**2,dip=0.16*onBad*sp,lean=-0.12*onBad*sp;
@@ -4565,6 +4575,29 @@ function claw(mat){const c=new THREE.Group();const palm=new THREE.Mesh(new THREE
   for(let k=0;k<3;k++){const a=k/3*Math.PI*2,f=new THREE.Group();f.position.set(Math.cos(a)*0.06,-0.06,Math.sin(a)*0.06);f.rotation.set(Math.sin(a)*0.5,0,-Math.cos(a)*0.5);
     const s1=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.13,0.03),mat);s1.position.y=-0.06;f.add(s1);const s2=new THREE.Mesh(new THREE.ConeGeometry(0.02,0.1,6),HATE_MAT.steel);s2.position.y=-0.16;s2.rotation.x=Math.PI;f.add(s2);c.add(f);c.userData['f'+k]=f;}
   return c;}
+// the Eye Bot's wires: 12 cables hang from under the eye, swing with every move and drag along the ground behind it
+const WIRE_SEG=(()=>{const g=new THREE.CylinderGeometry(1,1,1,6,1,true);g.rotateX(Math.PI/2);g.translate(0,0,0.5);return g;})();
+function eyeWires(g,body,M){const cols=[M.black,M.red,M.blue,M.yellow,M.black,M.dark],W=[];const N=MAXQ?12:9,K=9;
+  for(let i=0;i<N;i++){const a=i/N*Math.PI*2+0.3,rr=0.12+(i%3)*0.07,anc=new V3(Math.cos(a)*rr,-0.3-(i%2)*0.04,Math.sin(a)*rr*0.6-0.05);
+    const len=1.1+((i*37)%10)/10*0.9,r=0.011+(i%4)*0.004,mat=cols[i%cols.length];
+    const segs=[];for(let k=0;k<K;k++){const m=new THREE.Mesh(WIRE_SEG,mat);m.castShadow=HQ;g.add(m);segs.push(m);}
+    // a plug or frayed copper end on some of them
+    let end=null;if(i%3===0){end=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.03,0.07),M.steel);g.add(end);}else if(i%3===1){end=new THREE.Mesh(new THREE.ConeGeometry(r*1.6,0.06,5),new THREE.MeshStandardMaterial({color:0xd08040,metalness:0.8,roughness:0.35}));g.add(end);}
+    W.push({anc,seg:len/K,r,segs,end,p:null,q:null,sw:(i*1.7)%6});}
+  return W;}
+const _wa=new V3(),_wb=new V3(),_wv=new V3(),_wg=new V3();
+function eyeWiresStep(g,u,dt){if(!u.wires)return;dt=Math.min(dt,1/30);g.updateMatrixWorld(true);g.getWorldPosition(_wg);
+  const inGame=g.parent===scene&&typeof groundH==='function';
+  for(const W of u.wires){const K=W.segs.length;_wa.copy(W.anc);u.body.localToWorld(_wa);
+    if(!W.p){W.p=[];W.q=[];for(let k=0;k<=K;k++){const v=_wa.clone();v.y-=k*W.seg;W.p.push(v);W.q.push(v.clone());}}
+    W.p[0].copy(_wa);W.q[0].copy(_wa);
+    for(let k=1;k<=K;k++){const P=W.p[k],Q=W.q[k];_wv.subVectors(P,Q).multiplyScalar(0.985);Q.copy(P);P.add(_wv);P.y-=9.8*dt*dt;
+      P.x+=Math.sin(performance.now()/700+W.sw+k)*0.0004;}
+    for(let it=0;it<4;it++){for(let k=0;k<K;k++){const A=W.p[k],B=W.p[k+1];_wv.subVectors(B,A);const d=_wv.length()||1e-4,diff=(d-W.seg)/d;
+        if(k===0)B.addScaledVector(_wv,-diff);else{A.addScaledVector(_wv,diff*0.5);B.addScaledVector(_wv,-diff*0.5);}}
+      for(let k=1;k<=K;k++){const P=W.p[k],fy=(inGame?groundH(P.x,P.z):_wg.y)+W.r;if(P.y<fy){P.y=fy;const Q=W.q[k];Q.x+=(P.x-Q.x)*0.6;Q.z+=(P.z-Q.z)*0.6;Q.y=P.y;}}}   // ground friction: dragged, not sliding
+    for(let k=0;k<K;k++){const m=W.segs[k];_wa.copy(W.p[k]);_wb.copy(W.p[k+1]);g.worldToLocal(_wa);g.worldToLocal(_wb);m.position.copy(_wa);m.lookAt(_wb.applyMatrix4(g.matrixWorld));m.scale.set(W.r,W.r,Math.max(0.001,W.p[k].distanceTo(W.p[k+1])+0.01));}
+    if(W.end){_wa.copy(W.p[K]);g.worldToLocal(_wa);W.end.position.copy(_wa);_wb.copy(W.p[K]).add(_wv.subVectors(W.p[K],W.p[K-1]).normalize());W.end.lookAt(_wb);W.end.rotateX(Math.PI/2);}}}
 function buildEyeBot(){const g=new THREE.Group(),M=HATE_MAT,body=new THREE.Group();g.add(body);body.position.y=1.2;
   const frame=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.06,6,6),M.dark);body.add(frame);
   const eyeG=new THREE.Group();body.add(eyeG);
@@ -4572,11 +4605,12 @@ function buildEyeBot(){const g=new THREE.Group(),M=HATE_MAT,body=new THREE.Group
   const iris=new THREE.Mesh(new THREE.CircleGeometry(0.13,24),new THREE.MeshStandardMaterial({color:0xc01818,emissive:0x600000,roughness:0.3}));iris.position.z=0.275;eyeG.add(iris);
   const pup=new THREE.Mesh(new THREE.CircleGeometry(0.055,20),new THREE.MeshBasicMaterial({color:0x000000}));pup.position.z=0.28;eyeG.add(pup);
   const lid=new THREE.Mesh(new THREE.SphereGeometry(0.3,24,12,0,Math.PI*2,0,Math.PI*0.32),M.dark);lid.rotation.x=-0.3;eyeG.add(lid);
+  const lid2=new THREE.Mesh(new THREE.SphereGeometry(0.3,24,12,0,Math.PI*2,Math.PI*0.68,Math.PI*0.32),M.dark);lid2.rotation.x=0.3;eyeG.add(lid2);lid.userData.lo=lid2;
   for(let k=0;k<6;k++){const a=k/6*Math.PI*2,b=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.1,6),M.steel);b.position.set(Math.cos(a)*0.4,Math.sin(a)*0.4,0);b.rotation.z=a+Math.PI/2;body.add(b);}
   const cl=[claw(M.dark),claw(M.dark)];cl[0].position.set(-0.55,-0.25,0.15);cl[1].position.set(0.55,-0.25,0.15);body.add(cl[0],cl[1]);
-  const cols=[M.black,M.red,M.blue,M.yellow];for(let i=0;i<5;i++){const x=(i-2)*0.08;g.add(wireTube([new V3(x,0.95,-0.05),new V3(x*2,0.6,-0.15),new V3(x*3,0.25,-0.1+i*0.03),new V3(x*4,0.02,i*0.05)],0.015,cols[i%4],16));}
+  const wires=eyeWires(g,body,M);
   const l=new THREE.PointLight(0xff3030,0.6,3,2);l.position.set(0,0,0.5);eyeG.add(l);
-  g.userData={kind:'eye',body,eyeG,cl};g.traverse(o=>{if(o.isMesh)o.castShadow=HQ;});return g;}
+  g.userData={kind:'eye',body,eyeG,cl,wires,lid,pup,iris,frame};g.traverse(o=>{if(o.isMesh)o.castShadow=HQ;});return g;}
 function drawBSOD(o){const x=o.ctx,W=o.cv.width,H=o.cv.height;x.fillStyle='#1450c8';x.fillRect(0,0,W,H);x.fillStyle='#fff';x.font='bold '+(H*0.42|0)+'px sans-serif';x.textAlign='left';x.textBaseline='middle';
   x.fillText(':(',W*0.12,H*0.36);x.font=(H*0.07|0)+'px sans-serif';x.fillText('Your lizard ran into a problem',W*0.12,H*0.7);x.fillText('and needs to be ripped apart.',W*0.12,H*0.8);}
 function buildPCBot(){const g=new THREE.Group(),M=HATE_MAT;
@@ -4690,7 +4724,7 @@ function viewList(){const fake=mt=>({pos:new V3(0,0,0),tpos:new V3(),vel:new V3(
    ['The Merrymaker',()=>{MERRY.g.visible=true;MERRY.g.position.set(0,0,0);return MERRY.g;},'Three grinning masks and a chainsaw.',fake(4),placeMerry],
    ['The Octopus',()=>{OCTO.g.visible=true;OCTO.g.position.set(0,0,0);return OCTO.g;},"Don't Splash: blind, hunts by sound.",fake(5),placeOcto],
    ['HATE',()=>buildHateCore(),'The owner\'s monster: a heap of wires with a giant screen, struggling to breathe.',null,null,(g,dt)=>{hateBreath(g,dt);wheezeStep(g,dt,true);}],
-   ['Eye Bot',()=>buildEyeBot(),'HATE\'s small bot: an eye with floating claws.',null,null,(g,dt,t)=>animBot(g,{pos:g.position,sw:(t%4)<0.6,moving:false},null,t)],
+   ['Eye Bot',()=>buildEyeBot(),'HATE\'s small bot: an eye with floating claws.',null,null,(g,dt,t)=>{g.position.x=Math.sin(t*0.7)*0.9;g.position.z=Math.sin(t*1.4)*0.45;animBot(g,{pos:g.position,sw:(t%4)<0.6,moving:true},null,t);}],
    ['PC Bot',()=>buildPCBot(),'HATE\'s tall bot: a blue-screen monitor head and floating limbs.',null,null,(g,dt,t)=>animBot(g,{pos:g.position,sw:(t%5)<0.7,moving:true},null,t)],
    ['Christmas tree',()=>xmasTree(4,true),'Winter Wonderland and the lobby in December. The lights blink.',null,null,(g,dt,t)=>{xmasLights();if(g.userData.star)g.userData.star.rotation.y=t;}],
    ['Snowman',()=>snowman(),'Found all over Winter Wonderland.'],
