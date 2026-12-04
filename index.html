@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796363723';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796364292';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -3915,7 +3915,7 @@ function acctPaint(){titleAcct();const box=$('#acct');if(!box)return;box.dataset
 
 // ---------- VR login: a floating panel with its own keyboard; point with the right controller and pull the trigger ----------
 const VLOG={open:false,mesh:null,cv:null,tex:null,hov:-1,btns:[],lower:false,W:1024,H:700};
-const VLOG_ROWS=['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM_'];
+const VLOG_ROWS=['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM_.!?'];
 function vlogDraw(){const x=VLOG.cv.getContext('2d'),W=VLOG.W,H=VLOG.H;VLOG.btns=[];
   x.fillStyle='rgba(18,10,6,0.95)';x.fillRect(0,0,W,H);x.strokeStyle='#f2c891';x.lineWidth=8;x.strokeRect(4,4,W-8,H-8);
   const b=(id,bx,by,bw,bh,label,on,fs,bg)=>{const hv=VLOG.hov===VLOG.btns.length;VLOG.btns.push({id,x:bx,y:by,w:bw,h:bh});
@@ -3929,7 +3929,7 @@ function vlogDraw(){const x=VLOG.cv.getContext('2d'),W=VLOG.W,H=VLOG.H;VLOG.btns
   fld('fu',80,'USERNAME',ACC.u,KB.mode!=='pass','tap here');
   fld('fp',160,'PASSWORD','•'.repeat(ACC.p.length),KB.mode==='pass','tap here');
   const kw=86,kh=62,g=8,y0=246;
-  VLOG_ROWS.forEach((row,ri)=>{const n=row.length,tw=n*kw+(n-1)*g,x0=(W-tw)/2+(ri===2?0:0);[...row].forEach((c,ci)=>{const ch=VLOG.lower&&/[A-Z]/.test(c)?c.toLowerCase():c;b('k:'+ch,x0+ci*(kw+g),y0+ri*(kh+g),kw,kh,ch,false,30);});});
+  VLOG_ROWS.forEach((row,ri)=>{const n=row.length,w=Math.min(kw,Math.floor((W-72-(n-1)*g)/n)),tw=n*w+(n-1)*g,x0=(W-tw)/2;[...row].forEach((c,ci)=>{const ch=VLOG.lower&&/[A-Z]/.test(c)?c.toLowerCase():c;b('k:'+ch,x0+ci*(w+g),y0+ri*(kh+g),w,kh,ch,false,30);});});
   const y5=y0+4*(kh+g);b('kSH',36,y5,190,kh,VLOG.lower?'abc':'ABC',VLOG.lower,28);b('kDEL',236,y5,190,kh,'DEL',false,28);b('kCLR',436,y5,190,kh,'CLEAR',false,28);b('kNEXT',636,y5,352,kh,KB.mode==='pass'?'BACK TO NAME':'NEXT: PASSWORD',false,26);
   const y6=y5+kh+14;b('LI',36,y6,470,74,'LOG IN',false,38,'#a8471a');b('SU',518,y6,470,74,'SIGN UP',false,38,'#1f6a40');
   VLOG.tex.needsUpdate=true;}
