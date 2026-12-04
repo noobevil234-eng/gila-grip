@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796417514';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796417877';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -4805,6 +4805,21 @@ function capsule(r0,r1,len,rs){const pts=[],N=8;rs=rs||16;
   for(let i=0;i<=N;i++){const a=i/N*Math.PI/2;pts.push(new THREE.Vector2(Math.max(1e-4,r0*Math.cos(a)),len/2+r0*Math.sin(a)));}
   const g=new THREE.LatheGeometry(pts,rs);g.computeVertexNormals();return g;}
 function lumpy(geo,amt,seed){const p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+amt*(Math.sin(x*7+seed)*Math.sin(y*5+seed*2)*Math.sin(z*6+seed*3));p.setXYZ(i,x*k,y*k,z*k);}geo.computeVertexNormals();return geo;}
+// 10,000 loose burlap fibres sticking out all over the Stitcher; every one sways on its own in the GPU, so it costs almost nothing
+const FUZZ_T={value:0},FUZZ_N=10000;
+const FUZZ_G=(()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-0.5,0,0, 0.5,0,0, 0,1,0],3));g.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3));return g;})();
+const FUZZ_M=(()=>{const m=new THREE.MeshStandardMaterial({color:0x9a7a50,roughness:1,side:THREE.DoubleSide});
+  m.onBeforeCompile=sh=>{sh.uniforms.uT=FUZZ_T;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\n vec4 wp=instanceMatrix*vec4(0.,0.,0.,1.);float ph=wp.x*41.0+wp.y*29.0+wp.z*37.0;float h=transformed.y;\n transformed.x+=h*(0.55*sin(uT*3.1+ph)+0.25*sin(uT*7.3+ph*1.7));transformed.z+=h*0.45*cos(uT*2.6+ph*1.3);');};
+  m.customProgramCacheKey=()=>'fuzz';return m;})();
+function addFuzz(g){const cand=[];g.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position||o.geometry.attributes.position.count<60)return;const mt=o.material;if(!(mt===STITCH_MAT.sack||mt===STITCH_MAT.patch1||mt===STITCH_MAT.patch3||mt===STITCH_MAT.bandage))return;
+    o.geometry.computeBoundingSphere();const r=o.geometry.boundingSphere.radius*Math.max(o.scale.x,o.scale.y,o.scale.z);cand.push({o,w:r*r});});
+  const W=cand.reduce((a,c)=>a+c.w,0);let left=FUZZ_N;const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new V3(0,1,0),n=new V3(),p=new V3(),sc=new V3();
+  cand.forEach((c,ci)=>{const cnt=ci===cand.length-1?left:Math.round(FUZZ_N*c.w/W);left-=cnt;if(cnt<=0)return;const im=new THREE.InstancedMesh(FUZZ_G,FUZZ_M,cnt);
+    const pa=c.o.geometry.attributes.position,na=c.o.geometry.attributes.normal,inv=new V3(1/c.o.scale.x,1/c.o.scale.y,1/c.o.scale.z);
+    for(let i=0;i<cnt;i++){const v=Math.floor(Math.random()*pa.count);p.set(pa.getX(v),pa.getY(v),pa.getZ(v));n.set(na.getX(v),na.getY(v),na.getZ(v)).add(_t.set(Math.random()-0.5,Math.random()-0.5,Math.random()-0.5).multiplyScalar(0.9)).normalize();
+      q.setFromUnitVectors(up,n);const L=0.012+Math.random()*0.035;sc.set(0.0035*inv.x,L*inv.y,0.0035*inv.z);m4.compose(p,q,sc);im.setMatrixAt(i,m4);}
+    im.frustumCulled=false;c.o.add(im);});}
 function buildStitcher(){const g=new THREE.Group(),M=STITCH_MAT,u={};
   const hips=new THREE.Group();hips.position.y=1.45;g.add(hips);u.hips=hips;
   {const pel=new THREE.Mesh(lumpy(new THREE.SphereGeometry(0.28,28,20),0.04,8),M.sack);pel.scale.set(1.1,0.6,0.85);pel.position.y=0.08;hips.add(pel);}
@@ -4878,8 +4893,8 @@ function buildStitcher(){const g=new THREE.Group(),M=STITCH_MAT,u={};
      const pa=bl.geometry.attributes.position;for(let i=0;i<pa.count;i++){const y=pa.getY(i);if(y<-0.5)pa.setX(i,pa.getX(i)*(1+(y+0.5)*4));}bl.geometry.computeVertexNormals();b.add(bl);
      const ring=new THREE.Mesh(new THREE.TorusGeometry(0.06,0.014,8,18),M.dark);ring.position.set(s*0.05,0.17,0);b.add(ring);const sh=new THREE.Mesh(new THREE.BoxGeometry(0.025,0.17,0.014),M.dark);sh.position.set(s*0.025,0.08,0);b.add(sh);return b;};
    u.blades=[blade(-1),blade(1)];}
-  g.userData=Object.assign(u,{kind:'stitch'});g.traverse(o=>{if(o.isMesh)o.castShadow=HQ;});return g;}
-function animStitcher(g,dt,t,moving,attack){const u=g.userData;
+  g.userData=Object.assign(u,{kind:'stitch'});g.traverse(o=>{if(o.isMesh)o.castShadow=HQ;});addFuzz(g);return g;}
+function animStitcher(g,dt,t,moving,attack){const u=g.userData;FUZZ_T.value+=dt*(moving?1.8:1);
   // a slow, heavy, lurching walk: the whole body bobs and sways, knees bend backwards
   const w=t*(moving?2.4:0.9),sp=moving?1:0.25,br=Math.sin(t*1.6);
   u.hips.position.y=1.45-0.06*Math.abs(Math.sin(w))*sp;u.hips.rotation.z=0.06*Math.sin(w)*sp;
