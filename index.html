@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796414965';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796415224';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -4761,6 +4761,106 @@ function revolverModel(){const g=new THREE.Group(),seg=MAXQ?28:16,
    {const tg=new THREE.TorusGeometry(0.014,0.0025,6,12,Math.PI*0.6);add(tg,bright,0,0.05,-0.008,0,Math.PI/2,Math.PI*1.1);}
    return g;}
 
+// ---------- The Stitcher: a new monster (design preview) ----------
+// A tall burlap sack-creature sewn together from scraps. Button eyes, a zipper mouth that unzips,
+// a giant sewing needle for one arm and huge tailor's scissors for the other. Pins stuck all over it.
+function stitchTex(base,dark){const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,256);
+  for(let i=0;i<256;i+=3){x.fillStyle='rgba(0,0,0,'+(0.05+Math.random()*0.08)+')';x.fillRect(i,0,1,256);x.fillStyle='rgba(255,240,200,'+(Math.random()*0.06)+')';x.fillRect(0,i,256,1);}
+  for(let i=0;i<500;i++){x.fillStyle='rgba(40,20,5,'+Math.random()*0.18+')';x.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*3,1);}
+  for(let i=0;i<6;i++){x.fillStyle=dark;x.globalAlpha=0.18;x.beginPath();x.arc(Math.random()*256,Math.random()*256,20+Math.random()*40,0,7);x.fill();x.globalAlpha=1;}
+  for(let i=0;i<2;i++){const cx=Math.random()*256,cy=Math.random()*256;x.fillStyle='rgba(70,10,4,.28)';for(let k=0;k<22;k++){x.beginPath();x.arc(cx+(Math.random()-0.5)*50,cy+(Math.random()-0.5)*36+k*2,4+Math.random()*12,0,7);x.fill();}x.fillStyle='rgba(70,10,4,.35)';x.fillRect(cx-1,cy,3,40+Math.random()*60);}   // old blood stains and drips
+  const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.anisotropy=8;return t;}
+const STITCH_MAT=(()=>{const sack=new THREE.MeshStandardMaterial({map:stitchTex('#7d6040','#2a1808'),roughness:0.95});
+  const patch1=new THREE.MeshStandardMaterial({map:stitchTex('#7a2a2a','#200000'),roughness:0.95}),patch2=new THREE.MeshStandardMaterial({map:stitchTex('#4a5a6a','#101820'),roughness:0.95}),patch3=new THREE.MeshStandardMaterial({map:stitchTex('#6a6a3a','#202010'),roughness:0.95});
+  return {sack,patch1,patch2,patch3,thread:new THREE.MeshStandardMaterial({color:0x111111,roughness:0.7}),red:new THREE.MeshStandardMaterial({color:0xb01818,roughness:0.5}),
+    steel:new THREE.MeshStandardMaterial({color:0xd8dde4,metalness:0.95,roughness:0.18}),dark:new THREE.MeshStandardMaterial({color:0x2a2a30,metalness:0.6,roughness:0.4}),
+    btnR:new THREE.MeshStandardMaterial({color:0xc41e1e,roughness:0.3,emissive:0x300000}),btnW:new THREE.MeshStandardMaterial({color:0xeee6d0,roughness:0.35}),
+    gold:new THREE.MeshStandardMaterial({color:0xd4a640,metalness:0.9,roughness:0.3}),mouth:new THREE.MeshStandardMaterial({color:0x1a0505,roughness:0.9}),
+    glow:new THREE.MeshBasicMaterial({color:0xff3a2a})};})();
+// a row of X stitches along a curve (points in the parent's space)
+function stitchRow(parent,pts,size){const M=STITCH_MAT.thread,c=new THREE.CatmullRomCurve3(pts),n=Math.max(3,Math.round(c.getLength()/(size*2.2)));
+  for(let i=0;i<=n;i++){const p=c.getPointAt(i/n),t=c.getTangentAt(i/n);for(const s of [-1,1]){const m=new THREE.Mesh(new THREE.BoxGeometry(size*0.3,size*1.6,size*0.3),M);m.position.copy(p);m.lookAt(_t.copy(p).add(t));m.rotateZ(s*0.75);m.rotateX(Math.PI/2);parent.add(m);}}}
+function lumpy(geo,amt,seed){const p=geo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=1+amt*(Math.sin(x*7+seed)*Math.sin(y*5+seed*2)*Math.sin(z*6+seed*3));p.setXYZ(i,x*k,y*k,z*k);}geo.computeVertexNormals();return geo;}
+function buildStitcher(){const g=new THREE.Group(),M=STITCH_MAT,u={};
+  const hips=new THREE.Group();hips.position.y=1.45;g.add(hips);u.hips=hips;
+  {const pel=new THREE.Mesh(lumpy(new THREE.SphereGeometry(0.28,16,12),0.06,8),M.sack);pel.scale.set(1.1,0.6,0.85);pel.position.y=0.08;hips.add(pel);}
+  // legs: long, bent backwards like a heron, stuffed and sewn at the knees
+  u.legs=[-1,1].map(s=>{const a=new THREE.Group();a.position.set(s*0.22,0,0);hips.add(a);
+    const th=new THREE.Mesh(lumpy(new THREE.CylinderGeometry(0.1,0.075,0.75,10,6),0.06,s),M.sack);th.position.y=-0.37;a.add(th);
+    const kn=new THREE.Group();kn.position.y=-0.75;a.add(kn);kn.add(new THREE.Mesh(new THREE.SphereGeometry(0.085,10,8),s<0?M.patch2:M.sack));
+    const sh=new THREE.Mesh(lumpy(new THREE.CylinderGeometry(0.075,0.05,0.72,10,6),0.06,s+3),M.sack);sh.position.y=-0.36;kn.add(sh);
+    stitchRow(kn,[new V3(0.08,0.05,0),new V3(0,0.05,0.085),new V3(-0.08,0.05,0)],0.03);
+    const ft=new THREE.Group();ft.position.y=-0.72;kn.add(ft);const fm=new THREE.Mesh(lumpy(new THREE.SphereGeometry(0.1,10,8),0.08,s),M.patch3);fm.scale.set(0.9,0.45,1.7);fm.position.z=0.08;ft.add(fm);
+    for(let k=0;k<3;k++){const c=new THREE.Mesh(new THREE.ConeGeometry(0.018,0.1,6),M.steel);c.rotation.x=Math.PI/2;c.position.set((k-1)*0.05,-0.01,0.26);ft.add(c);}
+    return {a,kn,ft};});
+  // torso: a lumpy stuffed sack with patches, seams and pins
+  const torso=new THREE.Group();torso.position.y=0.15;hips.add(torso);u.torso=torso;
+  const body=new THREE.Mesh(lumpy(new THREE.SphereGeometry(0.42,24,18),0.07,1.3),M.sack);body.scale.set(1,1.55,0.8);body.position.y=0.5;torso.add(body);
+  const p1=new THREE.Mesh(lumpy(new THREE.SphereGeometry(0.43,14,10,0.2,0.9,0.7,0.7),0.05,2),M.patch1);p1.scale.copy(body.scale);p1.position.copy(body.position);torso.add(p1);
+  const p2=new THREE.Mesh(lumpy(new THREE.SphereGeometry(0.43,14,10,3.6,0.8,1.3,0.6),0.05,4),M.patch2);p2.scale.copy(body.scale);p2.position.copy(body.position);torso.add(p2);
+  stitchRow(torso,[new V3(0,1.12,0.18),new V3(0,0.8,0.33),new V3(0.03,0.45,0.35),new V3(0,0.1,0.28),new V3(0,-0.1,0.15)],0.045);   // the big seam down its front
+  stitchRow(torso,[new V3(-0.36,0.75,0.12),new V3(-0.2,0.85,0.3),new V3(0.05,0.9,0.33)],0.035);
+  const pins=[];for(let k=0;k<9;k++){const a=k*2.4,y=0.2+(k%5)*0.2,r=0.36;const pn=new THREE.Group();pn.position.set(Math.sin(a)*r,y,Math.cos(a)*r*0.8-0.05);pn.lookAt(_t.set(Math.sin(a)*3,y+0.6,Math.cos(a)*3));torso.add(pn);
+    const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.006,0.006,0.22,5),M.steel);sh.rotation.x=Math.PI/2;sh.position.z=0.05;pn.add(sh);const hd=new THREE.Mesh(new THREE.SphereGeometry(0.03,10,8),[M.btnR,M.gold,M.patch2.clone(),M.btnW][k%4]);hd.position.z=0.16;pn.add(hd);pins.push(pn);}
+  // a spool of thread hanging off its hip
+  {const sp=new THREE.Group();sp.position.set(0.38,0.1,-0.1);torso.add(sp);const c=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.13,14),M.red);c.rotation.z=Math.PI/2;sp.add(c);for(const s of [-1,1]){const e=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.02,14),M.patch3);e.rotation.z=Math.PI/2;e.position.x=s*0.075;sp.add(e);}u.spool=sp;}
+  // neck and head: a drooping sack head on a stitched neck
+  const neck=new THREE.Group();neck.position.y=1.15;torso.add(neck);u.neck=neck;
+  const nk=new THREE.Mesh(lumpy(new THREE.CylinderGeometry(0.09,0.13,0.3,10,4),0.06,7),M.sack);nk.position.y=0.12;neck.add(nk);
+  const head=new THREE.Group();head.position.set(0,0.3,0.06);neck.add(head);u.head=head;
+  const hd=new THREE.Mesh(lumpy(new THREE.SphereGeometry(0.27,22,16),0.08,5),M.sack);hd.scale.set(1,1.15,1);head.add(hd);
+  // the top of the sack is tied off with a cord and flops over
+  const tie=new THREE.Mesh(new THREE.TorusGeometry(0.06,0.018,6,14),M.thread);tie.rotation.x=Math.PI/2;tie.position.y=0.3;head.add(tie);
+  const flop=new THREE.Mesh(lumpy(new THREE.ConeGeometry(0.1,0.28,10,3),0.12,9),M.sack);flop.position.set(0.06,0.4,-0.04);flop.rotation.z=-1.0;head.add(flop);u.flop=flop;
+  stitchRow(head,[new V3(-0.24,0.12,0.12),new V3(-0.05,0.24,0.18),new V3(0.18,0.2,0.14)],0.03);
+  // button eyes: one big red one, one small white one, sewn on with X thread; a faint glow behind the holes
+  const eye=(r,mat,x,y)=>{const b=new THREE.Group();b.position.set(x,y,0.255);head.add(b);const d=new THREE.Mesh(new THREE.CylinderGeometry(r,r,0.03,24),mat);d.rotation.x=Math.PI/2;b.add(d);
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(r*0.82,r*0.1,6,20),mat);rim.position.z=0.016;b.add(rim);
+    for(let k=0;k<4;k++){const h=new THREE.Mesh(new THREE.CircleGeometry(r*0.13,10),M.glow);h.position.set((k%2-0.5)*r*0.5,(Math.floor(k/2)-0.5)*r*0.5,0.0165);b.add(h);}
+    for(const s of [-1,1]){const t=new THREE.Mesh(new THREE.BoxGeometry(r*0.08,r*0.75,0.01),M.thread);t.position.z=0.02;t.rotation.z=s*0.785;b.add(t);}return b;};
+  u.eyes=[eye(0.085,M.btnR,-0.1,0.06),eye(0.055,M.btnW,0.11,0.08)];
+  // zipper mouth: two rows of metal teeth on cloth tape and a slider with a pull tab; it unzips
+  const jaw=new THREE.Group();jaw.position.set(0,-0.08,0.2);head.add(jaw);u.jaw=jaw;
+  const inside=new THREE.Mesh(new THREE.SphereGeometry(0.15,16,10),M.mouth);inside.scale.set(1.2,0.05,0.35);inside.position.z=0.03;head.add(inside);inside.position.y=-0.09;u.inside=inside;
+  const row=(y,par)=>{for(let k=0;k<13;k++){const t=new THREE.Mesh(new THREE.BoxGeometry(0.014,0.022,0.012),M.gold);const a=(k-6)/6;t.position.set(a*0.16,y-Math.abs(a)*0.025*Math.sign(-y||1),0.05-a*a*0.04);par.add(t);}};
+  const top=new THREE.Group();top.position.set(0,-0.08,0.2);head.add(top);row(0.008,top);row(-0.008,jaw);u.topRow=top;
+  const slider=new THREE.Group();head.add(slider);u.slider=slider;const sl=new THREE.Mesh(new THREE.BoxGeometry(0.035,0.03,0.025),M.gold);slider.add(sl);
+  const tab=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.06,0.006),M.gold);tab.position.set(0,-0.04,0.015);slider.add(tab);u.tab=tab;
+  // left arm: a long stitched arm that ends in a giant sewing needle trailing red thread
+  const arm=(s)=>{const sh=new THREE.Group();sh.position.set(s*0.42,1.0,0);torso.add(sh);sh.add(new THREE.Mesh(lumpy(new THREE.SphereGeometry(0.1,12,10),0.08,s),s<0?M.patch3:M.sack));const up=new THREE.Mesh(lumpy(new THREE.CylinderGeometry(0.075,0.06,0.65,10,5),0.07,s*2),s<0?M.sack:M.patch1);up.position.y=-0.32;sh.add(up);
+    const el=new THREE.Group();el.position.y=-0.65;sh.add(el);el.add(new THREE.Mesh(new THREE.SphereGeometry(0.068,10,8),M.sack));const lo=new THREE.Mesh(lumpy(new THREE.CylinderGeometry(0.06,0.05,0.6,10,5),0.07,s*5),M.sack);lo.position.y=-0.3;el.add(lo);
+    stitchRow(sh,[new V3(0.07,-0.05,0),new V3(0,-0.05,0.075),new V3(-0.07,-0.05,0)],0.025);const wr=new THREE.Group();wr.position.y=-0.6;el.add(wr);return {sh,el,wr};};
+  const L=arm(-1),R=arm(1);u.arms=[L,R];
+  {const nd=new THREE.Group();L.wr.add(nd);const shaft=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.012,1.1,12),M.steel);shaft.position.y=-0.55;nd.add(shaft);
+   const tip=new THREE.Mesh(new THREE.ConeGeometry(0.012,0.18,10),M.steel);tip.rotation.x=Math.PI;tip.position.y=-1.19;nd.add(tip);
+   const eyeH=new THREE.Mesh(new THREE.TorusGeometry(0.03,0.008,6,14),M.steel);eyeH.scale.y=2;eyeH.position.y=-0.02;nd.add(eyeH);
+   const cuffN=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.06,0.09,10),M.patch2);nd.add(cuffN);stitchRow(nd,[new V3(0.07,0,0),new V3(0,0,0.07),new V3(-0.07,0,0)],0.025);
+   u.thread=wireTube([new V3(0,-0.02,0),new V3(0.08,-0.2,0.05),new V3(0.04,-0.55,0.12),new V3(-0.05,-0.9,0.08),new V3(0.02,-1.3,0.02)],0.008,M.red,20);nd.add(u.thread);u.needle=nd;}
+  // right arm: giant tailor's scissors that snip
+  {const sc=new THREE.Group();sc.scale.setScalar(1.7);R.wr.add(sc);u.sc=sc;const piv=new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,0.06,12),M.gold);piv.rotation.x=Math.PI/2;piv.position.y=-0.3;sc.add(piv);
+   const blade=(s)=>{const b=new THREE.Group();b.position.y=-0.3;sc.add(b);const bl=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.7,0.012),M.steel);bl.geometry.translate(s*0.012,-0.33,0);
+     const pa=bl.geometry.attributes.position;for(let i=0;i<pa.count;i++){const y=pa.getY(i);if(y<-0.5)pa.setX(i,pa.getX(i)*(1+(y+0.5)*4));}bl.geometry.computeVertexNormals();b.add(bl);
+     const ring=new THREE.Mesh(new THREE.TorusGeometry(0.06,0.014,8,18),M.dark);ring.position.set(s*0.05,0.17,0);b.add(ring);const sh=new THREE.Mesh(new THREE.BoxGeometry(0.025,0.17,0.014),M.dark);sh.position.set(s*0.025,0.08,0);b.add(sh);return b;};
+   u.blades=[blade(-1),blade(1)];}
+  g.userData=Object.assign(u,{kind:'stitch'});g.traverse(o=>{if(o.isMesh)o.castShadow=HQ;});return g;}
+function animStitcher(g,dt,t,moving,attack){const u=g.userData;
+  // a slow, heavy, lurching walk: the whole body bobs and sways, knees bend backwards
+  const w=t*(moving?2.4:0.9),sp=moving?1:0.25,br=Math.sin(t*1.6);
+  u.hips.position.y=1.45-0.06*Math.abs(Math.sin(w))*sp;u.hips.rotation.z=0.06*Math.sin(w)*sp;
+  u.legs.forEach((L,k)=>{const ph=w+k*Math.PI;L.a.rotation.x=Math.sin(ph)*0.45*sp-0.15;L.kn.rotation.x=0.35+Math.max(0,Math.sin(ph+0.9))*0.7*sp;L.ft.rotation.x=-0.2-Math.sin(ph)*0.2*sp;});
+  u.torso.rotation.x=0.18+0.03*br;u.torso.rotation.z=-0.05*Math.sin(w)*sp;u.torso.scale.set(1+0.02*br,1+0.03*br,1+0.02*br);
+  // head lolls, then jerks upright like something just yanked its strings
+  const jt=(t%5.3)<0.12?1:0;u.neck.rotation.x=0.35+0.12*Math.sin(t*0.7)-jt*0.5;u.neck.rotation.z=0.22*Math.sin(t*0.45)+jt*0.3*Math.sin(t*40);
+  u.head.rotation.y=0.25*Math.sin(t*0.37);u.flop.rotation.z=-1.0+0.18*Math.sin(t*2.1);
+  // the zipper slowly unzips and zips; when it attacks it rips wide open
+  const z=attack?1:Math.max(0,Math.sin(t*0.8))**3;u.jaw.rotation.x=0.45*z;u.jaw.position.y=-0.08-0.05*z;u.inside.scale.set(1.2,0.05+0.7*z,0.35);u.slider.position.set(-0.17+0.34*(1-z),-0.08,0.255);u.tab.rotation.x=0.4*Math.sin(t*5);
+  u.eyes[0].rotation.z=t*0.6;u.eyes[1].rotation.z=-t*0.9;
+  // needle arm sways like a pendulum and stabs; scissors open and snip
+  const [L,R]=u.arms,st=attack?Math.sin(t*14):0;
+  L.sh.rotation.x=-0.25+0.2*Math.sin(w+Math.PI)*sp-(attack?0.9+0.6*st:0);L.sh.rotation.z=-0.18;L.el.rotation.x=-0.35-0.15*Math.sin(t*1.3)+(attack?0.5*st:0);
+  R.sh.rotation.x=-0.25+0.2*Math.sin(w)*sp-(attack?0.7:0);R.sh.rotation.z=0.22;R.el.rotation.x=-0.5;
+  const snip=attack?Math.abs(Math.sin(t*9)):(t%3.1<0.5?Math.abs(Math.sin(t*12)):0.15);u.blades[0].rotation.z=0.5*snip;u.blades[1].rotation.z=-0.5*snip;
+  u.needle.rotation.z=0.1*Math.sin(t*2.3);u.spool.rotation.x+=dt*(moving?3:0.5);}
 // ---------- model viewer: every model in the game on a turntable ----------
 // Open it from the title screen (Models) or with ?models in the address. Drag to turn, scroll or pinch to zoom, arrows to switch.
 const VIEW={on:false,i:0,list:[],sc:null,cam:null,cur:null,yaw:0.6,pitch:0.18,dist:4,auto:true,last:0,drag:null};
@@ -4777,6 +4877,7 @@ function viewList(){const fake=mt=>({pos:new V3(0,0,0),tpos:new V3(),vel:new V3(
    ['The Merrymaker',()=>{MERRY.g.visible=true;MERRY.g.position.set(0,0,0);return MERRY.g;},'Three grinning masks and a chainsaw.',fake(4),placeMerry],
    ['The Octopus',()=>{OCTO.g.visible=true;OCTO.g.position.set(0,0,0);return OCTO.g;},"Don't Splash: blind, hunts by sound.",fake(5),placeOcto],
    ['HATE',()=>buildHateCore(),'The owner\'s monster: a heap of wires with a giant screen, struggling to breathe.',null,null,(g,dt)=>{hateBreath(g,dt);wheezeStep(g,dt,true);}],
+   ['The Stitcher (NEW)',()=>buildStitcher(),'NEW monster design: a burlap sack-thing with button eyes, a zipper mouth, a giant needle and tailor\'s scissors.',null,null,(g,dt,t)=>animStitcher(g,dt,t,Math.sin(t*0.3)>-0.3,(t%7)>5.6)],
    ['Eye Bot',()=>buildEyeBot(),'HATE\'s small bot: an eye with floating claws.',null,null,(g,dt,t)=>{g.position.x=Math.sin(t*0.7)*0.9;g.position.z=Math.sin(t*1.4)*0.45;animBot(g,{pos:g.position,sw:(t%4)<0.6,moving:true},null,t);}],
    ['PC Bot',()=>buildPCBot(),'HATE\'s tall bot: a blue-screen monitor head and floating limbs.',null,null,(g,dt,t)=>animBot(g,{pos:g.position,sw:(t%5)<0.7,moving:true},null,t)],
    ['Christmas tree',()=>xmasTree(4,true),'Winter Wonderland and the lobby in December. The lights blink.',null,null,(g,dt,t)=>{xmasLights();if(g.userData.star)g.userData.star.rotation.y=t;}],
