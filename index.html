@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796414826';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796414965';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -825,7 +825,7 @@ spawn();
 // ---------- bots ----------
 const BOT=[['Ember',0xff7a2f],['Sable',0xf59aa6],['Cinder',0xffb347],['Mesa',0xff5e5b],['Dusk',0xf7d488],['Rusty',0xc8743a],['Pebble',0xb8b0a0],['Sage',0x8fbf6a],['Flint',0x7a8a96],['Juniper',0x5fa37a],
   ['Saffron',0xf2b632],['Coral',0xff8a7a],['Basil',0x6fae4f],['Topaz',0xe0a040],['Mango',0xffa24a],['Indigo',0x6a6fd0],['Pistachio',0xa8c878],['Clay',0xb86a4a],['Smoky',0x8a8070]];
-const BOT_BASE=5;
+const BOT_BASE=5,MATCH_PLAYERS=20;
 // smooth one-piece lizard with a 3D-printed figurine finish
 function skinTex(col,sd){
   // u runs around the body (0.5 is the spine, the seam at 0/1 is under the belly), v runs snout -> tail tip
@@ -2193,7 +2193,8 @@ function netStep(dt){
   players.sort();
   const wasHost=amHost;
   amHost=!room||!myPeer||players.length===0||players[0]===P.id;
-  const nb=Math.max(0,Math.min(TH.roul&&!lobby?RSEATS-((state!=='menu'?1:0)+Math.min(remotes.size,RSEATS)):BOT_BASE,MAXP-((state!=='menu'?1:0)+remotes.size)));
+  // Be the Monster (and every mode) fills up to 20 with bots, so there are always 20 in a match: you, the other players, then bots
+  const nb=Math.max(0,Math.min(TH.roul&&!lobby?RSEATS-((state!=='menu'?1:0)+Math.min(remotes.size,RSEATS)):MATCH_PLAYERS-((state!=='menu'?1:0)+remotes.size),MAXP-((state!=='menu'?1:0)+remotes.size),BOT.length));
   if(amHost){
     bots.forEach((b,i)=>{const on=i<nb;if(on&&!b.active){b.pos.copy(randomFree());b.vel.set(0,0,0);b.itTime=0;}b.active=on;});
   }else{
