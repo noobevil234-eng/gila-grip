@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796410449';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796410700';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -4630,6 +4630,37 @@ function buildPCBot(){const g=new THREE.Group(),M=HATE_MAT;
   legs.forEach(L=>{const f=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.06,0.3),M.dark);f.position.z=0.06;L.tip.add(f);});
   g.userData={kind:'pc',head,arms,legs,screen:st,torso};g.traverse(o=>{if(o.isMesh)o.castShadow=HQ;});return g;}
 // ----- the HATE player's own bots -----
+// first-person hands for HATE's bots: the Eye Bot sees its two floating claws, the PC Bot its floating steel forearms and big claws
+const HFP={built:false,eye:[],pc:[]};
+function hateFpBuild(){if(HFP.built)return;HFP.built=true;const M=HATE_MAT;
+  for(let i=0;i<2;i++){
+    // Eye Bot: a floating claw with a red glow ring and two short dangling cables
+    const e=new THREE.Group(),ec=claw(M.dark);ec.rotation.x=-Math.PI/2;ec.scale.setScalar(1.25);e.add(ec);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(0.1,0.012,8,20),new THREE.MeshBasicMaterial({color:0xff2a2a}));ring.position.z=0.03;e.add(ring);
+    const cab=[];for(let k=0;k<2;k++){const w=new THREE.Mesh(WIRE_SEG,k?M.red:M.black);w.scale.set(0.008,0.008,0.18);w.position.set((k-0.5)*0.06,-0.03,0.06);w.rotation.x=1.2;e.add(w);cab.push(w);}
+    e.visible=false;scene.add(e);HFP.eye.push({g:e,c:ec,ring,cab});
+    // PC Bot: a floating steel forearm piece with a gap, a blue status light, then the claw
+    const p=new THREE.Group(),arm=new THREE.Mesh(new THREE.BoxGeometry(0.075,0.075,0.34),M.steel);arm.position.z=0.3;p.add(arm);
+    const cuff=new THREE.Mesh(new THREE.BoxGeometry(0.09,0.09,0.05),M.dark);cuff.position.z=0.12;p.add(cuff);
+    const led=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.012,0.04),new THREE.MeshBasicMaterial({color:0x3a7aff}));led.position.set(0,0.045,0.25);p.add(led);
+    const pc=claw(M.dark);pc.rotation.x=-Math.PI/2;pc.scale.setScalar(1.55);p.add(pc);
+    p.visible=false;scene.add(p);HFP.pc.push({g:p,c:pc,arm,cuff,led});}}
+function hateFpStep(dt){const b=HATE()&&HTB.on&&alive(P)&&state==='desk'?HTB.bots[HTB.cur]:null,kind=b?b.kind:null;
+  if(!kind&&!HFP.built)return;hateFpBuild();const tt=performance.now()/1000;
+  for(let i=0;i<2;i++){const h=P.hands[i],E=HFP.eye[i],C=HFP.pc[i];E.g.visible=kind==='eye'&&!!h;C.g.visible=kind==='pc'&&!!h;if(!kind||!h)continue;
+    const st=Math.max(0,h.strikeT||0),hit=st>0?Math.sin(Math.min(1,st/0.38)*Math.PI):0,sd=h.side;
+    const F=kind==='eye'?E:C;F.g.position.copy(h.mesh.position);F.g.quaternion.copy(h.mesh.quaternion);
+    if(!XR.on){camera.getWorldQuaternion(_cq);F.g.position.add(_t.set(-sd*0.06,kind==='eye'?0.2:0.17,-0.32).applyQuaternion(_cq));F.g.rotateX(0.45);F.g.rotateY(-sd*0.25);F.g.scale.setScalar(0.75);}else F.g.scale.setScalar(1);
+    if(kind==='eye'){// hover bob, slow spin, fingers breathing open and snapping shut on a strike
+      F.g.position.y+=0.025*Math.sin(tt*3+i*2);F.c.rotation.y=tt*0.9*sd;F.g.rotateZ(0.15*Math.sin(tt*1.7+i));
+      const op=hit>0?0.05:0.4+0.25*Math.sin(tt*2.6+i*1.3);for(let f=0;f<3;f++){const ff=F.c.userData['f'+f];ff.rotation.z=op*(f===0?-1:1)*Math.cos(f/3*Math.PI*2);ff.rotation.x=Math.sin(f/3*Math.PI*2)*op;}
+      F.ring.material.color.setHSL(0,1,0.4+0.2*Math.sin(tt*6+i)+hit*0.3);F.ring.scale.setScalar(1+hit*0.4);
+      F.cab.forEach((w,k)=>{w.rotation.x=1.2+0.25*Math.sin(tt*2.2+k+i)+hit*0.6;w.rotation.z=0.3*Math.sin(tt*1.6+k*2);});}
+    else{// heavy and glitchy: a limp sway, twitches now and then, claw opens wide and slams shut on a strike
+      const tw=Math.sin(tt*31+i*5)>0.97?(Math.random()-0.5)*0.06:0;F.g.position.y+=0.02*Math.sin(tt*3.6+i*Math.PI)+tw;F.g.position.x+=tw*0.5;
+      F.arm.position.z=0.3+0.015*Math.sin(tt*5+i)-hit*0.08;F.cuff.position.z=0.12-hit*0.05;
+      const op=hit>0?0.75-hit*0.75:0.3+0.12*Math.sin(tt*2+i);for(let f=0;f<3;f++){const ff=F.c.userData['f'+f];ff.rotation.z=op*(f===0?-1:1)*Math.cos(f/3*Math.PI*2);ff.rotation.x=Math.sin(f/3*Math.PI*2)*op;}
+      F.c.rotation.y=0.2*Math.sin(tt*1.1+i)*sd;F.led.material.color.setHex(Math.sin(tt*4+i)>0.2||hit>0?0x3a7aff:0x0a1a40);}}}
 function hateStart(){HTB.on=true;HTB.home.copy(P.pos);HTB.home.y=groundH(P.pos.x,P.pos.z);HTB.bots=[];HTB.cur=0;HTB.spawnT=15;HTB.sendCD=0;
   {const f=new V3(-Math.sin(camYaw()),0,-Math.cos(camYaw())),r=new V3(-f.z,0,f.x);hateAdd('eye',_t.copy(P.pos).addScaledVector(f,4).addScaledVector(r,-1.5));hateAdd('pc',_t.copy(P.pos).addScaledVector(f,4).addScaledVector(r,1.5));HTB.yaw=camYaw();
    const b=HTB.bots[0];P.pos.copy(b.pos);rig.position.set(b.pos.x,b.pos.y-0.45,b.pos.z);P.vel.set(0,0,0);}try{ownPaint();}catch(e){}}
@@ -4893,7 +4924,7 @@ function frame(){
   {const x=$('#xhair'),on=state==='desk'&&alive(P)&&(FG()||RG());x.style.display=on?'block':'none';if(on&&FG()){if((xhairT-=dt)<=0){xhairT=0.1;x.classList.toggle('lock',!!knifeTarget());}}else x.classList.remove('lock');}
   if(state!=='menu')fingerStep(dt);
   backroomsStep();
-  P.hands.forEach(h=>h.mesh.visible=state!=='menu'&&!dead&&!armGone(P.lost,h.side)&&!SAW()&&!(TH.pool&&P.it));fpArmsStep();
+  P.hands.forEach(h=>h.mesh.visible=state!=='menu'&&!dead&&!armGone(P.lost,h.side)&&!SAW()&&!(TH.pool&&P.it)&&!(HATE()&&HTB.on));fpArmsStep();hateFpStep(dt);
   snowStep(dt);xmasLights();boxStep(dt);gfxStep(dt);if(state!=='menu')arteryStep(dt);netStep(dt);vrMonGrabStep(dt);if(HATE()&&!lobby&&state==='desk'){if(!HTB.on)hateStart();hateAI(dt);}else if(HTB.on)HTB.on=false;voiceStep(dt);acctStep(dt);roleStep(dt);ownStep(dt);
   for(const p of parts)p.immune-=dt;
   const k=1-Math.exp(-12*dt);
