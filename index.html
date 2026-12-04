@@ -936,7 +936,7 @@ function playerStep(dt){
   const l=P.lost|0,legs=2-(l&L_LEGL?1:0)-(l&L_LEGR?1:0),legK=legs===2?1:legs===1?0.55:0.3;
   const pulled=pullStep(P,dt);
   _t.set((keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,0,(keys.KeyS?1:0)-(keys.KeyW?1:0)+joy.y);
-  const run=!!(keys.ShiftLeft||keys.ShiftRight)||Math.hypot(joy.x,joy.y)>0.92;if(_t.lengthSq()>1)_t.normalize();_t.applyAxisAngle(UP,yaw);
+  const run=!!(keys.ShiftLeft||keys.ShiftRight)||Math.hypot(joy.x,joy.y)>0.92;if(_t.lengthSq()>1)_t.normalize();_t.applyAxisAngle(UP,moveYaw());
   const sp=(run?6.6:4.4)*legK*(l&L_TAIL?0.92:1);
   if(!pulled){const k=1-Math.exp(-(P.dashT>0||P.kbT>0?0.6:lizGround?12:2)*dt);P.vel.x+=(_t.x*sp-P.vel.x)*k;P.vel.z+=(_t.z*sp-P.vel.z)*k;}
   if(jumpT>=0){jumpT=-1;if(lizGround){P.vel.y=legs===2?5.4:legs===1?4:2.6;lizGround=false;}}
@@ -1350,12 +1350,12 @@ function spawnMon(){if(TH.pool&&!lobby){P.pos.set(0,-0.35,POOL.z0-28);P.vel.set(
 function deskLook(dt){
   if(keys.ArrowLeft)yaw+=dt*2.2; if(keys.ArrowRight)yaw-=dt*2.2;
   if(keys.ArrowUp)pitch=clamp(pitch+dt*1.6,-1.2,1.2); if(keys.ArrowDown)pitch=clamp(pitch-dt*1.6,-1.2,1.2);
-  rig.rotation.y=yaw; camera.rotation.set(pitch,0,0);
+  rig.rotation.y=yaw; if(!XR.on)camera.rotation.set(pitch,0,0);
 }
 function monsterStep(dt){
   let run=false;
   {_t.set((keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,0,(keys.KeyS?1:0)-(keys.KeyW?1:0)+joy.y);
-    run=!!(keys.ShiftLeft||keys.ShiftRight)||Math.hypot(joy.x,joy.y)>0.92;if(_t.lengthSq()>1)_t.normalize();_t.applyAxisAngle(UP,yaw);}
+    run=!!(keys.ShiftLeft||keys.ShiftRight)||Math.hypot(joy.x,joy.y)>0.92;if(_t.lengthSq()>1)_t.normalize();_t.applyAxisAngle(UP,moveYaw());}
   if(jumpT>=0){jumpT=-1;monJump=true;}
   P.stun-=dt;
   if(IDOL()){idolSeenT-=dt;if(idolSeenT<=0){idolSeenT=0.1;idolSeen=watchedAt(P.pos,P);}}else idolSeen=false;rageStep(dt);
@@ -3121,7 +3121,7 @@ function octoBotStep(b,dt){b.grabCD=(b.grabCD||0)-dt;const tt=performance.now()/
 let octoCD=0,octoBurstT=0,octoBurstCD=0;
 function octoPlayerStep(dt){screechStep(dt);octoCD-=dt;octoBurstT-=dt;octoBurstCD-=dt;
   _t.set((keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,0,(keys.KeyS?1:0)-(keys.KeyW?1:0)+joy.y);const run=!!(keys.ShiftLeft||keys.ShiftRight)||Math.hypot(joy.x,joy.y)>0.92;
-  if(_t.lengthSq()>1)_t.normalize();_t.applyAxisAngle(UP,yaw);const busy=OCTO.grabV&&OCTO.grabV.grab;
+  if(_t.lengthSq()>1)_t.normalize();_t.applyAxisAngle(UP,moveYaw());const busy=OCTO.grabV&&OCTO.grabV.grab;
   ECHO.heardT=(ECHO.heardT||0)-dt;const sp=busy?0:octoBurstT>0?16:ECHO.heardT>0?14:run?9:6,k=1-Math.exp(-(ECHO.heardT>0?6:3.5)*dt);P.vel.x+=(_t.x*sp-P.vel.x)*k;P.vel.z+=(_t.z*sp-P.vel.z)*k;P.vel.y=0;
   P.pos.x=clamp(P.pos.x+P.vel.x*dt,-POOL.w/2+0.7,POOL.w/2-0.7);P.pos.z=clamp(P.pos.z+P.vel.z*dt,POOL.z1+0.8,POOL.z0-0.8);P.pos.y=-0.35;
   rig.position.set(P.pos.x,-0.55,P.pos.z);P.hands.forEach(h=>{h.world.set(0,-50,0);h.mesh.position.copy(h.world);});}
@@ -3267,7 +3267,7 @@ function selfLizStep(dt){const on=lobby&&state==='desk';selfLiz.g.visible=on;if(
 const MIRROR={x:33.6,y:1.6,z:27,w:3.2,h:2.6};
 const mirrorRT=new THREE.WebGLRenderTarget(HQ?512:256,HQ?416:208);const mirrorCam=new THREE.PerspectiveCamera(62,MIRROR.w/MIRROR.h,0.1,60);mirrorCam.layers.enable(1);
 let mirrorMesh=null,mirrorT=0;
-function mirrorStep(dt){if(!lobby||state!=='desk'||!mirrorMesh||!mirrorMesh.parent)return;camera.getWorldPosition(_cp);if(_cp.x>MIRROR.x-0.2||Math.hypot(_cp.x-MIRROR.x,_cp.z-MIRROR.z)>12)return;if((mirrorT-=dt)>0)return;mirrorT=COARSE?0.1:0.04;
+function mirrorStep(dt){if(XR.on||!lobby||state!=='desk'||!mirrorMesh||!mirrorMesh.parent)return;camera.getWorldPosition(_cp);if(_cp.x>MIRROR.x-0.2||Math.hypot(_cp.x-MIRROR.x,_cp.z-MIRROR.z)>12)return;if((mirrorT-=dt)>0)return;mirrorT=COARSE?0.1:0.04;
   // proper planar mirror: a camera at the eye reflected across the glass, looking straight through it with an off-centre frustum that exactly frames the glass
   const cx=2*MIRROR.x-_cp.x,cy=_cp.y,cz=_cp.z,n=cx-MIRROR.x;mirrorCam.position.set(cx,cy,cz);mirrorCam.rotation.set(0,Math.PI/2,0);mirrorCam.updateMatrixWorld();
   const nn=n+0.02,k=nn/n,l=-(MIRROR.z+MIRROR.w/2-cz)*k,r=-(MIRROR.z-MIRROR.w/2-cz)*k,t=(MIRROR.y+MIRROR.h/2-cy)*k,b=(MIRROR.y-MIRROR.h/2-cy)*k;
@@ -3483,15 +3483,81 @@ bots.forEach((b,i)=>applyCos(b,[(i*3+1)%HATS.length,(i*2+1)%ACCS.length]));
 const _bc=new THREE.Color();cv.addEventListener('webglcontextlost',e=>{e.preventDefault();const b=document.createElement('div');b.id='glost';b.textContent='Graphics memory ran out. Reloading…';b.style.cssText='position:fixed;inset:0;display:grid;place-items:center;background:#2b120b;color:#f2c891;font:600 20px Rubik,sans-serif;z-index:99';document.body.appendChild(b);setTimeout(()=>location.reload(),1500);});
 const clock=new THREE.Clock(); let boardT=0, menuYaw=0;
 let frameErr=0,xhairT=0;
+
+// ---------- WebXR: play in VR in the Meta Quest Browser (open the game's page, tap Enter VR) ----------
+// Head and hands are tracked, the world is scaled so you stand at lizard (or monster) eye height, the left stick moves
+// you the way you look, the right stick snap-turns. Online play works exactly as on a phone or computer.
+const XR={on:false,ctrl:[],grip:[],gp:[null,null],hand:['',''],turnLatch:0,prev:{},watch:null,wcv:null,wtex:null,wT:0,laser:null,hq:false};
+const _xo=new V3(),_xd=new V3(),_xh=new V3(),_xq=new THREE.Quaternion(),XR_GRIP=new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.5,0,0));
+renderer.xr.enabled=true;
+try{renderer.xr.setReferenceSpaceType('local-floor');}catch(e){}
+for(let i=0;i<2;i++){const c=renderer.xr.getController(i),g=renderer.xr.getControllerGrip(i);rig.add(c);rig.add(g);
+  c.addEventListener('connected',e=>{XR.gp[i]=e.data&&e.data.gamepad||null;XR.hand[i]=e.data&&e.data.handedness||'';});
+  c.addEventListener('disconnected',()=>{XR.gp[i]=null;XR.hand[i]='';});XR.ctrl.push(c);XR.grip.push(g);}
+const eyeFor=()=>TH.pool&&P.it&&!lobby?1.25:P.it&&!RG()?(IDOL()?1.9:SAW()?1.85:FG()?1.35:2.4):RG()?RG_EYE:LIZ_EYE;
+const moveYaw=()=>{if(!XR.on)return yaw;_xd.set(0,0,-1).applyQuaternion(camera.quaternion);return yaw+Math.atan2(-_xd.x,-_xd.z);};
+const vrBtn=document.createElement('button');vrBtn.textContent='Enter VR';
+vrBtn.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;padding:12px 26px;font:800 18px system-ui,sans-serif;border-radius:16px;border:0;background:#2fbf6a;color:#06210f;box-shadow:0 4px 14px rgba(0,0,0,.4);display:none';
+document.body.appendChild(vrBtn);
+try{if(navigator.xr&&navigator.xr.isSessionSupported)Promise.resolve(navigator.xr.isSessionSupported('immersive-vr')).then(ok=>{if(ok)vrBtn.style.display='block';}).catch(()=>{});}catch(e){}
+vrBtn.onclick=async()=>{
+  if(XR.on){const se=renderer.xr.getSession();if(se)se.end();return;}
+  audioOn();if(state==='menu')$('#bdesk').click();
+  try{const se=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(se);xrStart(se);}
+  catch(e){vrBtn.textContent="VR didn't start: "+((e&&e.message)||'not allowed here').slice(0,60);setTimeout(()=>vrBtn.textContent='Enter VR',4000);}
+};
+function xrStart(se){XR.on=true;se.addEventListener('end',xrEnd);try{document.exitPointerLock();}catch(e){}
+  XR.hq=sunL.castShadow;sunL.castShadow=false;   // no shadow pass in the headset: keeps the frame rate up
+  if(!XR.watch){XR.wcv=document.createElement('canvas');XR.wcv.width=512;XR.wcv.height=256;XR.wtex=new THREE.CanvasTexture(XR.wcv);
+    XR.watch=new THREE.Mesh(new THREE.PlaneGeometry(0.2,0.1),new THREE.MeshBasicMaterial({map:XR.wtex,transparent:true,fog:false}));XR.watch.renderOrder=30;
+    XR.laser=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(0,0,0),new V3(0,0,-6)]),new THREE.LineBasicMaterial({color:0x7dffb0,fog:false}));XR.laser.visible=false;}
+  vrBtn.textContent='Exit VR';}
+function xrEnd(){XR.on=false;joy.x=joy.y=0;rig.scale.setScalar(1);sunL.castShadow=XR.hq;camera.position.set(0,eyeFor(),0);camera.quaternion.identity();
+  if(XR.watch&&XR.watch.parent)XR.watch.parent.remove(XR.watch);if(XR.laser&&XR.laser.parent)XR.laser.parent.remove(XR.laser);vrBtn.textContent='Enter VR';}
+function xrSide(h){return XR.hand.indexOf(h);}
+// a ray from the right controller: keys on the desk keyboard, then buttons on the lobby computer's screen
+function xrPick(){const i=xrSide('right');if(i<0)return null;const c=XR.ctrl[i];c.updateMatrixWorld();_xo.setFromMatrixPosition(c.matrixWorld);_xd.set(0,0,-1).transformDirection(c.matrixWorld);pcRay.set(_xo,_xd);
+  if(KB.keys&&KB.keys.length){const k=pcRay.intersectObjects(KB.keys)[0];if(k&&k.distance<5)return {key:k.object};}
+  if(PC.mesh){const h=pcRay.intersectObject(PC.mesh)[0];if(h&&h.distance<7&&h.uv){const px=h.uv.x*PC.w,py=(1-h.uv.y)*PC.h,b=PC.btns.findIndex(q=>px>=q.x&&px<=q.x+q.w&&py>=q.y&&py<=q.y+q.h);return {btn:b,screen:true};}}
+  return null;}
+function xrStep(dt){if(!XR.on)return;
+  rig.scale.setScalar(eyeFor()/1.6);
+  const xc=renderer.xr.getCamera(camera);if(xc){xc.layers.mask=1|4;if(xc.cameras)xc.cameras.forEach(c=>c.layers.mask=1|4);}  // both eyes see your arms; the mirror-only body stays hidden
+  const li=xrSide('left'),ri=xrSide('right'),L=li>=0?XR.gp[li]:null,R=ri>=0?XR.gp[ri]:null;
+  const dz=v=>Math.abs(v)<0.15?0:v,ax=(g,k)=>g&&g.axes&&g.axes.length>k?g.axes[k]:0,bt=(g,k)=>!!(g&&g.buttons&&g.buttons[k]&&g.buttons[k].pressed);
+  const press=(name,on)=>{const was=XR.prev[name];XR.prev[name]=on;return on&&!was;};
+  joy.x=dz(ax(L,2));joy.y=dz(ax(L,3));
+  // snap turn round your head
+  const tx=ax(R,2);if(Math.abs(tx)>0.7&&XR.turnLatch<=0){XR.turnLatch=1;_xh.copy(camera.position).applyMatrix4(rig.matrixWorld);yaw-=Math.sign(tx)*Math.PI/6;rig.rotation.y=yaw;rig.updateMatrixWorld();
+    _xo.copy(camera.position).applyMatrix4(rig.matrixWorld);rig.position.x+=_xh.x-_xo.x;rig.position.z+=_xh.z-_xo.z;}else if(Math.abs(tx)<0.3)XR.turnLatch=0;
+  if(press('A',bt(R,4)))jumpT=0;
+  if(press('B',bt(R,5)))wantStop=true;               // tail swing / screech
+  if(press('LT',bt(L,0)))wantRush=true;              // dash, hook, cleaver, rev charge, jet...
+  if(press('X',bt(L,4))){wantCat=true;catHand=0;}
+  if(press('Y',bt(L,5)))wantBlink=true;
+  const near=lobby&&PC.mesh&&Math.hypot(P.pos.x-PC.mesh.position.x,P.pos.z-PC.mesh.position.z)<7;
+  if(XR.laser){const i=xrSide('right');if(near&&i>=0){if(XR.laser.parent!==XR.ctrl[i])XR.ctrl[i].add(XR.laser);XR.laser.visible=true;}else XR.laser.visible=false;}
+  if(press('RT',bt(R,0))){const r=near?xrPick():null;if(r&&r.key)kbPress(r.key);else if(r&&r.btn>=0)pcUse(r.btn);else if(!(r&&r.screen))wantFire=true;}
+  // the watch on your left wrist shows the timer and status
+  const wi=xrSide('left');if(XR.watch&&wi>=0){const g=XR.grip[wi];if(XR.watch.parent!==g){g.add(XR.watch);XR.watch.position.set(0,0.035,0.06);XR.watch.rotation.set(-1.1,0,0);}
+    if((XR.wT-=dt)<=0){XR.wT=0.3;const x=XR.wcv.getContext('2d');x.clearRect(0,0,512,256);x.fillStyle='rgba(20,10,6,0.82)';x.fillRect(0,0,512,256);x.fillStyle='#f2c891';x.font='bold 54px sans-serif';
+      x.fillText($('#htime').textContent||'',20,62);x.font='26px sans-serif';x.fillStyle='#fff3d6';
+      const wrap=(t,y)=>{let line='';for(const w of (t||'').split(' ')){if(x.measureText(line+w).width>470){x.fillText(line,20,y);y+=32;line='';}line+=w+' ';}x.fillText(line,20,y);return y+34;};
+      let y=wrap($('#hstat').textContent,104);x.fillStyle='#b8f27a';wrap($('#hgear').textContent,y);XR.wtex.needsUpdate=true;}}
+}
+// your real hands drive your lizard's (or monster's) hands
+function xrHands(){if(!XR.on)return;
+  for(const h of P.hands){const i=xrSide(h.side<0?'left':'right');if(i<0)continue;if(armGone(P.lost|0,h.side)){h.world.set(0,-50,0);h.mesh.position.copy(h.world);continue;}
+    const g=XR.grip[i];g.updateMatrixWorld();g.getWorldPosition(h.world);h.mesh.position.copy(h.world);g.getWorldQuaternion(h.mesh.quaternion);h.mesh.quaternion.multiply(XR_GRIP);}}
 function frame(){
-  const dt=Math.min(clock.getDelta(),0.05);
+  const dt=Math.min(clock.getDelta(),0.05);xrStep(dt);
   const frz=meFrozen(),dead=state!=='menu'&&!alive(P);
   if(state==='desk'&&!frz&&!dead&&!P.grab){if(P.it&&!RG())deskLook(dt);else desktopHands(dt);}
   if(state==='menu'){menuYaw+=dt*0.06;const mx=Math.sin(menuYaw)*24,mz=Math.cos(menuYaw)*24;rig.position.set(mx,TH.pool?3.5:groundH(mx,mz)+2.6,mz);rig.rotation.y=menuYaw;camera.rotation.set(-0.12,0,0);P.pos.set(0,-50,0);}
   else if(dead)spectateStep(dt);
   else if(!frz&&TH.pool&&!lobby&&(P.it||P.grab)){if(P.it&&!P.grab)octoPlayerStep(dt);}
   else if(!frz){if(P.it&&!RG())monsterStep(dt);else if(RG()){P.stun-=dt;if(P.stun<=0)playerStep(dt);if(!roundOver)monRoundCheck();}else playerStep(dt);}
-  hookStep(dt);knifeStep(dt);senseStep(dt);
+  xrHands();hookStep(dt);knifeStep(dt);senseStep(dt);
   {P.isP=true;blinkStep(P,dt,wantBlink&&!P.it&&alive(P)&&!(P.blink>0));wantBlink=false;for(const b of bots)if(b.active)blinkStep(b,dt,false);
    const on=state==='desk'&&idolIn()&&!P.it&&alive(P);$('#blinkui').style.display=on?'block':'none';$('#tblink').style.display=on&&isTouch?'block':'none';
    const lid=on&&P.blink>0?Math.min(1,(BLINK_LEN-P.blink)/0.15,P.blink/0.2):0;$('#lids').style.opacity=lid.toFixed(2);
@@ -3525,7 +3591,7 @@ function frame(){
   weaponStep(dt);
   if(TH.pool&&!lobby)poolStep(dt);else poolOff();
   if(shakeT>0){shakeT-=dt;if(state==='desk')camera.rotation.z=Math.sin(shakeT*90)*0.03*shakeT/0.35;}else if(state==='desk')camera.rotation.z=0;
-  if(state==='desk'&&alive(P))fpAnim(dt);
+  if(state==='desk'&&alive(P))fpAnim(dt);xrHands();
   bloodyT-=dt;{const k=gore&&bloodyT>0?Math.min(1,bloodyT/3)*0.75:0;if(!P.it)handMat.color.setHex(lizHandCol());if(P.it){handMat.color.setHex(MONHAND()).lerp(_bc.setHex(0x8a0a12),k*0.5);handClawM.color.setHex(RG()?RUST_METAL:0xf3ead2).lerp(_bc.setHex(0x9a0e16),k);}MON.bone.color.setHex(0xf3ead2).lerp(_bc.setHex(0x9a0e16),k);}
   for(const m of RUST_BOT.gears)if(m.parent&&m.visible!==false)m.rotation.z+=dt*2.5;
   gutsStep(dt);rageFx();if(scrBlood>0){scrBlood=Math.max(0,scrBlood-dt*0.35);$('#bscreen').style.opacity=gore?Math.min(1,scrBlood*1.3).toFixed(2):'0';}placeMonster(dt);tailFxStep(dt);debrisStep(dt);strandStep(dt);dropsStep(dt);bleedStep(dt);catStep(dt);
