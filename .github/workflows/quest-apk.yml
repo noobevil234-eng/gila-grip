@@ -1,0 +1,65 @@
+# Builds the Lizar Quest app (an .apk) from the website, with Meta's Bubblewrap.
+# Run it from the Actions tab (Build Quest APK > Run workflow). The .apk is attached to a new Release.
+name: Build Quest APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      BUBBLEWRAP_KEYSTORE_PASSWORD: lizar-quest
+      BUBBLEWRAP_KEY_PASSWORD: lizar-quest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Meta Quest Bubblewrap
+        run: npm install --global @meta-quest/bubblewrap-cli
+      - name: Point Bubblewrap at the JDK and Android SDK
+        run: |
+          mkdir -p ~/.bubblewrap
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          cat ~/.bubblewrap/config.json
+      # the same signing key every run, so a new build installs over the old one
+      - name: Restore signing key
+        uses: actions/cache@v4
+        with:
+          path: quest-apk/android.keystore
+          key: lizar-quest-keystore-v1
+      - name: Make a signing key (first run only)
+        working-directory: quest-apk
+        run: |
+          if [ ! -f android.keystore ]; then
+            keytool -genkeypair -keystore android.keystore -alias android -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$BUBBLEWRAP_KEYSTORE_PASSWORD" -keypass "$BUBBLEWRAP_KEY_PASSWORD" -dname "CN=Lizar, O=Lizar, C=US"
+          fi
+      - name: Version number
+        working-directory: quest-apk
+        run: |
+          jq ".appVersionCode = ${GITHUB_RUN_NUMBER} | .appVersionName = \"1.${GITHUB_RUN_NUMBER}\"" twa-manifest.json > t.json && mv t.json twa-manifest.json
+      - name: Generate the Android project
+        working-directory: quest-apk
+        run: bubblewrap update --skipVersionUpgrade --manifest=./twa-manifest.json
+      - name: Fix up Gradle for Quest
+        working-directory: quest-apk
+        run: |
+          sed -i 's/targetSdkVersion [0-9]*/targetSdkVersion 34/; s/targetSdk = [0-9]*/targetSdk = 34/' app/build.gradle || true
+          sed -i 's/jcenter()/mavenCentral()/' build.gradle app/build.gradle || true
+      - name: Build the APK
+        working-directory: quest-apk
+        run: bubblewrap build --skipPwaValidation --manifest=./twa-manifest.json
+      - name: Publish the APK as a Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp quest-apk/app-release-signed.apk Lizar-Quest.apk
+          gh release create "quest-${GITHUB_RUN_NUMBER}" Lizar-Quest.apk --title "Lizar for Quest (build ${GITHUB_RUN_NUMBER})" \
+            --notes "Install on Meta Quest: download Lizar-Quest.apk in the Quest Browser, then Files > Downloads > ... > Open with > Package Installer."
