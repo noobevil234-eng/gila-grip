@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796417877';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796418865';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -4812,14 +4812,28 @@ const FUZZ_M=(()=>{const m=new THREE.MeshStandardMaterial({color:0x9a7a50,roughn
   m.onBeforeCompile=sh=>{sh.uniforms.uT=FUZZ_T;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\n vec4 wp=instanceMatrix*vec4(0.,0.,0.,1.);float ph=wp.x*41.0+wp.y*29.0+wp.z*37.0;float h=transformed.y;\n transformed.x+=h*(0.55*sin(uT*3.1+ph)+0.25*sin(uT*7.3+ph*1.7));transformed.z+=h*0.45*cos(uT*2.6+ph*1.3);');};
   m.customProgramCacheKey=()=>'fuzz';return m;})();
-function addFuzz(g){const cand=[];g.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position||o.geometry.attributes.position.count<60)return;const mt=o.material;if(!(mt===STITCH_MAT.sack||mt===STITCH_MAT.patch1||mt===STITCH_MAT.patch3||mt===STITCH_MAT.bandage))return;
-    o.geometry.computeBoundingSphere();const r=o.geometry.boundingSphere.radius*Math.max(o.scale.x,o.scale.y,o.scale.z);cand.push({o,w:r*r});});
+function meshArea(o){const g=o.geometry,pa=g.attributes.position,ix=g.index,a=new V3(),b=new V3(),c=new V3(),sc=o.scale;let A=0;const n=ix?ix.count:pa.count;
+  for(let i=0;i<n;i+=3){const i0=ix?ix.getX(i):i,i1=ix?ix.getX(i+1):i+1,i2=ix?ix.getX(i+2):i+2;a.fromBufferAttribute(pa,i0).multiply(sc);b.fromBufferAttribute(pa,i1).multiply(sc);c.fromBufferAttribute(pa,i2).multiply(sc);A+=b.sub(a).cross(c.sub(a)).length()*0.5;}return A;}
+function addFuzz(g){const cand=[];g.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.geometry.attributes.position||!o.geometry.attributes.normal||o.geometry.attributes.position.count<20)return;const mt=o.material;
+    if(!(mt.normalMap===WEAVE_N||mt===STITCH_MAT.fluff))return;if(mt.alphaMap)return;cand.push({o,w:meshArea(o)});});
   const W=cand.reduce((a,c)=>a+c.w,0);let left=FUZZ_N;const m4=new THREE.Matrix4(),q=new THREE.Quaternion(),up=new V3(0,1,0),n=new V3(),p=new V3(),sc=new V3();
   cand.forEach((c,ci)=>{const cnt=ci===cand.length-1?left:Math.round(FUZZ_N*c.w/W);left-=cnt;if(cnt<=0)return;const im=new THREE.InstancedMesh(FUZZ_G,FUZZ_M,cnt);
     const pa=c.o.geometry.attributes.position,na=c.o.geometry.attributes.normal,inv=new V3(1/c.o.scale.x,1/c.o.scale.y,1/c.o.scale.z);
     for(let i=0;i<cnt;i++){const v=Math.floor(Math.random()*pa.count);p.set(pa.getX(v),pa.getY(v),pa.getZ(v));n.set(na.getX(v),na.getY(v),na.getZ(v)).add(_t.set(Math.random()-0.5,Math.random()-0.5,Math.random()-0.5).multiplyScalar(0.9)).normalize();
       q.setFromUnitVectors(up,n);const L=0.012+Math.random()*0.035;sc.set(0.0035*inv.x,L*inv.y,0.0035*inv.z);m4.compose(p,q,sc);im.setMatrixAt(i,m4);}
     im.frustumCulled=false;c.o.add(im);});}
+const GEAR_G=(sz,teeth)=>{const L=[];const c=new THREE.CylinderGeometry(sz,sz,sz*0.35,Math.max(10,teeth*2));c.rotateX(Math.PI/2);L.push(c);
+  for(let k=0;k<teeth;k++){const t=new THREE.BoxGeometry(sz*0.28,sz*0.3,sz*0.3);t.translate(0,sz*1.08,0);t.rotateZ(k/teeth*Math.PI*2);L.push(t);}
+  const h=new THREE.CylinderGeometry(sz*0.28,sz*0.28,sz*0.45,10);h.rotateX(Math.PI/2);L.push(h);return mergeGeo(L);};
+function mergeGeo(list){const pos=[],nor=[];for(const g0 of list){const g=g0.index?g0.toNonIndexed():g0;g.computeVertexNormals();pos.push(...g.attributes.position.array);nor.push(...g.attributes.normal.array);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));return g;}
+function clockJoint(parent,pos,nrm,r,joint,u,dir){r*=1.25;const g=new THREE.Group();g.position.copy(pos);g.lookAt(_t.copy(pos).add(nrm));parent.add(g);
+  const hole=new THREE.Mesh(new THREE.CircleGeometry(r*0.95,16),STITCH_MAT.mouth);hole.position.z=-0.004;g.add(hole);
+  const brass=STITCH_MAT.gold,steel=STITCH_MAT.steel,sizes=[[0.5,12,0,0],[0.32,8,0.55,0.25],[0.26,7,-0.45,-0.35],[0.18,6,0.1,-0.6]];
+  sizes.forEach(([k,n,x,y],i)=>{const m=new THREE.Mesh(GEAR_G(r*k,n),i%2?steel:brass);m.position.set(x*r,y*r,0.004+i*0.002);g.add(m);u.gears.push({m,joint,ratio:(i%2?-1:1)*(0.55/k)*dir,idle:0.15*(i+1)});});
+  // frayed edge round the tear
+  for(let k=0;k<10;k++){const a=k/10*Math.PI*2,f=new THREE.Mesh(new THREE.ConeGeometry(r*0.12,r*0.35,4),STITCH_MAT.sack);f.position.set(Math.cos(a)*r*0.95,Math.sin(a)*r*0.95,0);f.rotation.z=a-Math.PI/2;g.add(f);}
+  return g;}
 function buildStitcher(){const g=new THREE.Group(),M=STITCH_MAT,u={};
   const hips=new THREE.Group();hips.position.y=1.45;g.add(hips);u.hips=hips;
   {const pel=new THREE.Mesh(lumpy(new THREE.SphereGeometry(0.28,28,20),0.04,8),M.sack);pel.scale.set(1.1,0.6,0.85);pel.position.y=0.08;hips.add(pel);}
@@ -4893,8 +4907,14 @@ function buildStitcher(){const g=new THREE.Group(),M=STITCH_MAT,u={};
      const pa=bl.geometry.attributes.position;for(let i=0;i<pa.count;i++){const y=pa.getY(i);if(y<-0.5)pa.setX(i,pa.getX(i)*(1+(y+0.5)*4));}bl.geometry.computeVertexNormals();b.add(bl);
      const ring=new THREE.Mesh(new THREE.TorusGeometry(0.06,0.014,8,18),M.dark);ring.position.set(s*0.05,0.17,0);b.add(ring);const sh=new THREE.Mesh(new THREE.BoxGeometry(0.025,0.17,0.014),M.dark);sh.position.set(s*0.025,0.08,0);b.add(sh);return b;};
    u.blades=[blade(-1),blade(1)];}
+  // clockwork showing through tears at every joint: hips, knees, ankles, shoulders, elbows, wrists and the neck
+  u.gears=[];
+  u.legs.forEach((L,k)=>{const s=k?1:-1;clockJoint(L.a,new V3(s*0.1,0,0.03),new V3(s,0,0.35),0.07,L.a,u,s);clockJoint(L.kn,new V3(0,0,0.093),new V3(0,0,1),0.06,L.kn,u,1);clockJoint(L.ft,new V3(s*0.06,0,0.03),new V3(s,0,0.4),0.04,L.ft,u,-s);});
+  u.arms.forEach((A,k)=>{const s=k?1:-1;clockJoint(A.sh,new V3(s*0.06,0,0.1),new V3(s*0.4,0.2,1),0.07,A.sh,u,s);clockJoint(A.el,new V3(0,0,0.073),new V3(0,0,1),0.05,A.el,u,-1);clockJoint(A.wr,new V3(0,0.02,0.055),new V3(0,0,1),0.04,A.wr,u,1);});
+  clockJoint(u.neck,new V3(0,0.1,0.11),new V3(0,0.2,1),0.06,u.neck,u,1);
   g.userData=Object.assign(u,{kind:'stitch'});g.traverse(o=>{if(o.isMesh)o.castShadow=HQ;});addFuzz(g);return g;}
 function animStitcher(g,dt,t,moving,attack){const u=g.userData;FUZZ_T.value+=dt*(moving?1.8:1);
+  if(u.gears)for(const G of u.gears){const j=G.joint.rotation;G.m.rotation.z=(j.x+j.z*0.7)*G.ratio*4+t*G.idle*(attack?6:1)*Math.sign(G.ratio);}
   // a slow, heavy, lurching walk: the whole body bobs and sways, knees bend backwards
   const w=t*(moving?2.4:0.9),sp=moving?1:0.25,br=Math.sin(t*1.6);
   u.hips.position.y=1.45-0.06*Math.abs(Math.sin(w))*sp;u.hips.rotation.z=0.06*Math.sin(w)*sp;
