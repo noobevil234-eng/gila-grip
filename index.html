@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796364915';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796365066';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -1135,9 +1135,9 @@ function placeLizard(b,dt){
   const bob=Math.abs(Math.sin(c))*0.035*mv*gnd,breathe=0.006*Math.sin(tt*2.2)*(1-mv);
   b.body.rotation.x=UPX+(0.1*mv+0.12*run)*gnd+0.03*Math.cos(c*2)*mv*gnd-0.12*air;
   b.body.rotation.z=0.06*Math.sin(c)*mv*gnd+(b.bank||0);
-  b.body.position.y=-(b.hCrouch||0)*0.55+UOY+bob+breathe+0.02*air-0.08*(b.land||0)-(legs===0?LEGUP*0.8:legs===1?0.04:0);
+  b.body.position.y=-(b.hCrouch||0)*0.35+UOY+bob+breathe+0.02*air-0.08*(b.land||0)-(legs===0?LEGUP*0.8:legs===1?0.04:0);
   {const lv=b.talkLvl||0,tt2=performance.now()/1000,flap=lv>0?lv*(0.55+0.45*Math.abs(Math.sin(tt2*(11+(b.flapS??=Math.random()*4))))):0;b.mouthA=(b.mouthA||0)+(flap-(b.mouthA||0))*Math.min(1,dt*20);}
-  if(b.hPitch)b.body.rotation.x+=clamp(b.hPitch,-1,0.7)*0.45;
+  if(b.hPitch)b.body.rotation.x+=clamp(b.hPitch,-0.8,0.6)*0.22;
   wiggle(b,spd);
   b.tongue-=dt;if(b.tongue<0){const k=-b.tongue/0.35;b.tg.scale.z=Math.max(0.001,Math.sin(Math.min(k,1)*Math.PI));if(k>=1){b.tongue=1.5+rnd()*3.5;b.tg.scale.z=0.001;}}
 }
@@ -1152,7 +1152,7 @@ const alive=p=>!((p.lost|0)&L_HEAD);
 const armGone=(l,side)=>side<0?!!(l&(L_ARML|L_FORL)):!!(l&(L_ARMR|L_FORR));
 const headGone=l=>!!(l&L_HEAD)&&!(l&(L_CRUSH|L_HALF|L_BLED));
 function camPitch(){return _e.setFromQuaternion(camera.getWorldQuaternion(_cq),'YXZ').x;}
-function headCrouch(){return XR.on?clamp(1-camera.position.y/1.6,0,0.7):0;}
+function headCrouch(){if(!XR.on||gorillaOn())return 0;const h=camera.position.y;XR.tallest=Math.max(XR.tallest||1.2,h);return clamp((1-h/XR.tallest-0.15)*1.2,0,0.45);}
 function camYaw(){return _e.setFromQuaternion(camera.getWorldQuaternion(_cq),'YXZ').y;}
 function partYaw(p){return p.isP?camYaw():p.isR?p.yaw:p.g.rotation.y;}
 function anchorLocal(bit,out){
