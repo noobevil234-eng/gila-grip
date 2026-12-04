@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796409771';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796409975';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -1792,6 +1792,10 @@ const boneM=printMat({color:0xf3ead2});
 const muscleM=(()=>{const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');x.fillStyle='#b0202a';x.fillRect(0,0,64,128);
   for(let i=0;i<40;i++){x.strokeStyle=i%3?'rgba(90,6,16,0.55)':'rgba(240,120,120,0.45)';x.lineWidth=1+hsh(i,2,3)*2;const u=hsh(i,1,1)*64;x.beginPath();x.moveTo(u,0);x.bezierCurveTo(u+6,40,u-6,90,u+3,128);x.stroke();}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return new THREE.MeshStandardMaterial({map:t,roughness:0.35,metalness:0,emissive:0x220003});})();
+const MUSCLE_TEX=(()=>{const cv=document.createElement('canvas');cv.width=64;cv.height=16;const x=cv.getContext('2d');x.fillStyle='#b8303a';x.fillRect(0,0,64,16);
+  for(let i=0;i<64;i+=2){const l=Math.random();x.fillStyle=l<0.35?'#7c1520':l<0.7?'#d24750':'#e8707a';x.fillRect(i,0,1+(Math.random()<0.3?1:0),16);}
+  x.fillStyle='rgba(255,230,220,.35)';for(let i=0;i<4;i++)x.fillRect(Math.random()*64,0,1,16);const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})();
+const musFibM=new THREE.MeshStandardMaterial({color:0xffffff,map:MUSCLE_TEX,roughness:0.32,metalness:0.05,emissive:0x220006});
 const sinewM=new THREE.MeshStandardMaterial({color:0xc23a40,roughness:0.4,emissive:0x1a0003}),tendonM=new THREE.MeshStandardMaterial({color:0xeadbc8,roughness:0.5});
 // a wound facing +z with radius 1: ragged muscle, a dark core and a snapped bone (limb) or a vertebra with rib stubs (body)
 const WOUND=(()=>{const seg=HQ?10:7;
@@ -1816,18 +1820,32 @@ function wound(parent,pos,dir,sc,kind){const g=new THREE.Group(),G=WOUND[kind||'
 const STRAND_G=(()=>{const g=new THREE.CylinderGeometry(0.5,0.5,1,5,4,true);g.rotateX(Math.PI/2);g.translate(0,0,0.5);const p=g.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i),w=0.55+0.9*Math.abs(z-0.5);p.setX(i,p.getX(i)*w);p.setY(i,p.getY(i)*w);}g.computeVertexNormals();return g;})();
 const strands=[];
 function addStrands(p,bit,deb,loc){
-  const n=HQ?5:3,big=bit===L_HEAD||bit===L_HALF;
-  for(let k=0;k<n;k++){const m=new THREE.Mesh(STRAND_G,k===0?tendonM:sinewM);scene.add(m);
+  const n=HQ?8:5,big=bit===L_HEAD||bit===L_HALF;
+  for(let k=0;k<n;k++){const thick=k===1||k===2||(k===3&&big);const m=new THREE.Mesh(STRAND_G,k===0?tendonM:thick?musFibM:sinewM);scene.add(m);
     strands.push({m,p,bit,deb,loc:new V3(loc.x+(rnd()-0.5)*0.05,loc.y+(rnd()-0.5)*0.05,loc.z+(rnd()-0.5)*0.03),off:new V3((rnd()-0.5)*0.06,(rnd()-0.5)*0.06,(rnd()-0.5)*0.06),
-      max:(big?0.55:0.4)+rnd()*(big?0.9:0.6)+k*0.08,r:(big?0.022:0.014)*(0.7+rnd()*0.6),t:0});}
+      max:(big?0.55:0.4)+rnd()*(big?0.9:0.6)+k*0.08+(thick?0.6:0),r:(big?0.022:0.014)*(0.7+rnd()*0.6)*(thick?3.2:1),t:0});}
   deb.held=n;
 }
-const _sa=new V3(),_sb=new V3();
-function strandStep(dt){
+const _sa=new V3(),_sb=new V3(),tornEnds=[],_te=new V3(),_tf=new V3();
+// a snapped muscle: one frayed end stays on the stump and one on the torn part; they whip back, curl and droop
+function tearEnds(S,L){if(tornEnds.length>40){const o=tornEnds.shift();scene.remove(o.m);}
+  for(const side of [0,1]){const m=new THREE.Mesh(STRAND_G,S.m.material);scene.add(m);
+    tornEnds.push({m,side,p:S.p,bit:S.bit,deb:S.deb,loc:S.loc.clone(),off:S.off.clone(),r:S.r*(side?0.8:1),L:L*(0.45+rnd()*0.15),t:0,life:2.5+rnd()*2,sw:rnd()*6,
+      dir:(side?_te.subVectors(_sa,_sb):_te.subVectors(_sb,_sa)).normalize().clone()});}
+  if(gore){bloodSpurt(_sa,_te.subVectors(_sb,_sa).normalize(),3);}}
+function tornStep(dt){for(let i=tornEnds.length-1;i>=0;i--){const E=tornEnds[i];E.t+=dt;
+    if(E.t>E.life||(E.side&&E.deb&&(!E.deb.m.parent||E.deb.life<=0))){scene.remove(E.m);tornEnds.splice(i,1);continue;}
+    if(E.hand!=null){const h=mgHand(E.hand);if(!h){scene.remove(E.m);tornEnds.splice(i,1);continue;}_te.copy(h);}
+    else if(E.side){_te.copy(E.loc);E.deb.m.localToWorld(_te);}else anchorW(E.p,E.bit,_te).add(E.off);
+    const rc=Math.max(0.18,Math.exp(-E.t*7));const len=Math.max(0.05,E.L*rc+0.06);const dr=Math.min(1,E.t*2.5);
+    _tf.copy(E.dir).lerp(_t.set(Math.sin(E.t*9+E.sw)*0.35*(1-dr),-1,Math.cos(E.t*7+E.sw)*0.35*(1-dr)),dr).normalize();
+    E.m.position.copy(_te);E.m.lookAt(_t.copy(_te).add(_tf));const sh=E.t>E.life-0.5?(E.life-E.t)/0.5:1;E.m.scale.set(E.r*2*sh,E.r*2*sh,len*sh+0.001);
+    if(gore&&rnd()<dt*2.5){_t.copy(_te).addScaledVector(_tf,len);bloodDrop(_t,_d.set(0,-0.3,0),0.01);}}}
+function strandStep(dt){tornStep(dt);
   for(let i=strands.length-1;i>=0;i--){const S=strands[i];S.t+=dt;const d=S.deb;
     anchorW(S.p,S.bit,_sa).add(S.off);_sb.copy(S.loc);d.m.localToWorld(_sb);
     const L=_sa.distanceTo(_sb);
-    if(L>S.max||S.t>2.5||d.life<=0||!d.m.parent){scene.remove(S.m);strands.splice(i,1);d.held--;
+    if(L>S.max||S.t>2.5||d.life<=0||!d.m.parent){if(d.m.parent&&L>0.08)tearEnds(S,L);scene.remove(S.m);strands.splice(i,1);d.held--;
       if(gore&&d.m.parent){bloodSpurt(_sb,null,4);bloodDrop(_sa,_cp.set(0,-0.5,0),0.012);}if(d.held<=0)d.w.multiplyScalar(1.5);continue;}
     // muscles fight back: pull the part toward the stump while they hold
     _t.subVectors(_sa,_sb);d.v.addScaledVector(_t,dt*(14/(1+L)));d.v.multiplyScalar(1-dt*1.2);d.w.multiplyScalar(1-dt*3);
@@ -4370,6 +4388,18 @@ function mgParts(v){anchorW(v,L_HEAD,_mgH);_mgB.copy(v.pos);_mgB.y+=0.35;}
 function mgFind(hp,reach){let best=null,bd=reach;for(const p of parts){if(p===P||p.it||!alive(p)||!p.g||!p.g.visible)continue;mgParts(p);const d=Math.min(_mgH.distanceTo(hp),_mgB.distanceTo(hp));if(d<bd){bd=d;best=p;}}return best;}
 function mgHold(v,mon,i,offY){v.hheld={mon,i,t:0,offY:offY==null?0.3:offY};}
 function mgDrop(v,vel){if(!v)return;v.hheld=null;if(vel){v.vel.copy(vel);if(v===P)P.vel.copy(vel);}}
+const MGS={m:[],on:false};
+function mgStretch(k,S){if(k<0.08||!gore||!MG.v){if(MGS.on){MGS.m.forEach(m=>m.visible=false);MGS.on=false;}return;}
+  if(!MGS.m.length)for(let j=0;j<5;j++){const m=new THREE.Mesh(STRAND_G,j===0?tendonM:j<3?musFibM:sinewM);m.visible=false;scene.add(m);MGS.m.push(m);}
+  MGS.on=true;const a=mgHand(MG.hand),b=mgHand(MG.two);if(!a||!b)return;const L=a.distanceTo(b);const th=Math.max(0.2,1-k*0.75);
+  MGS.m.forEach((m,j)=>{const ox=((j*37)%7-3)*0.012*S,oy=((j*53)%5-2)*0.014*S;_sa.copy(a).add(_t.set(ox,oy,0));_sb.copy(b).add(_t.set(-ox,oy*0.5,0));
+    m.visible=true;m.position.copy(_sa);m.lookAt(_sb);const r=(j===0?0.012:j<3?0.03:0.016)*S*th;m.scale.set(r*2,r*2,Math.max(0.001,_sa.distanceTo(_sb)));});
+  if(rnd()<k*0.25){_t.lerpVectors(a,b,rnd());bloodDrop(_t,_d.set(0,-0.4,0),0.012);}
+  if(k>0.6&&rnd()<0.15)gtBuzz(rnd()<0.5?0:1,0.25*k,20);}
+function mgSnap(S){const a=mgHand(MG.hand),b=mgHand(MG.two);if(!a||!b)return;
+  MGS.m.forEach((m,j)=>{for(const [h,from,to] of [[MG.hand,a,b],[MG.two,b,a]]){if(tornEnds.length>40){const o=tornEnds.shift();scene.remove(o.m);}const e=new THREE.Mesh(STRAND_G,m.material);scene.add(e);
+    tornEnds.push({m:e,hand:h,side:0,r:(j===0?0.012:j<3?0.03:0.016)*S,L:from.distanceTo(to)*(0.4+rnd()*0.2),t:0,life:2+rnd()*1.5,sw:rnd()*6,dir:_te.subVectors(to,from).normalize().clone()});}
+    m.visible=false;});MGS.on=false;bloodSpurt(_t.lerpVectors(a,b,0.5),null,10);}
 function vrMonGrabStep(dt){
   if(!mgOn()){if(MG.v){pushEv(14,MG.v.pos,_gr.set(0,0,0));mgDrop(MG.v,null);}MG.v=null;MG.two=-1;MG.sq=[false,false];return;}
   const S=rig.scale.x||1;
@@ -4387,8 +4417,9 @@ function vrMonGrabStep(dt){
   // keep the held lizard dangling from the claw (remote players also move themselves there from their side)
   const hp=mgHand(MG.hand);if(hp){_gp.copy(hp);_gp.y-=MG.off.y;if(v.isR){v.tpos.copy(_gp);v.pos.lerp(_gp,0.5);}}
   // pull apart with both hands
+  mgStretch(MG.two>=0&&alive(v)?(mgHand(MG.two).distanceTo(mgHand(MG.hand))-MG.d0)/(0.22*S):-1,S);
   if(MG.two>=0&&alive(v)){const d=mgHand(MG.two).distanceTo(mgHand(MG.hand));
-    if(d-MG.d0>0.22*S){const pos=v.pos.clone();
+    if(d-MG.d0>0.22*S){const pos=v.pos.clone();if(gore)mgSnap(S);
       if(MG.mode==='head'){pushEv(15,pos,UP);v.spineRip=true;doRip(v,L_HEAD);snapSound();
         // the head (with its spine) stays in the hand that tore it off
         let dd=null;for(let k=debris.length-1;k>=0;k--)if(debris[k].part){dd=debris[k];break;}if(dd){dd.held=true;GRAB.held[MG.two]={k:'d',o:dd};GRAB.want[MG.two]=true;}}
