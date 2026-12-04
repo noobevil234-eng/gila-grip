@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796419967';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796420051';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -4983,11 +4983,11 @@ function buildStitcherRR(){const g=new THREE.Group(),M=SRR,u={rr:true};
   rrPin(head,new V3(0.2,0.33,-0.15),new V3(0.5,1,-0.3),M.pinB,0.34);rrPin(head,new V3(-0.32,0.22,0.1),new V3(-1,0.6,0.2),M.pinY,0.34);rrPin(head,new V3(0.05,0.15,-0.43),new V3(0,0.3,-1),M.pinG,0.34);
   rrStitch(head,[new V3(-0.35,0.3,0.1),new V3(-0.15,0.42,0.18),new V3(0.1,0.44,0.15)],0.03);
   // floating mitten hands holding the needle and the scissors
-  const hands=[-1,1].map(s=>{const h=new THREE.Group();h.scale.setScalar(1.5);h.position.set(s*0.75,1.55,0.35);root.add(h);const mt=rrMitten(M.sack);h.add(mt);return {g:h,s,mt};});u.hands=hands;
-  {const nd=new THREE.Group();nd.position.set(0,0,-0.05);hands[0].g.add(nd);const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.016,1.0,16),M.steel);sh.rotation.x=-Math.PI/2;sh.position.z=-0.5;nd.add(sh);
+  const hands=[-1,1].map(s=>{const h=new THREE.Group();h.scale.setScalar(1.5);h.position.set(s*0.75,1.55,0.35);root.add(h);const mt=rrMitten(M.sack);mt.rotation.y=Math.PI;if(s<0)mt.scale.x=-1;h.add(mt);return {g:h,s,mt};});u.hands=hands;
+  {const nd=new THREE.Group();nd.position.set(0,-0.02,0.05);nd.rotation.set(0.25,Math.PI,0);hands[0].g.add(nd);const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.016,1.0,16),M.steel);sh.rotation.x=-Math.PI/2;sh.position.z=-0.5;nd.add(sh);
    const tp=new THREE.Mesh(new THREE.ConeGeometry(0.016,0.16,14),M.steel);tp.rotation.x=-Math.PI/2;tp.position.z=-1.08;nd.add(tp);const ey=new THREE.Mesh(new THREE.TorusGeometry(0.035,0.012,8,18),M.steel);ey.scale.y=1.8;ey.rotation.y=Math.PI/2;ey.position.z=0.06;nd.add(ey);
    const th=wireTube([new V3(0,0,0.06),new V3(0.05,-0.15,0.15),new V3(0.02,-0.4,0.12),new V3(-0.04,-0.6,0.0)],0.012,M.red,20);nd.add(th);u.needle=nd;}
-  {const sc=new THREE.Group();hands[1].g.add(sc);u.blades=[];for(const s of [-1,1]){const b=new THREE.Group();b.position.z=-0.12;sc.add(b);const bl=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.018,0.75),M.steel);bl.geometry.translate(s*0.018,0,-0.37);
+  {const sc=new THREE.Group();sc.position.set(0,-0.02,0.05);sc.rotation.set(0.2,Math.PI,0);hands[1].g.add(sc);u.blades=[];for(const s of [-1,1]){const b=new THREE.Group();b.position.z=-0.12;sc.add(b);const bl=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.018,0.75),M.steel);bl.geometry.translate(s*0.018,0,-0.37);
      const pa=bl.geometry.attributes.position;for(let i=0;i<pa.count;i++){const z=pa.getZ(i);if(z<-0.5)pa.setX(i,pa.getX(i)*(1+(z+0.5)*3.6));}bl.geometry.computeVertexNormals();b.add(bl);
      const ring=new THREE.Mesh(new THREE.TorusGeometry(0.07,0.02,10,22),M.red);ring.rotation.x=Math.PI/2;ring.position.set(s*0.07,0,0.1);b.add(ring);u.blades.push(b);}
    const pv=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.05,14),M.gold);pv.position.z=-0.12;sc.add(pv);u.sc=sc;}
