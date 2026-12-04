@@ -23,13 +23,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Wait for the website to be updated (GitHub Pages)
+      - name: Check the website (the app loads the game from it)
         run: |
-          for i in $(seq 1 40); do
-            if curl -sfI https://noobevil234-eng.github.io/gila-grip/icon-512.png > /dev/null; then echo "site is live"; exit 0; fi
+          for i in $(seq 1 20); do
+            if curl -sfI https://noobevil234-eng.github.io/gila-grip/ > /dev/null; then echo "site is live"; exit 0; fi
             echo "waiting for the site..."; sleep 15
           done
-          echo "the site never showed the app icon"; exit 1
+          echo "::warning::The website isn't up yet. The app is built anyway, but it needs the site to be on (Settings > Pages)."
+      # serve this repo's files locally so the icon is always available to the build
+      - name: Serve the icons for the build
+        run: |
+          nohup python3 -m http.server 8765 > /dev/null 2>&1 &
+          sleep 2
+          curl -sfI http://localhost:8765/icon-512.png
       - name: Install Meta Quest Bubblewrap
         run: npm install --global @meta-quest/bubblewrap-cli
       - name: Point Bubblewrap at the JDK and Android SDK
@@ -54,7 +60,7 @@ jobs:
       - name: Version number
         working-directory: quest-apk
         run: |
-          jq ".appVersionCode = ${GITHUB_RUN_NUMBER} | .appVersionName = \"1.${GITHUB_RUN_NUMBER}\"" twa-manifest.json > t.json && mv t.json twa-manifest.json
+          jq ".appVersionCode = ${GITHUB_RUN_NUMBER} | .appVersionName = \"1.${GITHUB_RUN_NUMBER}\" | .iconUrl = \"http://localhost:8765/icon-512.png\" | .maskableIconUrl = \"http://localhost:8765/icon-512.png\"" twa-manifest.json > t.json && mv t.json twa-manifest.json
       - name: Generate the Android project
         working-directory: quest-apk
         run: bubblewrap update --skipVersionUpgrade --manifest=./twa-manifest.json
