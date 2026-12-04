@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796404289';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796404477';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -1215,7 +1215,8 @@ function placeLizard(b,dt){
   b.body.rotation.z=0.06*Math.sin(c)*mv*gnd+(b.bank||0);
   b.body.position.y=-(b.hCrouch||0)*0.35+UOY+bob+breathe+0.02*air-0.08*(b.land||0)-(legs===0?LEGUP*0.8:legs===1?0.04:0);
   {const lv=b.talkLvl||0,tt2=performance.now()/1000,flap=lv>0?lv*(0.55+0.45*Math.abs(Math.sin(tt2*(11+(b.flapS??=Math.random()*4))))):0;b.mouthA=(b.mouthA||0)+(flap-(b.mouthA||0))*Math.min(1,dt*20);}
-  if(b.hPitch)b.body.rotation.x+=clamp(b.hPitch,-0.8,0.6)*0.22;
+  if(b.hPitch)b.body.rotation.x+=clamp(b.hPitch,-0.8,0.6)*(b.vr?0.45:0.22);
+  if(b.hRoll)b.body.rotation.z+=clamp(b.hRoll,-0.9,0.9)*0.5;
   wiggle(b,spd);
   b.tongue-=dt;if(b.tongue<0){const k=-b.tongue/0.35;b.tg.scale.z=Math.max(0.001,Math.sin(Math.min(k,1)*Math.PI));if(k>=1){b.tongue=1.5+rnd()*3.5;b.tg.scale.z=0.001;}}
 }
@@ -1230,6 +1231,7 @@ const alive=p=>!((p.lost|0)&L_HEAD);
 const armGone=(l,side)=>side<0?!!(l&(L_ARML|L_FORL)):!!(l&(L_ARMR|L_FORR));
 const headGone=l=>!!(l&L_HEAD)&&!(l&(L_CRUSH|L_HALF|L_BLED));
 function camPitch(){return _e.setFromQuaternion(camera.getWorldQuaternion(_cq),'YXZ').x;}
+function camRoll(){return XR.on?_e.setFromQuaternion(camera.getWorldQuaternion(_cq),'YXZ').z:0;}
 function headCrouch(){if(!XR.on||gorillaOn())return 0;const h=camera.position.y;XR.tallest=Math.max(XR.tallest||1.2,h);return clamp((1-h/XR.tallest-0.15)*1.2,0,0.45);}
 function camYaw(){return _e.setFromQuaternion(camera.getWorldQuaternion(_cq),'YXZ').y;}
 function partYaw(p){return p.isP?camYaw():p.isR?p.yaw:p.g.rotation.y;}
@@ -2068,7 +2070,7 @@ function netStep(dt){
     const nm=cleanName(pr.n);
     retag(r,nm,hexs(r.col));
     r.tpos.copy(pp);if(r.fresh){r.pos.copy(pp);r.fresh=false;}
-    r.mt=clamp(num(pr.mt)|0,0,6);if(r.mt===6&&roleOf(r.name)!=='owner')r.mt=0;if(r.mt===6)hateUnpack(r,pr.hb);else r.hb=null;r.rrPick=Array.isArray(pr.rr)?pr.rr:null;noLegs(r,num(pr.gt)===1);r.vr=num(pr.vr)===1;if(Array.isArray(pr.hp)){r.hPitchT=clamp(num(pr.hp[0]),-1.5,1.5);r.hCrouchT=clamp(num(pr.hp[1]),0,0.7);}r.tk=num(pr.tk)>0;r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;r.rblink=num(pr.bk)===1;r.rrage=num(pr.rg)===1;
+    r.mt=clamp(num(pr.mt)|0,0,6);if(r.mt===6&&roleOf(r.name)!=='owner')r.mt=0;if(r.mt===6)hateUnpack(r,pr.hb);else r.hb=null;r.rrPick=Array.isArray(pr.rr)?pr.rr:null;noLegs(r,num(pr.gt)===1);r.vr=num(pr.vr)===1;if(Array.isArray(pr.hp)){r.hPitchT=clamp(num(pr.hp[0]),-1.5,1.5);r.hCrouchT=clamp(num(pr.hp[1]),0,0.7);r.hRollT=clamp(num(pr.hp[2]),-1.2,1.2);}r.tk=num(pr.tk)>0;r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;r.rblink=num(pr.bk)===1;r.rrage=num(pr.rg)===1;
     {let pc=typeof pr.c==='number'&&isFinite(pr.c)?(pr.c|0)&0xffffff:colFor(p.peer);if(r.it&&r.mt===1)pc=RUST_SKIN;if(pc!==r.col)recolorLizard(r,pc);}
     if(Array.isArray(pr.cs))applyCos(r,[clamp(num(pr.cs[0])|0,0,HATS.length-1),clamp(num(pr.cs[1])|0,0,ACCS.length-1)]);
     r.yaw=num(pr.y);r.gun.visible=num(pr.am)>0;r.catM.visible=num(pr.ct)>0;
@@ -2121,12 +2123,12 @@ function hostState(){
     rr:TH.roul?rouPack():null,pk:pickups.map(p=>p.on?1:0),gr:[...grants].filter(([id])=>id===P.id||remotes.has(id))};
 }
 function netSend(dt){
-  if(!room||(netT-=dt)>0)return;netT=1/20;
+  if(!room||(netT-=dt)>0)return;netT=XR.on?1/30:1/20;
   const r2=v=>Math.round(v*100)/100;
   const pl=state!=='menu';
   const hw=P.hands.map(h=>h.world);
   const fy=camYaw();
-  room.presence({gm:matchMode,hb:HATE()&&HTB.on?hatePack():null,gt:gorillaOn()&&!P.it?1:0,rr:ROU.myPick,vr:XR.on?1:0,hp:[r2(camPitch()),r2(headCrouch())],tk:MIC.talk?Math.max(1,Math.min(9,Math.round(MIC.k*9))):0,mc:MIC.st==='on'?1:0,play:pl&&!lobby,lb:lobby&&pl?1:0,cs:myCos,n:myName||null,p:pl?[r2(P.pos.x),r2(P.pos.y),r2(P.pos.z)]:null,
+  room.presence({gm:matchMode,hb:HATE()&&HTB.on?hatePack():null,gt:gorillaOn()&&!P.it?1:0,rr:ROU.myPick,vr:XR.on?1:0,hp:[r2(camPitch()),r2(headCrouch()),r2(camRoll())],tk:MIC.talk?Math.max(1,Math.min(9,Math.round(MIC.k*9))):0,mc:MIC.st==='on'?1:0,play:pl&&!lobby,lb:lobby&&pl?1:0,cs:myCos,n:myName||null,p:pl?[r2(P.pos.x),r2(P.pos.y),r2(P.pos.z)]:null,
     h:pl?[r2(hw[0].x),r2(hw[0].y),r2(hw[0].z),r2(hw[1].x),r2(hw[1].y),r2(hw[1].z)]:null,y:r2(fy),
     am:ammo,ct:cats,c:myCol,mt:P.it?(P.mt|0):0,bk:P.blink>0?1:0,rg:IDOL()&&idolRageT>0?1:0,ls:P.lost|0,rd:mapState.id,ev:myEv.filter(e=>performance.now()-e.t<1200).map(e=>e.a),
     g:pl&&amHost?hostState():null}).catch(()=>{});
@@ -3669,7 +3671,7 @@ setTimeout(titlePortrait,30);
 if(XMAS_SEASON){const sn=$('#tsnow');sn.style.display='block';for(let i=0;i<70;i++){const f=document.createElement('i');const z=2+Math.random()*5;f.style.cssText='left:'+(Math.random()*100)+'%;width:'+z+'px;height:'+z+'px;animation-duration:'+(5+Math.random()*7)+'s;animation-delay:'+(-Math.random()*12)+'s';sn.appendChild(f);}
   const lg=document.querySelector('#title .tlogo');if(lg&&!$('#txmas')){const m=document.createElement('div');m.id='txmas';m.textContent='\u2744 Merry Christmas! \u2744';m.style.display='block';lg.after(m);}}
 function selfLizStep(dt){const on=lobby&&state==='desk';selfLiz.g.visible=on;if(!on)return;if(selfLiz.col!==myColor())recolorLizard(selfLiz,myColor());applyCos(selfLiz,myCos);selfLiz.g.traverse(o=>o.layers.set(1));
-  selfLiz.pos.set(P.pos.x,P.pos.y-0.45,P.pos.z);selfLiz.vel.copy(P.vel);selfLiz.onGround=Math.abs(P.vel.y)<1;noLegs(selfLiz,gorillaOn());selfLiz.yaw=camYaw();selfLiz.hPitch=camPitch();selfLiz.hCrouch=headCrouch();placeLizard(selfLiz,dt);P.hands.forEach((h,i)=>{if(h.mesh.visible)armIK(selfLiz,i,h.world);});}
+  selfLiz.pos.set(P.pos.x,P.pos.y-0.45,P.pos.z);selfLiz.vel.copy(P.vel);selfLiz.onGround=Math.abs(P.vel.y)<1;noLegs(selfLiz,gorillaOn());selfLiz.yaw=camYaw();selfLiz.hPitch=camPitch();selfLiz.hCrouch=headCrouch();selfLiz.hRoll=camRoll();selfLiz.vr=XR.on;placeLizard(selfLiz,dt);P.hands.forEach((h,i)=>{if(h.mesh.visible)armIK(selfLiz,i,h.world);});}
 // the mirror: a second camera looks out of the glass and its picture is flipped like a reflection
 const MIRROR={x:33.6,y:1.6,z:27,w:3.2,h:2.6};
 const mirrorRT=new THREE.WebGLRenderTarget(HQ?512:256,HQ?416:208);const mirrorCam=new THREE.PerspectiveCamera(62,MIRROR.w/MIRROR.h,0.1,60);mirrorCam.layers.enable(1);
@@ -3869,10 +3871,10 @@ function lobbyNet(ps){const seen=new Set();
   for(const p of ps){if(p.sameTab||p.kind!=='viewer')continue;const pr=p.presence||{};if(pr.lb!==1)continue;const pp=vec(pr.p);if(!pp)continue;seen.add(p.peer);
     let r=lobbyPeers.get(p.peer);if(!r){r=makeLobbyPeer(p.peer);lobbyPeers.set(p.peer,r);}
     const nm=cleanName(pr.n);retag(r,nm,'#ffffff');
-    r.tpos.copy(pp);if(r.fresh){r.pos.copy(pp);r.fresh=false;}r.yaw=num(pr.y);noLegs(r,num(pr.gt)===1);r.vr=num(pr.vr)===1;if(Array.isArray(pr.hp)){r.hPitchT=clamp(num(pr.hp[0]),-1.5,1.5);r.hCrouchT=clamp(num(pr.hp[1]),0,0.7);}if(Array.isArray(pr.h)){const a=vec(pr.h.slice(0,3)),b=vec(pr.h.slice(3,6));if(a)r.handPos[0].copy(a);if(b)r.handPos[1].copy(b);}r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;if(Array.isArray(pr.cs))applyCos(r,[clamp(num(pr.cs[0])|0,0,HATS.length-1),clamp(num(pr.cs[1])|0,0,ACCS.length-1)]);if(typeof pr.c==='number'&&(pr.c&0xffffff)!==r.col)recolorLizard(r,pr.c&0xffffff);}
+    r.tpos.copy(pp);if(r.fresh){r.pos.copy(pp);r.fresh=false;}r.yaw=num(pr.y);noLegs(r,num(pr.gt)===1);r.vr=num(pr.vr)===1;if(Array.isArray(pr.hp)){r.hPitchT=clamp(num(pr.hp[0]),-1.5,1.5);r.hCrouchT=clamp(num(pr.hp[1]),0,0.7);r.hRollT=clamp(num(pr.hp[2]),-1.2,1.2);}if(Array.isArray(pr.h)){const a=vec(pr.h.slice(0,3)),b=vec(pr.h.slice(3,6));if(a)r.handPos[0].copy(a);if(b)r.handPos[1].copy(b);}r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;if(Array.isArray(pr.cs))applyCos(r,[clamp(num(pr.cs[0])|0,0,HATS.length-1),clamp(num(pr.cs[1])|0,0,ACCS.length-1)]);if(typeof pr.c==='number'&&(pr.c&0xffffff)!==r.col)recolorLizard(r,pr.c&0xffffff);}
   for(const [id,r] of lobbyPeers)if(!seen.has(id)){dropLobbyPeer(r);lobbyPeers.delete(id);}}
-function lobbyPeersStep(dt){const k=1-Math.exp(-12*dt);for(const r of lobbyPeers.values()){_t.copy(r.pos);r.pos.lerp(r.tpos,k);r.vel.lerp(_d.subVectors(r.pos,_t).divideScalar(Math.max(dt,1e-3)),0.3);r.onGround=Math.abs(r.vel.y)<1.2;r.g.visible=true;headEase(r,dt);placeLizard(r,dt);if(r.hands){r.hm.color.setHex(r.col).multiplyScalar(0.88);r.hands.forEach((h,i)=>{const ok=r.handPos[i].y>-40;h.visible=ok;const tip=ok?armIK(r,i,r.handPos[i]):null;if(tip)h.position.copy(tip);else h.position.lerp(r.handPos[i],Math.min(1,k*1.5));});}}}
-function headEase(r,dt){const e=Math.min(1,dt*12);r.hPitch=(r.hPitch||0)+((r.hPitchT||0)-(r.hPitch||0))*e;r.hCrouch=(r.hCrouch||0)+((r.hCrouchT||0)-(r.hCrouch||0))*e;}
+function lobbyPeersStep(dt){const k=1-Math.exp(-12*dt);for(const r of lobbyPeers.values()){_t.copy(r.pos);r.pos.lerp(r.tpos,k);r.vel.lerp(_d.subVectors(r.pos,_t).divideScalar(Math.max(dt,1e-3)),0.3);r.onGround=Math.abs(r.vel.y)<1.2;r.g.visible=true;headEase(r,dt);placeLizard(r,dt);if(r.hands){r.hm.color.setHex(r.col).multiplyScalar(0.88);r.hands.forEach((h,i)=>{const ok=r.handPos[i].y>-40;h.visible=ok;const tip=ok?armIK(r,i,r.handPos[i]):null;if(tip&&!r.vr)h.position.copy(tip);else h.position.lerp(r.handPos[i],Math.min(1,k*1.5));});}}}
+function headEase(r,dt){const e=Math.min(1,dt*12);r.hPitch=(r.hPitch||0)+((r.hPitchT||0)-(r.hPitch||0))*e;r.hCrouch=(r.hCrouch||0)+((r.hCrouchT||0)-(r.hCrouch||0))*e;r.hRoll=(r.hRoll||0)+((r.hRollT||0)-(r.hRoll||0))*e;}
 // ---------- arms that join the hands to the body ----------
 // your first-person hands are your lizard's colour, with forearms and upper arms running back to your shoulders.
 // They are drawn only by your own camera (layer 2), so the mirror shows your lizard's real arms instead, which reach for your hands.
@@ -4768,7 +4770,7 @@ function frame(){
     _t.copy(r.pos);r.pos.lerp(r.tpos,k);
     r.vel.lerp(_d.subVectors(r.pos,_t).divideScalar(Math.max(dt,1e-3)),0.3);r.onGround=Math.abs(r.vel.y)<1.2;
     const rg=r.it&&r.mt===1;if(rg&&!r.kit)r.kit=rustKit(r);if(r.kit)r.kit.forEach(m=>m.visible=rg);r.g.scale.setScalar(rg?2.1:1);
-    headEase(r,dt);r.g.visible=!r.it||rg;if(!r.it||rg){placeLizard(r,dt);if(rg)r.g.position.y+=0.32*1.1;}r.hm.color.setHex(r.col||0xe9c79a).multiplyScalar(0.88);const vrMon=r.it&&!rg&&r.vr&&!(TH.pool&&!lobby);if(vrMon){r.hm.color.setHex(r.mt===2?FISH_SKIN:r.mt===3?0xb8ab96:r.mt===4?0xcfc0ad:0x2fa7b8);}r.hands.forEach((h,i)=>{h.scale.setScalar(vrMon?2.2:1);h.visible=((!r.it||rg)&&alive(r)&&!armGone(r.lost|0,i?1:-1))||vrMon;const tip=h.visible&&!vrMon?armIK(r,i,r.handPos[i]):null;if(tip)h.position.copy(tip);else h.position.lerp(r.handPos[i],k*1.5>1?1:k*1.5);});
+    headEase(r,dt);r.g.visible=!r.it||rg;if(!r.it||rg){placeLizard(r,dt);if(rg)r.g.position.y+=0.32*1.1;}r.hm.color.setHex(r.col||0xe9c79a).multiplyScalar(0.88);const vrMon=r.it&&!rg&&r.vr&&!(TH.pool&&!lobby);if(vrMon){r.hm.color.setHex(r.mt===2?FISH_SKIN:r.mt===3?0xb8ab96:r.mt===4?0xcfc0ad:0x2fa7b8);}r.hands.forEach((h,i)=>{h.scale.setScalar(vrMon?2.2:1);h.visible=((!r.it||rg)&&alive(r)&&!armGone(r.lost|0,i?1:-1))||vrMon;const tip=h.visible&&!vrMon?armIK(r,i,r.handPos[i]):null;if(tip&&!r.vr)h.position.copy(tip);else h.position.lerp(r.handPos[i],k*2>1?1:k*2);});
   }
   if(TH.roul&&!lobby)rouStep(dt);else{ROU.held=false;if(ROU.gun)ROU.gun.visible=false;}
   weaponStep(dt);
