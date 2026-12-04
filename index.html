@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796362857';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796362937';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -4054,8 +4054,11 @@ function rouPick(target){if(ROU.ph!==RPH.aim||ROU.turn!==rouMySeat()||!alive(P))
 function rouAim(){if(ROU.ph!==RPH.aim||ROU.turn!==rouMySeat())return;let o=_cp,d=hd_;
   if(XR.on){const i=xrSide('right');if(i>=0){const c=XR.ctrl[i];c.updateMatrixWorld();_xo.setFromMatrixPosition(c.matrixWorld);_xd.set(0,0,-1).transformDirection(c.matrixWorld);o=_xo;d=_xd;}}
   else{camera.getWorldPosition(_cp);headDir();}
+  // VR: hold the gun up to your own head and pull the trigger to shoot yourself
+  if(XR.on&&o===_xo){camera.getWorldPosition(_cp);const dh=_cp.distanceTo(_xo);_gq.subVectors(_cp,_xo).normalize();
+    if(dh<0.4&&(_gq.dot(_xd)>0.5||dh<0.16)){rouPick(-2);return;}}
   let best=-1,bd=0.96;for(let i=0;i<RSEATS;i++){if(i===rouMySeat()||!rouAlive(i))continue;rouHeadPos(i,_gq);_gr.subVectors(_gq,o).normalize();const dd=_gr.dot(d);if(dd>bd){bd=dd;best=i;}}
-  if(best>=0)rouPick(best);else banner('Point at a player to shoot them, or '+(XR.on?'press A':isTouch?'tap Self':'press Space')+' to shoot yourself',true);}
+  if(best>=0)rouPick(best);else banner('Point at a player to shoot them, or '+(XR.on?'hold the gun to your head':isTouch?'tap Self':'press Space')+' to shoot yourself',true);}
 // host: run the table
 function rouHost(dt){ROU.t-=dt;if(!ROU.seats.length){rouNewGame();return;}
   if(ROU.ph!==RPH.over&&ROU.ph!==RPH.result){for(let i=0;i<RSEATS;i++)if(ROU.seats[i]&&!ROU.dead[i]&&!rouWho(i))ROU.dead[i]=true;   // left the game
@@ -4105,7 +4108,7 @@ function rouHud(){const me=rouMySeat(),ph=ROU.ph,s=ROU.turn,alv=[...Array(RSEATS
   $('#htime').textContent=ph===RPH.aim||ph===RPH.seat?Math.max(0,Math.ceil(ROU.t))+'s':'';
   let st;if(ph===RPH.over)st=ROU.w>=0?(ROU.w===me?'YOU WIN! Last lizard standing':rouName(ROU.w)+' wins!'):'Nobody survived';
   else if(ph===RPH.seat)st='Take your seat. The revolver starts at seat '+(s+1);
-  else if(s===me&&ph===RPH.aim)st='YOUR TURN! '+(XR.on?'Point your right hand at a player and pull the trigger (costs 1 chip), or press A to shoot yourself (+1 chip)':isTouch?'Aim at a player and tap Shoot (costs 1 chip), or tap Self to shoot yourself (+1 chip)':'Look at a player and click to shoot them (costs 1 chip), or press Space to shoot yourself (+1 chip)');
+  else if(s===me&&ph===RPH.aim)st='YOUR TURN! '+(XR.on?'Point the gun at a player and pull the trigger (costs 1 chip), or hold it to your own head and pull the trigger (+1 chip)':isTouch?'Aim at a player and tap Shoot (costs 1 chip), or tap Self to shoot yourself (+1 chip)':'Look at a player and click to shoot them (costs 1 chip), or press Space to shoot yourself (+1 chip)');
   else if(ph===RPH.point)st=rouName(s)+' points it at '+(ROU.aim===s?(rouName(s)==='You'?'your own head':'their own head')+'…':rouName(ROU.aim)+'…');
   else st=rouName(s)+(rouName(s)==='You'?'r turn':"'s turn");
   $('#hstat').textContent=st+' · '+alv+' left';
