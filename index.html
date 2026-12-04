@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796403688';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796403713';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -2335,7 +2335,7 @@ const handsOf=p=>p===P?P.hands.map(h=>h.world):p.isR?p.handPos:null;
 // second monster: the Rustgrip, unlocked by winning 3 rounds as the monster in the backrooms
 let idolWon=(()=>{try{return localStorage.getItem('gila-idol')==='1';}catch(e){return false;}})();
 let brWins=0,rgWins=0,monPick=0;try{brWins=parseInt(localStorage.getItem('gila-brw')||'0')|0;rgWins=parseInt(localStorage.getItem('gila-rgw')||'0')|0;monPick=parseInt(localStorage.getItem('gila-mon')||'0')|0;}catch(e){}
-const rustOK=()=>brWins>=3||myLevel()>=3,fishOK=()=>rgWins>=1||myLevel()>=6,idolOK=()=>idolWon||myLevel()>=10;
+const rustOK=()=>brWins>=3||myLevel()>=20,fishOK=()=>rgWins>=1||myLevel()>=40,idolOK=()=>idolWon||myLevel()>=60;
 const monLocked=v=>v<0||v>6||v===5||(v===1&&!rustOK())||(v===2&&!fishOK())||(v===3&&!idolOK())||(v===6&&!isOwner());
 function paintMonSel(){const sel=$('#monsel');sel.innerHTML='';[['0','Canyon Raptor'],['1',rustOK()?'The Rustgrip':'The Rustgrip (locked)'],['2',fishOK()?'The Fish Golem':'The Fish Golem (locked)'],['3',idolOK()?'The Hollow Idol':'The Hollow Idol (locked)'],['4','The Merrymaker'],...(isOwner()?[['6','\u2605 HATE (owner only)']]:[])].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;if(monLocked(+v))o.disabled=true;sel.appendChild(o);});
   if(monLocked(monPick))monPick=0;sel.value=String(monPick);
@@ -4603,11 +4603,11 @@ function viewFrame(){const now=performance.now(),dt=Math.min(0.05,(now-(VIEW.las
   VIEW.cam.aspect=innerWidth/innerHeight;VIEW.cam.updateProjectionMatrix();renderer.render(VIEW.sc,VIEW.cam);}
 
 // ---------- levels and XP ----------
-// XP is saved with your stats (and your account). Level 1 needs 100 XP, and each level after needs 50 more than the last.
+// XP is saved with your stats (and your account). Level 1 needs 100 XP, and each level after needs 10 more than the last.
 // You get XP by shelving boxes in the lobby safe zone, surviving rounds, ripping lizards, winning as the monster and reaching summits.
-// The locked monsters unlock at levels: Rustgrip at 3, Fish Golem at 6, Hollow Idol at 10.
-var LV_UNLOCK=[[3,1,'The Rustgrip'],[6,2,'The Fish Golem'],[10,3,'The Hollow Idol']];
-function lvInfo(xp){xp=Math.max(0,xp|0);let lv=1,need=100;while(xp>=need){xp-=need;lv++;need=100+50*(lv-1);}return {lv,into:xp,need};}
+// The locked monsters unlock at levels: Rustgrip at 20, Fish Golem at 40, Hollow Idol at 60 (a new monster every 20 levels).
+var LV_UNLOCK=[[20,1,'The Rustgrip'],[40,2,'The Fish Golem'],[60,3,'The Hollow Idol']];
+function lvInfo(xp){xp=Math.max(0,xp|0);let lv=1,need=100;while(xp>=need){xp-=need;lv++;need=100+10*(lv-1);}return {lv,into:xp,need};}
 function myLevel(){let x=0;try{x=(myStats&&myStats.xp)|0;}catch(e){}return lvInfo(x).lv;}
 function addXP(n,why){if(!n)return;const before=myLevel();myStats.xp=((myStats.xp|0)+n)|0;try{localStorage.setItem('gila-stats',JSON.stringify(myStats));}catch(e){}acctDirty();
   const after=myLevel();xpPop('+'+n+' XP'+(why?' · '+why:''));
