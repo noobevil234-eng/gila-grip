@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796423118';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796423549';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -1702,7 +1702,9 @@ const gorillaOn=()=>XR.on&&(P.it?monGorilla&&(RG()||IDOL()||SAW()||STITCH()||(HA
 function gtHand(i){const k=xrSide(i?'right':'left');if(k<0||armGone(P.lost|0,i?1:-1))return null;const g=XR.grip[k];if(!g)return null;g.updateMatrixWorld(true);return g.getWorldPosition(GT.tmp[i]);}
 function gtBuzz(i,v,ms){const k=xrSide(i?'right':'left');const gp=k>=0?XR.gp[k]:null;try{const a=gp&&gp.hapticActuators&&gp.hapticActuators[0];if(a&&a.pulse)a.pulse(v,ms);}catch(e){}}
 const GT_DROP=0.55;   // real metres: the ground sits this far above your real floor, so your hands reach it
-function gorillaMove(dt,bodyR,bodyY){bodyY+=GT_DROP*(rig.scale.y||1);
+const GTH={eye:1.45};
+function gtDrop(){const e=camera.position.y;if(e>0.8&&e<2.3)GTH.eye=Math.max(GTH.eye*0.9995,e);return clamp(GTH.eye*0.5,0.5,0.95);}   // hanging hands are about half your eye height off the floor
+function gorillaMove(dt,bodyR,bodyY){bodyY+=gtDrop()*(rig.scale.y||1);
   const frozen=P.stun>0||idolFrozen(),had=!!(GT.anch[0]||GT.anch[1]);
   if(!had){P.vel.y-=G*dt;rig.position.addScaledVector(P.vel,dt);}
   rig.updateMatrixWorld(true);
@@ -2458,6 +2460,7 @@ function announceRound(){
 const handsOf=p=>p===P?P.hands.map(h=>h.world):p.isR?p.handPos:null;
 // second monster: the Rustgrip, unlocked by winning 3 rounds as the monster in the backrooms
 let idolWon=(()=>{try{return localStorage.getItem('gila-idol')==='1';}catch(e){return false;}})();
+const MON_ORDER=[0,1,2,3,4,7,6],MON_NAMES={0:'Canyon Raptor',1:'The Rustgrip',2:'The Fish Golem',3:'The Hollow Idol',4:'The Merrymaker',6:'\u2605 HATE',7:'The Stitcher'};
 let brWins=0,rgWins=0,monPick=0;try{brWins=parseInt(localStorage.getItem('gila-brw')||'0')|0;rgWins=parseInt(localStorage.getItem('gila-rgw')||'0')|0;monPick=parseInt(localStorage.getItem('gila-mon')||'0')|0;}catch(e){}
 const rustOK=()=>brWins>=3||myLevel()>=20,fishOK=()=>rgWins>=1||myLevel()>=40,idolOK=()=>idolWon||myLevel()>=60;
 const monLocked=v=>v<0||v>7||v===5||!isOwner()&&((v===7&&!(myLevel()>=80||isOwner()))||(v===1&&!rustOK())||(v===2&&!fishOK())||(v===3&&!idolOK())||(v===6&&!isOwner()));
@@ -3837,7 +3840,8 @@ function pcDraw(){if(!PC.cv){PC.cv=document.createElement('canvas');PC.cv.width=
   x.font='bold 34px sans-serif';btn('tab0',24,14,300,58,'BE THE MONSTER',PC.tab===0);btn('tab1',340,14,260,58,'COSMETICS',PC.tab===1);btn('tab2',616,14,224,58,'KEYBOARD',PC.tab===2);btn('tab3',852,14,152,58,'ACCOUNT',PC.tab===3);
   if(PC.tab===0){x.fillStyle='#7dffb0';x.font='bold 40px sans-serif';x.fillText('Pick a game mode',60,138);
     x.font='bold 42px sans-serif';btn('play',60,156,904,100,'▶  BE THE MONSTER',false);
-    x.fillStyle='#b8c4cc';x.font='22px sans-serif';x.fillText('One player (or bot) becomes a monster and hunts the rest. Pick it in the menu (Esc).',60,284);
+    x.font='bold 26px sans-serif';btn('monPrev',60,262,80,40,'\u25C0',false);btn('monNext',620,262,80,40,'\u25B6',false);x.fillStyle='#ffd27a';x.font='bold 26px sans-serif';x.textAlign='center';x.fillText('Monster: '+MON_NAMES[monPick],380,292);x.textAlign='left';
+    x.fillStyle='#8a98a2';x.font='18px sans-serif';x.fillText(lvText(),720,290);
     x.font='bold 42px sans-serif';btn('splash',60,304,904,100,"▶  DON'T SPLASH",false);
     x.fillStyle='#b8c4cc';x.font='22px sans-serif';x.fillText('Cross a huge pool on floating junk. Splash and the octopus grabs you.',60,432);
     x.font='bold 42px sans-serif';btn('roul',60,452,904,100,'▶  RUSSIAN ROULETTE',false);
@@ -3937,6 +3941,7 @@ function kbGoLobby(code){
 function pcPick(ndcX,ndcY){if(!PC.mesh)return -1;_pcv.set(ndcX,ndcY);pcRay.setFromCamera(_pcv,camera);const h=pcRay.intersectObject(PC.mesh)[0];if(!h||h.distance>4.5||!h.uv)return -1;
   const px=h.uv.x*PC.w,py=(1-h.uv.y)*PC.h;return PC.btns.findIndex(b=>px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h);}
 function pcUse(i){const b=PC.btns[i];if(!b)return false;const id=b.id;tickSound();
+  if(id==='monPrev'||id==='monNext'){const L=MON_ORDER.filter(v=>!monLocked(v));let k=L.indexOf(monPick);k=(k<0?0:k+(id==='monNext'?1:-1)+L.length)%L.length;monPick=L[k];try{localStorage.setItem('gila-mon',String(monPick));}catch(e){}if(!P.it)P.mt=monPick;try{$('#monsel').value=String(monPick);paintMonHelp();}catch(e){}banner('Monster: '+MON_NAMES[monPick]);}
   if(id==='tab0')PC.tab=0;else if(id==='tab1')PC.tab=1;else if(id==='tab3'){PC.tab=3;if(KB.mode!=='user'&&KB.mode!=='pass')KB.mode='user';}else if(id==='acU'){KB.mode='user';}else if(id==='acP'){KB.mode='pass';}else if(id==='acLI'){acctLogin(ACC.u,ACC.p);}else if(id==='acSU'){acctSignup(ACC.u,ACC.p);}else if(id==='acLO'){acctLogout();}else if(id==='acCL'){ACC.u='';ACC.p='';}else if(id==='tab2'){if(PC.tab!==2)kbOpen();PC.tab=2;}else if(id==='play'){lobbyStart(0);}else if(id==='splash'){lobbyStart(1);}else if(id==='roul'){lobbyStart(2);}
   else if(id[0]==='k')kbKey(id);
   else if(id.startsWith('hat')){myCos[0]=+id.slice(3);saveCos();}else if(id.startsWith('acc')){myCos[1]=+id.slice(3);saveCos();}else if(id.startsWith('col'))setMyCol(SWATCH[+id.slice(3)]);
