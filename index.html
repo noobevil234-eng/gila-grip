@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796403256';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796403688';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -128,6 +128,8 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 #tmodels{pointer-events:auto;margin-top:8px;padding:8px 18px;border-radius:999px;border:3px solid #3d1a10;background:#5a3a2a;color:#fff3d6;font:400 16px Bungee,Impact,sans-serif;cursor:pointer}
 #tsnow{position:absolute;inset:0;overflow:hidden;pointer-events:none;display:none}#tsnow i{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.85;animation:tsf linear infinite}
 @keyframes tsf{to{transform:translate3d(30px,105vh,0)}}#txmas{font:400 clamp(18px,4vw,26px) Bungee,Impact,sans-serif;color:#ff4a4a;text-shadow:0 0 12px rgba(255,80,80,.6),2px 2px 0 #0a4a1a;margin-top:-6px;display:none}
+#xppop{position:fixed;left:50%;top:40%;transform:translateX(-50%);font:400 26px Bungee,Impact,sans-serif;color:#7dffb0;text-shadow:0 2px 6px #000;pointer-events:none;opacity:0}#xppop.go{animation:xpu 1.4s ease-out}
+@keyframes xpu{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-60px)}}
 #tmenu{right:14px;top:12px;width:52px;height:52px;border-radius:12px;background:rgba(43,18,11,.6);color:#f2c891;font-size:22px}
 #rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:#2b120b;font:400 22px Bungee,sans-serif;color:#f2c891}
 @media(pointer:coarse) and (orientation:portrait){body.playing #rot{display:grid}}
@@ -139,7 +141,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 <body>
 <div id="vig"></div><div id="goo"></div><div id="blood"></div><div id="eyeL" class="eyeh"></div><div id="eyeR" class="eyeh"></div><div id="blind"></div><div id="zaw"></div><div id="stone"></div><div id="bscreen"></div><div id="lids"></div><div id="wardrobe"><h2>Wardrobe</h2><p>Try on a look. It saves on this device and other players see it.</p><h3>Hats</h3><div class="wd" id="wd-hat"></div><h3>Accessories</h3><div class="wd" id="wd-acc"></div><h3>Colour</h3><div class="wd" id="wd-col"></div><p class="wdtip">Check the mirror on the east wall to see yourself.</p><button id="wd-close">Done</button></div><div id="rage"></div><div id="blinkui"><span id="blinktx">Eyes</span><div class="bar"><div class="fill" id="blinkfill"></div></div></div>
 <div id="wrongway">&#8635; WRONG WAY<small>The lizards are behind you. Turn around!</small></div><button id="ownb" type="button" title="Owner tools">&#9733;</button><div id="ownp"><b>&#9733; OWNER</b><button id="own_kick" type="button"></button><button id="own_ban" type="button"></button><button id="own_fly" type="button"></button><button id="own_god" type="button"></button><div class="ou"><input id="ownuser" maxlength="14" placeholder="Username"><button id="ownunban" type="button">Unban</button></div><small>Keys: K kick hammer · L ban hammer · V fly · O god mode. Fly: Space up, C down.</small></div><div id="hud"><div class="t" id="htime">2:00</div><div id="hstat">Get ready</div><div id="hgear"></div></div>
-<div id="banner"></div><div id="heart" aria-live="polite"><button id="hbtn" aria-label="Pump your heart"><span id="hring"></span><span id="hicon">&#10084;</span></button><div id="hlbl">Press H on the beat</div><div id="hbar"><i></i></div></div><div id="xhair" aria-hidden="true"></div>
+<div id="banner"></div><div id="xppop"></div><div id="heart" aria-live="polite"><button id="hbtn" aria-label="Pump your heart"><span id="hring"></span><span id="hicon">&#10084;</span></button><div id="hlbl">Press H on the beat</div><div id="hbar"><i></i></div></div><div id="xhair" aria-hidden="true"></div>
 <div id="hint">WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu</div>
 <div id="touch"><div id="stick"><div id="knob"></div></div><button class="tb" id="tjump">Jump</button><button class="tb" id="tshoot">Shoot</button><button class="tb" id="tspirit">Dash</button><button class="tb" id="tstop">Tail</button><button class="tb" id="tgrab">Grab</button><button class="tb" id="tcat">Cat</button><button class="tb" id="tblink">Blink</button><button class="tb" id="tmode">Start</button><button class="tb" id="twd">Wardrobe</button><button class="tb" id="tmenu" aria-label="Menu">&#9776;</button></div>
 <div id="rot">Turn your phone sideways to play</div>
@@ -570,6 +572,7 @@ function buildWarehouse(){
   addW(new THREE.Mesh(merge(WL,1/2),lp({map:T.metal,roughness:0.55,metalness:0.35})),true,true);addW(new THREE.Mesh(merge(PR),lp()),true,true);addW(new THREE.Mesh(merge(CR,1/1.1),lp({map:T.crate,roughness:0.9})),true,true);
   addW(new THREE.Mesh(merge(LT),perMap(new THREE.MeshBasicMaterial({vertexColors:true}))),false,false);
   PK_SPOTS.length=0;
+  try{buildShelf();}catch(e){console.warn(e);}
   if(XMAS_SEASON)try{buildXmasLobby(r=>{for(let k=0;k<60;k++){const x=6+Math.random()*16,z=8+Math.random()*16;if(cols.every(c=>c.t!=='b'||x<c.min.x-r||x>c.max.x+r||z<c.min.z-r||z>c.max.z+r))return [x,z];}return null;});}catch(e){console.warn(e);}
 }
 function kioskTex(){if(kioskTex.t)return kioskTex.t;const c=document.createElement('canvas');c.width=256;c.height=180;const x=c.getContext('2d');x.fillStyle='#0d1a14';x.fillRect(0,0,256,180);x.fillStyle='#2fbf6a';x.font='bold 22px sans-serif';x.fillText('GAME MODES',50,34);
@@ -1311,18 +1314,21 @@ const GRAB={held:[null,null],hv:[new V3(),new V3()],hp:[new V3(),new V3()],want:
 function corpseList(){const a=[];for(const b of bots)if(b.active&&!b.it&&!alive(b)&&b.g.visible)a.push(b);for(const r of remotes.values())if(!r.it&&!alive(r)&&r.g.visible)a.push(r);return a;}
 function corpseAt(b){if(!b.corpse)b.corpse={pos:b.g.position.clone(),v:new V3(),held:false,tilt:0};return b.corpse;}
 function carryFind(hp,reach){let best=null,bd=reach;
+  for(const bx of BOXG.boxes){if(!bx.m.visible||bx.held||bx.slot>=0)continue;const q=bx.pos.distanceTo(hp)-0.1;if(q<bd){bd=q;best={k:'x',o:bx};}}
   for(const d of debris){if(!d.part||d.held)continue;const q=d.m.position.distanceTo(hp);if(q<bd){bd=q;best={k:'d',o:d};}}
   for(const o of gutsList){if(o.held)continue;const q=o.g.position.distanceTo(hp)-0.15;if(q<bd){bd=q;best={k:'g',o};}}
   for(const b of corpseList()){const c=b.corpse?b.corpse.pos:b.g.position;_gq.copy(c);_gq.y+=0.15;const q=_gq.distanceTo(hp)-0.3;if(q<bd){bd=q;best={k:'c',o:b};}}
   return best;}
-function carryValid(H){return H.k==='d'?debris.includes(H.o):H.k==='g'?gutsList.includes(H.o):!alive(H.o)&&H.o.g.visible&&(bots.includes(H.o)?H.o.active:[...remotes.values()].includes(H.o));}
+function carryValid(H){return H.k==='x'?BOXG.boxes.includes(H.o)&&lobby:H.k==='d'?debris.includes(H.o):H.k==='g'?gutsList.includes(H.o):!alive(H.o)&&H.o.g.visible&&(bots.includes(H.o)?H.o.active:[...remotes.values()].includes(H.o));}
 function carryTake(i,H){GRAB.held[i]=H;
-  if(H.k==='d'){H.o.held=true;H.o.life=Math.max(H.o.life,45);H.o.m.scale.setScalar(Math.max(H.o.m.scale.x,0.01));}
+  if(H.k==='x'){H.o.held=true;}
+  else if(H.k==='d'){H.o.held=true;H.o.life=Math.max(H.o.life,45);H.o.m.scale.setScalar(Math.max(H.o.m.scale.x,0.01));}
   else if(H.k==='g'){H.o.held=true;H.o.life=90;H.o.t=Math.max(H.o.t,1);if(!H.o.v)H.o.v=new V3();}
   else corpseAt(H.o).held=true;
   squish(0.5);if(XR.on)gtBuzz(i<0?0:i,0.4,40);}
 function carryDrop(i,throwV){const H=GRAB.held[i];GRAB.held[i]=null;if(!H)return;
-  if(H.k==='d'){H.o.held=false;H.o.v.copy(throwV);H.o.w.set(rnd()-0.5,rnd()-0.5,rnd()-0.5).multiplyScalar(4+throwV.length());}
+  if(H.k==='x'){H.o.held=false;H.o.vel.copy(throwV);const sl=boxFreeSlot(H.o.pos,0.75);if(sl)boxShelve(H.o,sl);}
+  else if(H.k==='d'){H.o.held=false;H.o.v.copy(throwV);H.o.w.set(rnd()-0.5,rnd()-0.5,rnd()-0.5).multiplyScalar(4+throwV.length());}
   else if(H.k==='g'){H.o.held=false;H.o.v.copy(throwV);}
   else{const c=corpseAt(H.o);c.held=false;c.v.copy(throwV);}}
 function squish(v){if(!ac)return;tap(0.18*v);}
@@ -1338,7 +1344,8 @@ function carryStep(dt){
       if(tv.length()>16)tv.setLength(16);carryDrop(i,tv);}
     GRAB.want[i]=want;
     const H=GRAB.held[i];if(!H)continue;if(!carryValid(H)||!can){carryDrop(i,_gr.set(0,0,0));continue;}
-    if(H.k==='d'){H.o.m.position.copy(hp);H.o.v.set(0,0,0);H.o.m.rotation.y+=dt*0.5;}
+    if(H.k==='x'){H.o.pos.copy(hp);H.o.pos.y-=0.12;H.o.vel.set(0,0,0);}
+    else if(H.k==='d'){H.o.m.position.copy(hp);H.o.v.set(0,0,0);H.o.m.rotation.y+=dt*0.5;}
     else if(H.k==='g'){H.o.g.position.copy(hp);H.o.g.position.y-=0.05;H.o.v.set(0,0,0);}
     else{const c=corpseAt(H.o);c.pos.copy(hp);c.pos.y-=0.35;c.v.set(0,0,0);}}
   // loose guts and thrown bodies fall and land
@@ -2328,11 +2335,11 @@ const handsOf=p=>p===P?P.hands.map(h=>h.world):p.isR?p.handPos:null;
 // second monster: the Rustgrip, unlocked by winning 3 rounds as the monster in the backrooms
 let idolWon=(()=>{try{return localStorage.getItem('gila-idol')==='1';}catch(e){return false;}})();
 let brWins=0,rgWins=0,monPick=0;try{brWins=parseInt(localStorage.getItem('gila-brw')||'0')|0;rgWins=parseInt(localStorage.getItem('gila-rgw')||'0')|0;monPick=parseInt(localStorage.getItem('gila-mon')||'0')|0;}catch(e){}
-const rustOK=()=>brWins>=3,fishOK=()=>rgWins>=1,idolOK=()=>idolWon;
+const rustOK=()=>brWins>=3||myLevel()>=3,fishOK=()=>rgWins>=1||myLevel()>=6,idolOK=()=>idolWon||myLevel()>=10;
 const monLocked=v=>v<0||v>6||v===5||(v===1&&!rustOK())||(v===2&&!fishOK())||(v===3&&!idolOK())||(v===6&&!isOwner());
 function paintMonSel(){const sel=$('#monsel');sel.innerHTML='';[['0','Canyon Raptor'],['1',rustOK()?'The Rustgrip':'The Rustgrip (locked)'],['2',fishOK()?'The Fish Golem':'The Fish Golem (locked)'],['3',idolOK()?'The Hollow Idol':'The Hollow Idol (locked)'],['4','The Merrymaker'],...(isOwner()?[['6','\u2605 HATE (owner only)']]:[])].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;if(monLocked(+v))o.disabled=true;sel.appendChild(o);});
   if(monLocked(monPick))monPick=0;sel.value=String(monPick);
-  $('#monlock').textContent=!rustOK()?'Win '+Math.max(0,3-brWins)+' more round'+(3-brWins===1?'':'s')+' as the monster in the Backrooms to unlock the Rustgrip':!fishOK()?'Win a round as the Rustgrip in the Backrooms to unlock the Fish Golem':'';if(!idolOK())$('#monlock').textContent+=($('#monlock').textContent?' · ':'')+'Finish a round as the monster without killing anyone to unlock the Hollow Idol';P.mt=monPick;}
+  {const nx=(LV_UNLOCK||[]).filter(u=>monLocked(u[1]));$('#monlock').textContent=lvText()+(nx.length?' · Next: '+nx.map(u=>u[2]+' at level '+u[0]).join(', '):'');}P.mt=monPick;}
 const MON_HELP=[["Watch out for the Canyon Raptor's tail swing: it sweeps sideways and slices anyone it hits in half.","Monster (Canyon Raptor): WASD or the stick walks, Shift sprints, click, F or Rip tears off a part, E or Tail swings the tail."],
   ["Watch out for the Rustgrip's hook: it grabs a lizard from a distance and reels them in, or yanks the Rustgrip over to a wall.","Monster (Rustgrip): WASD or the stick walks, Shift runs, click, F or Rip tears off a part, Q, right-click or Hook fires the hook."],
   ["Watch out for the Fish Golem: its thrown cleavers rip parts off, and if it lands a jump on you, you get crushed flat.","Monster (Fish Golem): WASD or the stick walks, Shift sprints, click, F or Rip tears off a part, Q, right-click or Knife throws the cleaver, Space jumps (land on lizards to crush them)."],
@@ -3527,7 +3534,7 @@ let state='menu';
 function hud(){
   {const tj=$('#tjump');if(tj&&tj.textContent==='Self'&&!(TH.roul&&!lobby))tj.textContent='Jump';}
   {const show=lobby&&state==='desk'&&inSafe(P.pos);$('#tmode').style.display='none';$('#twd').style.display='none';$('#tmode').textContent='Start: Be the Monster';}
-  if(lobby){$('#htime').textContent='Lobby';$('#hstat').textContent='Warehouse lobby'+(lobbyPeers.size?' · '+(lobbyPeers.size+1)+' players here':'');
+  if(lobby){$('#htime').textContent='Lobby · '+lvText();$('#hstat').textContent='Warehouse lobby'+(lobbyPeers.size?' · '+(lobbyPeers.size+1)+' players here':'');
     $('#hgear').textContent=inSafe(P.pos)?'You are in the safe room. Walk up to the computer and '+(isTouch?'tap':'click')+' its screen to play or change your look':'DANGER: the monsters hunt anyone outside the safe room';
     const ht='WASD walk · Shift run · Space jump · Click the computer screen in the safe room · Esc menu';if($('#hint').textContent!==ht)$('#hint').textContent=ht;return;}
   if(TH.roul&&!lobby){rouHud();return;}
@@ -3674,7 +3681,7 @@ function mirrorStep(dt){if(!lobby||state!=='desk'||!mirrorMesh||!mirrorMesh.pare
   mirrorMesh.visible=false;const was=renderer.getRenderTarget(),xe=renderer.xr.enabled;renderer.xr.enabled=false;renderer.setRenderTarget(mirrorRT);renderer.render(scene,mirrorCam);renderer.xr.enabled=xe;renderer.setRenderTarget(was);mirrorMesh.visible=true;}
 // stats and the leaderboard
 let myStats=(()=>{try{return Object.assign({surv:0,kills:0,monWins:0,summits:0,caught:0},JSON.parse(localStorage.getItem('gila-stats')||'{}'));}catch(e){return {surv:0,kills:0,monWins:0,summits:0,caught:0};}})();
-function bumpStat(k,n){myStats[k]=(myStats[k]||0)+(n||1);try{localStorage.setItem('gila-stats',JSON.stringify(myStats));}catch(e){}acctDirty();}
+function bumpStat(k,n){myStats[k]=(myStats[k]||0)+(n||1);try{localStorage.setItem('gila-stats',JSON.stringify(myStats));}catch(e){}acctDirty();const xp={kills:15,surv:40,monWins:60,summits:30}[k];if(xp)addXP(xp*(n||1),{kills:'rip',surv:'survived',monWins:'monster win',summits:'summit'}[k]);}
 let lbTex=null,lbTexT=0;
 function drawLeaderboard(){if(!lbTex)return;const c=lbTex.image,x=c.getContext('2d');x.fillStyle='#14181c';x.fillRect(0,0,c.width,c.height);x.strokeStyle='#e8c22a';x.lineWidth=6;x.strokeRect(6,6,c.width-12,c.height-12);
   x.fillStyle='#e8c22a';x.font='bold 34px sans-serif';x.fillText('LEADERBOARD',24,50);x.fillStyle='#cfd6dc';x.font='22px sans-serif';
@@ -4594,6 +4601,52 @@ function viewFrame(){const now=performance.now(),dt=Math.min(0.05,(now-(VIEW.las
   const t=VIEW.tgt||new V3(0,1,0),cp=Math.cos(VIEW.pitch);VIEW.cam.position.set(t.x+Math.sin(VIEW.yaw)*cp*VIEW.dist,t.y+Math.sin(VIEW.pitch)*VIEW.dist,t.z+Math.cos(VIEW.yaw)*cp*VIEW.dist);VIEW.cam.lookAt(t);
   if(HTB.screen)HTB.screen.draw(HTB.screen,now/1000),HTB.screen.tex.needsUpdate=true;
   VIEW.cam.aspect=innerWidth/innerHeight;VIEW.cam.updateProjectionMatrix();renderer.render(VIEW.sc,VIEW.cam);}
+
+// ---------- levels and XP ----------
+// XP is saved with your stats (and your account). Level 1 needs 100 XP, and each level after needs 50 more than the last.
+// You get XP by shelving boxes in the lobby safe zone, surviving rounds, ripping lizards, winning as the monster and reaching summits.
+// The locked monsters unlock at levels: Rustgrip at 3, Fish Golem at 6, Hollow Idol at 10.
+var LV_UNLOCK=[[3,1,'The Rustgrip'],[6,2,'The Fish Golem'],[10,3,'The Hollow Idol']];
+function lvInfo(xp){xp=Math.max(0,xp|0);let lv=1,need=100;while(xp>=need){xp-=need;lv++;need=100+50*(lv-1);}return {lv,into:xp,need};}
+function myLevel(){let x=0;try{x=(myStats&&myStats.xp)|0;}catch(e){}return lvInfo(x).lv;}
+function addXP(n,why){if(!n)return;const before=myLevel();myStats.xp=((myStats.xp|0)+n)|0;try{localStorage.setItem('gila-stats',JSON.stringify(myStats));}catch(e){}acctDirty();
+  const after=myLevel();xpPop('+'+n+' XP'+(why?' · '+why:''));
+  if(after>before){const un=LV_UNLOCK.filter(u=>u[0]>before&&u[0]<=after).map(u=>u[2]);banner('LEVEL UP! Level '+after+(un.length?' · Unlocked '+un.join(', '):''),true);chirp(true);try{paintMonSel();paintMonHelp();}catch(e){}}}
+function xpPop(t){const el=$('#xppop');if(!el)return;el.textContent=t;el.classList.remove('go');void el.offsetWidth;el.classList.add('go');}
+function lvText(){let x=0;try{x=myStats.xp|0;}catch(e){}const i=lvInfo(x);return 'Level '+i.lv+' · '+i.into+'/'+i.need+' XP';}
+// ---------- the lobby mini game: carry boxes from the safe zone pile onto the shelves for XP ----------
+var BOXG={boxes:[],slots:[],shelf:null,built:false};
+function boxTex(){const cv=document.createElement('canvas');cv.width=cv.height=128;const x=cv.getContext('2d');x.fillStyle='#b98a52';x.fillRect(0,0,128,128);
+  for(let i=0;i<400;i++){x.fillStyle='rgba(90,60,30,'+Math.random()*0.15+')';x.fillRect(Math.random()*128,Math.random()*128,2,1);}
+  x.fillStyle='#d9c08a';x.fillRect(0,56,128,16);x.fillStyle='rgba(60,40,20,.7)';x.font='bold 18px sans-serif';x.fillText('THIS',14,36);x.fillText('SIDE UP',14,104);x.strokeStyle='rgba(60,40,20,.6)';x.lineWidth=3;x.beginPath();x.moveTo(98,40);x.lineTo(98,20);x.lineTo(90,30);x.moveTo(98,20);x.lineTo(106,30);x.stroke();
+  const t=new THREE.CanvasTexture(cv);t.anisotropy=8;return t;}
+function boxesBuild(){if(BOXG.built)return;BOXG.built=true;const mat=new THREE.MeshStandardMaterial({map:boxTex(),roughness:0.85});
+  for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.44,0.44),mat);m.castShadow=HQ;m.receiveShadow=HQ;m.visible=false;scene.add(m);BOXG.boxes.push({m,pos:new V3(),vel:new V3(),held:false,slot:-1,back:0,i});}
+  BOXG.boxes.forEach(b=>boxHome(b));}
+function boxHome(b){const a=b.i/6*Math.PI*2;b.pos.set(SAFE.x+Math.cos(a)*1.4,0.22+(b.i%2)*0.44,SAFE.z+Math.sin(a)*1.4);b.vel.set(0,0,0);b.slot=-1;b.held=false;b.m.rotation.set(0,a,0);}
+// the shelf: steel uprights and wooden boards, 3 levels of 4 slots, at the edge of the safe zone; built with the lobby (its colliders live with the map)
+function buildShelf(){const g=new THREE.Group(),steel=new THREE.MeshStandardMaterial({color:0x3a6ac0,roughness:0.5,metalness:0.4}),wood=new THREE.MeshStandardMaterial({color:0xa07040,roughness:0.8});
+  // find a clear spot on the edge of the safe zone
+  let at=null;for(let k=0;k<24&&!at;k++){const a=k/24*Math.PI*2+0.3,x=SAFE.x+Math.cos(a)*(SAFE.r-1.2),z=SAFE.z+Math.sin(a)*(SAFE.r-1.2),r=1.6;
+    if(cols.every(c=>c.t!=='b'||x<c.min.x-r||x>c.max.x+r||z<c.min.z-r||z>c.max.z+r))at=[x,z,a];}
+  if(!at)at=[SAFE.x,SAFE.z-SAFE.r+1.2,-Math.PI/2];
+  const [x,z,a]=at,yaw=Math.atan2(Math.cos(a),Math.sin(a))+Math.PI;g.position.set(x,0,z);g.rotation.y=yaw;
+  for(const sx of [-1.25,1.25])for(const sz of [-0.28,0.28]){const u=new THREE.Mesh(new THREE.BoxGeometry(0.06,2.1,0.06),steel);u.position.set(sx,1.05,sz);g.add(u);}
+  const lv=[0.05,0.7,1.35,2.0];lv.forEach(y=>{const b=new THREE.Mesh(new THREE.BoxGeometry(2.6,0.05,0.62),wood);b.position.y=y;g.add(b);const f=new THREE.Mesh(new THREE.BoxGeometry(2.6,0.06,0.04),steel);f.position.set(0,y,0.31);g.add(f);});
+  const cv=document.createElement('canvas');cv.width=512;cv.height=96;const c2=cv.getContext('2d');c2.fillStyle='#f2c318';c2.fillRect(0,0,512,96);c2.fillStyle='#1a1a1a';c2.font='bold 44px sans-serif';c2.textAlign='center';c2.fillText('SHELVE BOXES = XP',256,62);
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.45),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv)}));sign.position.set(0,2.35,0.32);g.add(sign);
+  g.traverse(o=>{if(o.isMesh){o.castShadow=HQ;o.receiveShadow=HQ;}});addW(g,false,false);g.updateMatrixWorld(true);
+  // colliders for the boards and uprights, and the 12 slots (world positions)
+  BOXG.slots=[];for(const y of lv.slice(0,3))for(let k=0;k<4;k++){const lp=new V3(-0.9+k*0.6,y+0.25,0);BOXG.slots.push({p:lp.applyMatrix4(g.matrixWorld),box:null});}
+  const bb=new THREE.Box3().setFromObject(g);cols.push({t:'b',min:new V3(bb.min.x,0,bb.min.z),max:new V3(bb.max.x,0.07,bb.max.z)});
+  BOXG.shelf=g;BOXG.slots.forEach(sl=>sl.box=null);BOXG.boxes.forEach(b=>boxHome(b));}
+function boxFreeSlot(p,reach){let best=null,bd=reach;for(const sl of BOXG.slots){if(sl.box)continue;const d=sl.p.distanceTo(p);if(d<bd){bd=d;best=sl;}}return best;}
+function boxShelve(b,sl){sl.box=b;b.slot=BOXG.slots.indexOf(sl);b.pos.copy(sl.p);b.vel.set(0,0,0);b.back=30;b.m.rotation.set(0,BOXG.shelf?BOXG.shelf.rotation.y:0,0);chirp(true);addXP(10,'box shelved');}
+function boxStep(dt){const on=lobby&&state==='desk';if(on)boxesBuild();for(const b of BOXG.boxes){b.m.visible=on;if(!on)continue;
+    if(b.slot>=0){if((b.back-=dt)<=0){const sl=BOXG.slots[b.slot];if(sl)sl.box=null;boxHome(b);}else{b.m.position.copy(b.pos);continue;}}
+    if(!b.held){b.vel.y-=G*dt;b.pos.addScaledVector(b.vel,dt);_gq.copy(b.pos);if(resolve(_gq,0.22,_n)){b.pos.copy(_gq);const vn=b.vel.dot(_n);if(vn<0)b.vel.addScaledVector(_n,-vn*1.3);b.vel.multiplyScalar(0.8);}
+      if(b.pos.y<-5)boxHome(b);const sl=boxFreeSlot(b.pos,0.38);if(sl&&b.vel.length()<5)boxShelve(b,sl);}
+    b.m.position.copy(b.pos);}}
 // ---------- the VR menu: a small panel that floats in front of you ----------
 const VRM={open:false,mesh:null,cv:null,tex:null,hov:-1,items:[]};
 function vrMenuItems(){return [['Resume','resume'],...(isOwner()?['kick','ban','fly','god'].map(k=>['\u2605 '+ownLabel(k),'own:'+k]):[]),...(needLogin()?[['Log in / Sign up','login']]:[]),[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
@@ -4686,7 +4739,7 @@ function frame(){
   if(state!=='menu')fingerStep(dt);
   backroomsStep();
   P.hands.forEach(h=>h.mesh.visible=state!=='menu'&&!dead&&!armGone(P.lost,h.side)&&!SAW()&&!(TH.pool&&P.it));fpArmsStep();
-  snowStep(dt);xmasLights();netStep(dt);vrMonGrabStep(dt);if(HATE()&&!lobby&&state==='desk'){if(!HTB.on)hateStart();hateAI(dt);}else if(HTB.on)HTB.on=false;voiceStep(dt);acctStep(dt);roleStep(dt);ownStep(dt);
+  snowStep(dt);xmasLights();boxStep(dt);netStep(dt);vrMonGrabStep(dt);if(HATE()&&!lobby&&state==='desk'){if(!HTB.on)hateStart();hateAI(dt);}else if(HTB.on)HTB.on=false;voiceStep(dt);acctStep(dt);roleStep(dt);ownStep(dt);
   for(const p of parts)p.immune-=dt;
   const k=1-Math.exp(-12*dt);
   if(lobby&&state==='desk'){lobbyMonStep(dt);}
