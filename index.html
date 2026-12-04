@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796410700';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796414826';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -129,6 +129,13 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 #tmodels{pointer-events:auto;margin-top:8px;padding:8px 18px;border-radius:999px;border:3px solid #3d1a10;background:#5a3a2a;color:#fff3d6;font:400 16px Bungee,Impact,sans-serif;cursor:pointer}
 #tsnow{position:absolute;inset:0;overflow:hidden;pointer-events:none;display:none}#tsnow i{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.85;animation:tsf linear infinite}
 @keyframes tsf{to{transform:translate3d(30px,105vh,0)}}#txmas{font:400 clamp(18px,4vw,26px) Bungee,Impact,sans-serif;color:#ff4a4a;text-shadow:0 0 12px rgba(255,80,80,.6),2px 2px 0 #0a4a1a;margin-top:-6px;display:none}
+#ann{position:fixed;left:50%;top:26%;transform:translate(-50%,-50%);font:400 54px Bungee,Impact,sans-serif;letter-spacing:2px;color:#ff3030;-webkit-text-stroke:2px #1a0000;text-shadow:0 0 18px rgba(255,0,0,.7),0 4px 0 #000;pointer-events:none;opacity:0;z-index:30;white-space:nowrap}
+#ann.go{animation:annA 1.6s ease-out}
+@media(max-width:700px){#ann{font-size:32px}}
+@keyframes annA{0%{opacity:0;transform:translate(-50%,-50%) scale(2.6) rotate(-6deg)}12%{opacity:1;transform:translate(-50%,-50%) scale(0.92) rotate(2deg)}20%{transform:translate(-50%,-50%) scale(1.05) rotate(-1deg)}75%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-60%) scale(1.1)}}
+#ripfl{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(255,0,0,0) 40%,rgba(200,0,0,.85) 100%);opacity:0;z-index:29}
+#ripfl.go{animation:rfA .6s ease-out forwards}
+@keyframes rfA{0%{}100%{opacity:0}}
 #xppop{position:fixed;left:50%;top:40%;transform:translateX(-50%);font:400 26px Bungee,Impact,sans-serif;color:#7dffb0;text-shadow:0 2px 6px #000;pointer-events:none;opacity:0}#xppop.go{animation:xpu 1.4s ease-out}
 @keyframes xpu{0%{opacity:1;transform:translate(-50%,0)}100%{opacity:0;transform:translate(-50%,-60px)}}
 #tmenu{right:14px;top:12px;width:52px;height:52px;border-radius:12px;background:rgba(43,18,11,.6);color:#f2c891;font-size:22px}
@@ -142,7 +149,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 <body>
 <div id="vig"></div><div id="goo"></div><div id="blood"></div><div id="eyeL" class="eyeh"></div><div id="eyeR" class="eyeh"></div><div id="blind"></div><div id="zaw"></div><div id="stone"></div><div id="bscreen"></div><div id="lids"></div><div id="wardrobe"><h2>Wardrobe</h2><p>Try on a look. It saves on this device and other players see it.</p><h3>Hats</h3><div class="wd" id="wd-hat"></div><h3>Accessories</h3><div class="wd" id="wd-acc"></div><h3>Colour</h3><div class="wd" id="wd-col"></div><p class="wdtip">Check the mirror on the east wall to see yourself.</p><button id="wd-close">Done</button></div><div id="rage"></div><div id="blinkui"><span id="blinktx">Eyes</span><div class="bar"><div class="fill" id="blinkfill"></div></div></div>
 <div id="wrongway">&#8635; WRONG WAY<small>The lizards are behind you. Turn around!</small></div><button id="ownb" type="button" title="Owner tools">&#9733;</button><div id="ownp"><b>&#9733; OWNER</b><button id="own_kick" type="button"></button><button id="own_ban" type="button"></button><button id="own_fly" type="button"></button><button id="own_god" type="button"></button><div class="ou"><input id="ownuser" maxlength="14" placeholder="Username"><button id="ownunban" type="button">Unban</button></div><small>Keys: K kick hammer · L ban hammer · V fly · O god mode. Fly: Space up, C down.</small></div><div id="hud"><div class="t" id="htime">2:00</div><div id="hstat">Get ready</div><div id="hgear"></div></div>
-<div id="banner"></div><div id="xppop"></div><div id="heart" aria-live="polite"><button id="hbtn" aria-label="Pump your heart"><span id="hring"></span><span id="hicon">&#10084;</span></button><div id="hlbl">Press H on the beat</div><div id="hbar"><i></i></div></div><div id="xhair" aria-hidden="true"></div>
+<div id="banner"></div><div id="xppop"></div><div id="ann"></div><div id="ripfl"></div><div id="heart" aria-live="polite"><button id="hbtn" aria-label="Pump your heart"><span id="hring"></span><span id="hicon">&#10084;</span></button><div id="hlbl">Press H on the beat</div><div id="hbar"><i></i></div></div><div id="xhair" aria-hidden="true"></div>
 <div id="hint">WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu</div>
 <div id="touch"><div id="stick"><div id="knob"></div></div><button class="tb" id="tjump">Jump</button><button class="tb" id="tshoot">Shoot</button><button class="tb" id="tspirit">Dash</button><button class="tb" id="tstop">Tail</button><button class="tb" id="tgrab">Grab</button><button class="tb" id="tswap">Swap</button><button class="tb" id="tcat">Cat</button><button class="tb" id="tblink">Blink</button><button class="tb" id="tmode">Start</button><button class="tb" id="twd">Wardrobe</button><button class="tb" id="tmenu" aria-label="Menu">&#9776;</button></div>
 <div id="rot">Turn your phone sideways to play</div>
@@ -1476,7 +1483,7 @@ function die(msg){if(OWN&&OWN.god&&isOwner()&&alive(P))return;
 }
 function deathNote(p){if(state!=='menu'&&p!==P)banner(p.name+((p.lost&L_BLED)?' bled out!':(p.lost&L_HALF)?' got cut in half!':(p.lost&L_CRUSH)?' got crushed!':' lost their head!'));}
 function doRip(v,bit){
-  if(P.it&&v!==P&&alive(v)&&(bit&(L_HEAD|L_HALF)))bumpStat('kills');
+  if(P.it&&v!==P&&alive(v)&&(bit&(L_HEAD|L_HALF))){bumpStat('kills');try{streakKill();}catch(e){}}
   pushEv(4,v.pos,bitDir(bit));if(gore)bloodyT=8;
   if(v===P)loseMine(bit);
   else if(!v.isR&&amHost)ripApply(v,bit);
@@ -1590,6 +1597,19 @@ function placeMonster(dt){
 }
 // ----- tail swing: the tail whips over and slams down in front, crushing anyone within about a foot -----
 const TAIL_CD=6,FOOT=0.3;let shakeT=0;
+// ---------- cool: hit-stop, slow motion, kill streak announcer, red flash ----------
+const TS={k:1,stop:0,slow:0,slowK:1};
+function hitStop(t){if(XR.on)return;TS.stop=Math.max(TS.stop,t);}
+function slowMo(t,k){TS.slow=Math.max(TS.slow,t);TS.slowK=XR.on?Math.max(k,0.5):k;}
+function tsStep(rdt){if(TS.stop>0){TS.stop-=rdt;return 0.04;}if(TS.slow>0){TS.slow-=rdt;const e=TS.slow<0.5?1-TS.slow/0.5:0;return TS.slowK+(1-TS.slowK)*e;}return 1;}
+const STREAK={n:0,t:0};
+const STREAK_TXT=['','RIPPED!','DOUBLE RIP!','TRIPLE RIP!','MASSACRE!','RAMPAGE!','UNSTOPPABLE!','GODLIKE!'];
+function announce(txt,col){const el=$('#ann');if(!el)return;el.textContent=txt;el.style.color=col||'#ff3030';el.classList.remove('go');void el.offsetWidth;el.classList.add('go');}
+function ripFlash(k){const el=$('#ripfl');if(!el)return;el.style.opacity=String(k);el.classList.remove('go');void el.offsetWidth;el.classList.add('go');}
+function streakKill(){const now=performance.now()/1000;STREAK.n=now-STREAK.t<5?STREAK.n+1:1;STREAK.t=now;const n=STREAK.n;
+  announce(STREAK_TXT[Math.min(n,STREAK_TXT.length-1)],n>=4?'#ffcc00':'#ff3030');hitStop(n>=3?0.12:0.08);shakeT=Math.max(shakeT,0.3);ripFlash(0.55);thump();if(n>=2)setTimeout(()=>{try{thump();}catch(e){}},120);
+  if(n>=3)slowMo(0.9,0.35);}
+
 function inSlam(o,d,p){const vx=p.pos.x-o.x,vz=p.pos.z-o.z,L=Math.hypot(vx,vz);if(L<0.3||L>4.0+FOOT||Math.abs(p.pos.y-o.y)>1.6)return false;
   return (vx*d.x+vz*d.z)/L>-0.35;}
 function thump(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.setValueAtTime(110,t);o.frequency.exponentialRampToValueAtTime(35,t+0.35);g.gain.setValueAtTime(0.6,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.4);o.connect(g).connect(ac.destination);o.start();o.stop(t+0.42);tap(0.5);}
@@ -3149,6 +3169,7 @@ function monRoundCheck(){
 }
 function roundEnd(){
   if(state==='menu')return;
+  if(winner===1){slowMo(2.2,0.25);announce(P.it?'FLAWLESS HUNT!':'THE MONSTER WINS',P.it?'#ffcc00':'#ff3030');}else if(winner===0&&!P.it&&alive(P))announce('YOU SURVIVED!','#7dffb0');
   if(winner===1&&P.it&&TH.backrooms){const was=rustOK();brWins++;try{localStorage.setItem('gila-brw',String(brWins));}catch(e){}paintMonSel();
     if(!was&&rustOK())setTimeout(()=>banner('You unlocked The Rustgrip! Pick it under Monster in the menu',true),2400);
     if(P.mt===1){const wf=fishOK();rgWins++;try{localStorage.setItem('gila-rgw',String(rgWins));}catch(e){}paintMonSel();if(!wf&&fishOK())setTimeout(()=>banner('You unlocked The Fish Golem! Pick it under Monster in the menu',true),2400);}}
@@ -4907,7 +4928,7 @@ function xrHands(){if(!XR.on)return;
     const g=XR.grip[i];g.updateMatrixWorld();g.getWorldPosition(h.world);h.mesh.position.copy(h.world);g.getWorldQuaternion(h.mesh.quaternion);h.mesh.quaternion.multiply(XR_GRIP);}}
 function frame(){
   if(VIEW.on){viewFrame();return;}
-  const dt=Math.min(clock.getDelta(),0.05);xrStep(dt);
+  const rdt=Math.min(clock.getDelta(),0.05);const dt=rdt*tsStep(rdt);xrStep(rdt);
   const frz=meFrozen(),dead=state!=='menu'&&!alive(P);
   if(state==='desk'&&!frz&&!dead&&!P.grab){if(P.it&&!RG())deskLook(dt);else desktopHands(dt);}
   if(state==='menu'){menuYaw+=dt*0.06;const mx=Math.sin(menuYaw)*24,mz=Math.cos(menuYaw)*24;rig.position.set(mx,TH.pool?3.5:groundH(mx,mz)+2.6,mz);rig.rotation.y=menuYaw;camera.rotation.set(-0.12,0,0);P.pos.set(0,-50,0);titleStep(dt);}
