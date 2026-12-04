@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796364292';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796364915';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -1542,7 +1542,8 @@ let lizGorilla=(()=>{try{return localStorage.getItem('lz-move')!=='stick';}catch
 const gorillaOn=()=>XR.on&&(P.it?(RG()||IDOL()||SAW()):lizGorilla&&!(TH.pool&&!lobby));
 function gtHand(i){const k=xrSide(i?'right':'left');if(k<0||armGone(P.lost|0,i?1:-1))return null;const g=XR.grip[k];if(!g)return null;g.updateMatrixWorld(true);return g.getWorldPosition(GT.tmp[i]);}
 function gtBuzz(i,v,ms){const k=xrSide(i?'right':'left');const gp=k>=0?XR.gp[k]:null;try{const a=gp&&gp.hapticActuators&&gp.hapticActuators[0];if(a&&a.pulse)a.pulse(v,ms);}catch(e){}}
-function gorillaMove(dt,bodyR,bodyY){
+const GT_DROP=0.55;   // real metres: the ground sits this far above your real floor, so your hands reach it
+function gorillaMove(dt,bodyR,bodyY){bodyY+=GT_DROP*(rig.scale.y||1);
   const frozen=P.stun>0||idolFrozen(),had=!!(GT.anch[0]||GT.anch[1]);
   if(!had){P.vel.y-=G*dt;rig.position.addScaledVector(P.vel,dt);}
   rig.updateMatrixWorld(true);
@@ -1569,6 +1570,7 @@ function gorillaMove(dt,bodyR,bodyY){
   return gnd;
 }
 function gorillaReset(){GT.anch[0]=GT.anch[1]=null;}
+function noLegs(b,on){if(!b.feet||b.noLegs===on)return;b.noLegs=on;b.feet.forEach(F=>F.hip.visible=!on);}
 const DESK_TILT=new THREE.Quaternion().setFromEuler(new THREE.Euler(0.6,0,0));
 function strikeHand(i){const h=P.hands[i];if(h)h.strikeT=0.38;}
 const FINGER_AXES=[];
@@ -1983,7 +1985,7 @@ function netStep(dt){
     const nm=cleanName(pr.n);
     retag(r,nm,hexs(r.col));
     r.tpos.copy(pp);if(r.fresh){r.pos.copy(pp);r.fresh=false;}
-    r.mt=clamp(num(pr.mt)|0,0,5);r.rrPick=Array.isArray(pr.rr)?pr.rr:null;r.vr=num(pr.vr)===1;if(Array.isArray(pr.hp)){r.hPitchT=clamp(num(pr.hp[0]),-1.5,1.5);r.hCrouchT=clamp(num(pr.hp[1]),0,0.7);}r.tk=num(pr.tk)>0;r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;r.rblink=num(pr.bk)===1;r.rrage=num(pr.rg)===1;
+    r.mt=clamp(num(pr.mt)|0,0,5);r.rrPick=Array.isArray(pr.rr)?pr.rr:null;noLegs(r,num(pr.gt)===1);r.vr=num(pr.vr)===1;if(Array.isArray(pr.hp)){r.hPitchT=clamp(num(pr.hp[0]),-1.5,1.5);r.hCrouchT=clamp(num(pr.hp[1]),0,0.7);}r.tk=num(pr.tk)>0;r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;r.rblink=num(pr.bk)===1;r.rrage=num(pr.rg)===1;
     {let pc=typeof pr.c==='number'&&isFinite(pr.c)?(pr.c|0)&0xffffff:colFor(p.peer);if(r.it&&r.mt===1)pc=RUST_SKIN;if(pc!==r.col)recolorLizard(r,pc);}
     if(Array.isArray(pr.cs))applyCos(r,[clamp(num(pr.cs[0])|0,0,HATS.length-1),clamp(num(pr.cs[1])|0,0,ACCS.length-1)]);
     r.yaw=num(pr.y);r.gun.visible=num(pr.am)>0;r.catM.visible=num(pr.ct)>0;
@@ -2041,7 +2043,7 @@ function netSend(dt){
   const pl=state!=='menu';
   const hw=P.hands.map(h=>h.world);
   const fy=camYaw();
-  room.presence({gm:matchMode,rr:ROU.myPick,vr:XR.on?1:0,hp:[r2(camPitch()),r2(headCrouch())],tk:MIC.talk?Math.max(1,Math.min(9,Math.round(MIC.k*9))):0,mc:MIC.st==='on'?1:0,play:pl&&!lobby,lb:lobby&&pl?1:0,cs:myCos,n:myName||null,p:pl?[r2(P.pos.x),r2(P.pos.y),r2(P.pos.z)]:null,
+  room.presence({gm:matchMode,gt:gorillaOn()&&!P.it?1:0,rr:ROU.myPick,vr:XR.on?1:0,hp:[r2(camPitch()),r2(headCrouch())],tk:MIC.talk?Math.max(1,Math.min(9,Math.round(MIC.k*9))):0,mc:MIC.st==='on'?1:0,play:pl&&!lobby,lb:lobby&&pl?1:0,cs:myCos,n:myName||null,p:pl?[r2(P.pos.x),r2(P.pos.y),r2(P.pos.z)]:null,
     h:pl?[r2(hw[0].x),r2(hw[0].y),r2(hw[0].z),r2(hw[1].x),r2(hw[1].y),r2(hw[1].z)]:null,y:r2(fy),
     am:ammo,ct:cats,c:myCol,mt:P.it?(P.mt|0):0,bk:P.blink>0?1:0,rg:IDOL()&&idolRageT>0?1:0,ls:P.lost|0,rd:mapState.id,ev:myEv.filter(e=>performance.now()-e.t<1200).map(e=>e.a),
     g:pl&&amHost?hostState():null}).catch(()=>{});
@@ -2173,7 +2175,7 @@ function handleEvent(r,t,o,d){
   else if(t===8)spawnKnife(r,o,d,false);
   else if(t===10&&r.it){r.revT=0.85;sawSound(0.9);}
   else if(t===11&&TH.pool)octoGrabStart(o);
-  else if(t===13&&r.it){const v=ripVictimNear(o);if(v===P&&!godOn()){mgHold(P,r,clamp(Math.round(d.x),0,1));banner('The monster grabbed you!',true);}else if(v&&!v.isR&&v!==P&&amHost)mgHold(v,r,clamp(Math.round(d.x),0,1));}
+  else if(t===13&&r.it){const v=ripVictimNear(o),oy=clamp(d.y,0,1.5);if(v===P&&!godOn()){mgHold(P,r,clamp(Math.round(d.x),0,1),oy);banner('The monster grabbed you!',true);}else if(v&&!v.isR&&v!==P&&amHost)mgHold(v,r,clamp(Math.round(d.x),0,1),oy);}
   else if(t===14){let best=null,bd=2.5;for(const p of parts){if(!p.hheld)continue;const q=p.pos.distanceTo(o);if(q<bd){bd=q;best=p;}}if(best)mgDrop(best,d.lengthSq()>0.01?d.clone():null);}
   else if(t===15){const v=ripVictimNear(o);if(v)v.spineRip=true;}
   else if(t===16){const v=ripVictimNear(o);const b=Math.round(d.x);if(v&&[L_ARML,L_ARMR,L_LEGL,L_LEGR].includes(b)&&!(v===P&&godOn()))dislocate(v,b);}
@@ -3559,7 +3561,7 @@ function titlePortrait(){
 }
 setTimeout(titlePortrait,30);
 function selfLizStep(dt){const on=lobby&&state==='desk';selfLiz.g.visible=on;if(!on)return;if(selfLiz.col!==myColor())recolorLizard(selfLiz,myColor());applyCos(selfLiz,myCos);selfLiz.g.traverse(o=>o.layers.set(1));
-  selfLiz.pos.set(P.pos.x,P.pos.y-0.45,P.pos.z);selfLiz.vel.copy(P.vel);selfLiz.onGround=Math.abs(P.vel.y)<1;selfLiz.yaw=camYaw();selfLiz.hPitch=camPitch();selfLiz.hCrouch=headCrouch();placeLizard(selfLiz,dt);P.hands.forEach((h,i)=>{if(h.mesh.visible)armIK(selfLiz,i,h.world);});}
+  selfLiz.pos.set(P.pos.x,P.pos.y-0.45,P.pos.z);selfLiz.vel.copy(P.vel);selfLiz.onGround=Math.abs(P.vel.y)<1;noLegs(selfLiz,gorillaOn());selfLiz.yaw=camYaw();selfLiz.hPitch=camPitch();selfLiz.hCrouch=headCrouch();placeLizard(selfLiz,dt);P.hands.forEach((h,i)=>{if(h.mesh.visible)armIK(selfLiz,i,h.world);});}
 // the mirror: a second camera looks out of the glass and its picture is flipped like a reflection
 const MIRROR={x:33.6,y:1.6,z:27,w:3.2,h:2.6};
 const mirrorRT=new THREE.WebGLRenderTarget(HQ?512:256,HQ?416:208);const mirrorCam=new THREE.PerspectiveCamera(62,MIRROR.w/MIRROR.h,0.1,60);mirrorCam.layers.enable(1);
@@ -3759,7 +3761,7 @@ function lobbyNet(ps){const seen=new Set();
   for(const p of ps){if(p.sameTab||p.kind!=='viewer')continue;const pr=p.presence||{};if(pr.lb!==1)continue;const pp=vec(pr.p);if(!pp)continue;seen.add(p.peer);
     let r=lobbyPeers.get(p.peer);if(!r){r=makeLobbyPeer(p.peer);lobbyPeers.set(p.peer,r);}
     const nm=cleanName(pr.n);retag(r,nm,'#ffffff');
-    r.tpos.copy(pp);if(r.fresh){r.pos.copy(pp);r.fresh=false;}r.yaw=num(pr.y);r.vr=num(pr.vr)===1;if(Array.isArray(pr.hp)){r.hPitchT=clamp(num(pr.hp[0]),-1.5,1.5);r.hCrouchT=clamp(num(pr.hp[1]),0,0.7);}if(Array.isArray(pr.h)){const a=vec(pr.h.slice(0,3)),b=vec(pr.h.slice(3,6));if(a)r.handPos[0].copy(a);if(b)r.handPos[1].copy(b);}r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;if(Array.isArray(pr.cs))applyCos(r,[clamp(num(pr.cs[0])|0,0,HATS.length-1),clamp(num(pr.cs[1])|0,0,ACCS.length-1)]);if(typeof pr.c==='number'&&(pr.c&0xffffff)!==r.col)recolorLizard(r,pr.c&0xffffff);}
+    r.tpos.copy(pp);if(r.fresh){r.pos.copy(pp);r.fresh=false;}r.yaw=num(pr.y);noLegs(r,num(pr.gt)===1);r.vr=num(pr.vr)===1;if(Array.isArray(pr.hp)){r.hPitchT=clamp(num(pr.hp[0]),-1.5,1.5);r.hCrouchT=clamp(num(pr.hp[1]),0,0.7);}if(Array.isArray(pr.h)){const a=vec(pr.h.slice(0,3)),b=vec(pr.h.slice(3,6));if(a)r.handPos[0].copy(a);if(b)r.handPos[1].copy(b);}r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;if(Array.isArray(pr.cs))applyCos(r,[clamp(num(pr.cs[0])|0,0,HATS.length-1),clamp(num(pr.cs[1])|0,0,ACCS.length-1)]);if(typeof pr.c==='number'&&(pr.c&0xffffff)!==r.col)recolorLizard(r,pr.c&0xffffff);}
   for(const [id,r] of lobbyPeers)if(!seen.has(id)){dropLobbyPeer(r);lobbyPeers.delete(id);}}
 function lobbyPeersStep(dt){const k=1-Math.exp(-12*dt);for(const r of lobbyPeers.values()){_t.copy(r.pos);r.pos.lerp(r.tpos,k);r.vel.lerp(_d.subVectors(r.pos,_t).divideScalar(Math.max(dt,1e-3)),0.3);r.onGround=Math.abs(r.vel.y)<1.2;r.g.visible=true;headEase(r,dt);placeLizard(r,dt);if(r.hands){r.hm.color.setHex(r.col).multiplyScalar(0.88);r.hands.forEach((h,i)=>{const ok=r.handPos[i].y>-40;h.visible=ok;const tip=ok?armIK(r,i,r.handPos[i]):null;if(tip)h.position.copy(tip);else h.position.lerp(r.handPos[i],Math.min(1,k*1.5));});}}}
 function headEase(r,dt){const e=Math.min(1,dt*12);r.hPitch=(r.hPitch||0)+((r.hPitchT||0)-(r.hPitch||0))*e;r.hCrouch=(r.hCrouch||0)+((r.hCrouchT||0)-(r.hCrouch||0))*e;}
@@ -3981,10 +3983,17 @@ function hammerShow(){const kind=OWN.kick?'kick':OWN.ban?'ban':'';const h=P.hand
   if(!kind||!h||OWN.ham)return;const g=hammerModel(kind);fistAttach(h,g,-0.35);OWN.ham=g;OWN.hamFor=kind;}
 function hamHead(out){if(!OWN.ham)return null;OWN.ham.updateMatrixWorld(true);return out.set(0,0.36,0).applyMatrix4(OWN.ham.matrixWorld);}
 // a judge's-gavel style war hammer: leather-wrapped handle with a pommel, gold collars, a big two-faced head with a stamped plate
+// a soft studio reflection so polished metal looks like metal instead of black
+let _metalEnv=null;function metalEnv(){if(_metalEnv)return _metalEnv;try{const pm=new THREE.PMREMGenerator(renderer),sc=new THREE.Scene();
+  const sky=new THREE.Mesh(new THREE.SphereGeometry(10,24,12),new THREE.MeshBasicMaterial({side:THREE.BackSide,vertexColors:true}));const cs=[],pos=sky.geometry.attributes.position;
+  for(let i=0;i<pos.count;i++){const y=pos.getY(i)/10,c=new THREE.Color().setHSL(0.08,0.15,0.18+0.62*Math.max(0,y));cs.push(c.r,c.g,c.b);}sky.geometry.setAttribute('color',new THREE.Float32BufferAttribute(cs,3));sc.add(sky);
+  for(const [x,y,z] of [[6,5,0],[-5,4,4],[0,6,-6]]){const l=new THREE.Mesh(new THREE.PlaneGeometry(4,2),new THREE.MeshBasicMaterial({color:0xfff4e0,side:THREE.DoubleSide}));l.position.set(x,y,z);l.lookAt(0,0,0);sc.add(l);}
+  _metalEnv=pm.fromScene(sc,0.02).texture;pm.dispose();}catch(e){_metalEnv=null;}return _metalEnv;}
+function shiny(m){const e=metalEnv();if(e){m.envMap=e;m.envMapIntensity=1.2;m.needsUpdate=true;}return m;}
 function hammerModel(kind){const g=new THREE.Group(),ban=kind==='ban',col=ban?0xb0101c:0xff8a1f,seg=MAXQ?32:20;
   const leather=new THREE.MeshStandardMaterial({color:0x2a160c,roughness:0.85}),wood=new THREE.MeshStandardMaterial({color:0x5a3218,roughness:0.6}),
-    gold=new THREE.MeshStandardMaterial({color:0xffcf3a,metalness:0.9,roughness:0.25}),steel=new THREE.MeshStandardMaterial({color:0x2a2c30,metalness:0.85,roughness:0.3}),
-    head=new THREE.MeshStandardMaterial({color:col,metalness:0.55,roughness:0.28,emissive:col,emissiveIntensity:0.18});
+    gold=shiny(new THREE.MeshStandardMaterial({color:0xffcf3a,metalness:0.9,roughness:0.25})),steel=shiny(new THREE.MeshStandardMaterial({color:0x8a9098,metalness:0.85,roughness:0.28})),
+    head=shiny(new THREE.MeshStandardMaterial({color:col,metalness:0.5,roughness:0.28,emissive:col,emissiveIntensity:0.22}));
   // handle: wood shaft, leather wrap where the fist goes, pommel at the end
   const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.017,0.02,0.46,seg),wood);sh.position.y=0.12;g.add(sh);
   for(let k=0;k<9;k++){const r=new THREE.Mesh(new THREE.TorusGeometry(0.021,0.006,8,seg),leather);r.rotation.x=Math.PI/2;r.position.y=-0.06+k*0.017;r.rotation.z=k*0.4;g.add(r);}
@@ -4083,8 +4092,8 @@ function buildRoulette(){
   // under-lug, ejector rod and front sight, a cocked hammer, curved trigger in its guard, and a walnut grip with brass screws.
   // Its grip is at the origin running up +y and the barrel points down -z, so a fist can hold it.
   {const g=new THREE.Group(),seg=MAXQ?28:16,
-     blue=new THREE.MeshStandardMaterial({color:0x2c3138,roughness:0.22,metalness:0.92}),bright=new THREE.MeshStandardMaterial({color:0x8a9098,roughness:0.18,metalness:0.95}),
-     hole=new THREE.MeshStandardMaterial({color:0x050505,roughness:0.9}),walnut=new THREE.MeshStandardMaterial({color:0x5a2a12,roughness:0.45,metalness:0.05}),brassM=new THREE.MeshStandardMaterial({color:0xc8a050,roughness:0.3,metalness:0.9});
+     blue=shiny(new THREE.MeshStandardMaterial({color:0x6a7380,roughness:0.24,metalness:0.88})),bright=shiny(new THREE.MeshStandardMaterial({color:0xc8ccd2,roughness:0.15,metalness:0.95})),
+     hole=new THREE.MeshStandardMaterial({color:0x050505,roughness:0.9}),walnut=new THREE.MeshStandardMaterial({color:0x7a3a18,roughness:0.42,metalness:0.05}),brassM=shiny(new THREE.MeshStandardMaterial({color:0xe0b860,roughness:0.28,metalness:0.9}));
    const add=(geo,m,x,y,z,rx,ry,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=HQ;g.add(o);return o;};
    // grip: an oval walnut handle raked back, steel backstrap, brass screw and a butt cap
    {const gg=new THREE.CylinderGeometry(0.0165,0.019,0.1,seg);gg.scale(0.8,1,1.45);add(gg,walnut,0,0,0.006,0.28,0,0);
@@ -4111,7 +4120,8 @@ function buildRoulette(){
    {const hm=add(new THREE.BoxGeometry(0.007,0.03,0.012),blue,0,0.098,0.024,-0.55);const sp=new THREE.BoxGeometry(0.012,0.004,0.016);const s2=new THREE.Mesh(sp,bright);s2.position.set(0,0.014,0.006);hm.add(s2);}
    add(new THREE.TorusGeometry(0.019,0.0028,8,seg,Math.PI*1.15),blue,0,0.04,-0.02,0,Math.PI/2,Math.PI*0.95);
    {const tg=new THREE.TorusGeometry(0.014,0.0025,6,12,Math.PI*0.6);add(tg,bright,0,0.05,-0.008,0,Math.PI/2,Math.PI*1.1);}
-   g.scale.setScalar(1.25);addW(g,true,false);ROU.gun=g;
+   g.scale.setScalar(1.35);addW(g,true,false);ROU.gun=g;
+   const gl=new THREE.PointLight(0xfff0d8,0.6,1.2,2);gl.position.set(0,0.12,0.05);g.add(gl);
    const fl=new THREE.PointLight(0xffc070,0,6,2);fl.position.set(0,0.09,-0.26);g.add(fl);ROU.flash=fl;}
 }
 // host: a new game seats every player first, then bots, and loads the gun
@@ -4125,7 +4135,7 @@ function rouPack(){return {s:ROU.seats,c:ROU.chips,d:ROU.dead.map(x=>x?1:0),tu:R
 function rouUnpack(g){if(!Array.isArray(g.s))return;ROU.seats=g.s.slice(0,RSEATS).map(x=>typeof x==='string'?x.slice(0,48):null);ROU.chips=(Array.isArray(g.c)?g.c:[]).map(n=>num(n)|0);ROU.dead=(Array.isArray(g.d)?g.d:[]).map(Boolean);
   ROU.turn=clamp(num(g.tu)|0,0,RSEATS-1);ROU.tn=num(g.tn)|0;ROU.ph=num(g.ph)|0;ROU.t=num(g.t);ROU.aim=num(g.a)|0;ROU.res=Array.isArray(g.r)?g.r.map(num):null;ROU.w=num(g.w)|0;}
 // you: stay in your chair, facing the table
-function rouPlaceMe(face){const k=rouMySeat();if(k<0)return;rouSeatPos(k,_t);rig.position.set(_t.x,0,_t.z);if(face){yaw=rouSeatYaw(k);rig.rotation.y=yaw;}rig.updateMatrixWorld();
+function rouPlaceMe(face){const k=rouMySeat();if(k<0)return;rouSeatPos(k,_t);rig.position.set(_t.x,XR.on?Math.max(0,1.55-camera.position.y*(rig.scale.y||1)):0,_t.z);if(face){yaw=rouSeatYaw(k);rig.rotation.y=yaw;}rig.updateMatrixWorld();
   P.pos.set(_t.x,0.32,_t.z);P.vel.set(0,0,0);lizGround=true;}
 function rouSeatStep(dt){const k=rouMySeat();if(k<0||ROU.dead[k]||!alive(P)){spectateStep(dt);return;}
   rouSeatPos(k,_t);rouPlaceMe(Math.hypot(rig.position.x-_t.x,rig.position.z-_t.z)>0.05);
@@ -4209,31 +4219,34 @@ function rouHud(){const me=rouMySeat(),ph=ROU.ph,s=ROU.turn,alv=[...Array(RSEATS
 // While holding one: pull the trigger to pop a bone out of place.
 // Grab its head with your other hand and pull your hands apart: the head tears off with the spine hanging from it.
 // Grab its body with your other hand and pull apart: it tears into chunks.
-const MG={v:null,hand:-1,two:-1,mode:'',d0:0,sq:[false,false],t:0};
+const MG={v:null,hand:-1,two:-1,mode:'',d0:0,sq:[false,false],t:0,off:new V3(),byHead:false};
+const _mgH=new V3(),_mgB=new V3();
 const mgOn=()=>XR.on&&P.it&&state==='desk'&&alive(P)&&!(TH.pool&&!lobby)&&!(TH.roul&&!lobby)&&!lobby;
 function mgHand(i){const h=P.hands[i];return h?h.world:null;}
-function mgFind(hp,reach){let best=null,bd=reach;for(const p of parts){if(p===P||p.it||!alive(p)||!p.g||!p.g.visible)continue;_gq.copy(p.pos);_gq.y+=0.3;const d=_gq.distanceTo(hp);if(d<bd){bd=d;best=p;}}return best;}
-function mgHold(v,mon,i){v.hheld={mon,i,t:0};}
+function mgParts(v){anchorW(v,L_HEAD,_mgH);_mgB.copy(v.pos);_mgB.y+=0.35;}
+// nearest living lizard to a hand: measured to its head or its body, whichever is closer
+function mgFind(hp,reach){let best=null,bd=reach;for(const p of parts){if(p===P||p.it||!alive(p)||!p.g||!p.g.visible)continue;mgParts(p);const d=Math.min(_mgH.distanceTo(hp),_mgB.distanceTo(hp));if(d<bd){bd=d;best=p;}}return best;}
+function mgHold(v,mon,i,offY){v.hheld={mon,i,t:0,offY:offY==null?0.3:offY};}
 function mgDrop(v,vel){if(!v)return;v.hheld=null;if(vel){v.vel.copy(vel);if(v===P)P.vel.copy(vel);}}
 function vrMonGrabStep(dt){
   if(!mgOn()){if(MG.v){pushEv(14,MG.v.pos,_gr.set(0,0,0));mgDrop(MG.v,null);}MG.v=null;MG.two=-1;MG.sq=[false,false];return;}
   const S=rig.scale.x||1;
   for(let i=0;i<2&&i<P.hands.length;i++){const side=P.hands[i].side<0?0:1,sq=!!(XR.sq&&XR.sq[side]),was=MG.sq[i];MG.sq[i]=sq;const hp=mgHand(i);if(!hp)continue;
     if(sq&&!was){
-      if(!MG.v){const v=mgFind(hp,0.6*S);if(v){MG.v=v;MG.hand=i;MG.two=-1;MG.t=0;pushEv(13,v.pos,_gr.set(i,0,0));if(!v.isR)mgHold(v,P,i);gtBuzz(side,0.8,60);tap(0.3);}}
-      else if(i!==MG.hand&&MG.two<0){const v=MG.v;anchorW(v,L_HEAD,_gp);
-        if(alive(v)&&hp.distanceTo(_gp)<0.32*S){MG.two=i;MG.mode='head';}
-        else if(hp.distanceTo(_gq.copy(v.pos).setY(v.pos.y+0.3))<0.6*S){MG.two=i;MG.mode='body';}
+      if(!MG.v){const v=mgFind(hp,0.75*S);if(v){mgParts(v);MG.byHead=_mgH.distanceTo(hp)<_mgB.distanceTo(hp);MG.off.subVectors(MG.byHead?_mgH:_mgB,v.pos);const oy=Math.round(MG.off.y*100)/100;
+        MG.v=v;MG.hand=i;MG.two=-1;MG.t=0;pushEv(13,v.pos,_gr.set(i,oy,0));if(!v.isR)mgHold(v,P,i,oy);gtBuzz(side,0.8,60);tap(0.3);}}
+      else if(i!==MG.hand&&MG.two<0){const v=MG.v;mgParts(v);const dh=_mgH.distanceTo(hp),db=_mgB.distanceTo(hp);
+        if(Math.min(dh,db)<0.85*S||hp.distanceTo(mgHand(MG.hand))<0.9*S){MG.two=i;MG.mode=MG.byHead||dh<db?'head':'body';}
         if(MG.two>=0){MG.d0=hp.distanceTo(mgHand(MG.hand));gtBuzz(side,0.6,50);}}}
     if(!sq&&was){
       if(i===MG.two)MG.two=-1;
       if(i===MG.hand&&MG.v){const vel=GRAB.hv[i].clone();if(vel.length()>14)vel.setLength(14);pushEv(14,MG.v.pos,vel);if(!MG.v.isR)mgDrop(MG.v,vel);MG.v=null;MG.two=-1;}}}
   const v=MG.v;if(!v)return;MG.t+=dt;
   // keep the held lizard dangling from the claw (remote players also move themselves there from their side)
-  const hp=mgHand(MG.hand);if(hp){_gp.copy(hp);_gp.y-=0.3;if(v.isR){v.tpos.copy(_gp);v.pos.lerp(_gp,0.5);}}
+  const hp=mgHand(MG.hand);if(hp){_gp.copy(hp);_gp.y-=MG.off.y;if(v.isR){v.tpos.copy(_gp);v.pos.lerp(_gp,0.5);}}
   // pull apart with both hands
   if(MG.two>=0&&alive(v)){const d=mgHand(MG.two).distanceTo(mgHand(MG.hand));
-    if(d-MG.d0>0.3*S){const pos=v.pos.clone();
+    if(d-MG.d0>0.22*S){const pos=v.pos.clone();
       if(MG.mode==='head'){pushEv(15,pos,UP);v.spineRip=true;doRip(v,L_HEAD);snapSound();
         // the head (with its spine) stays in the hand that tore it off
         let dd=null;for(let k=debris.length-1;k>=0;k--)if(debris[k].part){dd=debris[k];break;}if(dd){dd.held=true;GRAB.held[MG.two]={k:'d',o:dd};GRAB.want[MG.two]=true;}}
@@ -4249,7 +4262,7 @@ function heldStep(p,dt){const H=p.hheld;H.t+=dt;const mon=H.mon;
   const ok=mon&&(mon===P?P.it:mon.isR&&remotes.get(mon.id)===mon&&mon.it)&&H.t<15&&alive(p);
   if(!ok){p.hheld=null;return false;}
   const hp=mon===P?mgHand(H.i):mon.handPos[H.i];if(!hp||hp.y<-40)return true;
-  _gp.copy(hp);_gp.y-=0.3;
+  _gp.copy(hp);_gp.y-=H.offY;
   if(p===P){rig.position.add(_t.subVectors(_gp,P.pos));rig.updateMatrixWorld();P.pos.copy(_gp);P.vel.set(0,0,0);
     for(const h of P.hands){if(XR.on)continue;h.world.copy(h.local).applyMatrix4(rig.matrixWorld);h.mesh.position.copy(h.world);}}
   else{p.pos.copy(_gp);p.tpos.copy(_gp);p.vel.set(0,0,0);}
@@ -4319,7 +4332,10 @@ function xrStep(dt){if(!XR.on)return;
   XR.sq=[bt(L,1),bt(R,1)];                         // grip buttons: grab
   const near=lobby&&PC.mesh&&Math.hypot(P.pos.x-PC.mesh.position.x,P.pos.z-PC.mesh.position.z)<7;
   // menu: click the left stick (or the menu button, if the headset passes it on) to open a small menu in front of you
-  {let m=bt(L,3);if(L&&L.buttons)for(let b=6;b<L.buttons.length;b++)if(L.buttons[b]&&L.buttons[b].pressed)m=true;if(press('MENU',m))vrMenuToggle();}
+  {let m=false;for(const g of [L,R])if(g&&g.buttons)for(let b=6;b<g.buttons.length;b++)if(g.buttons[b]&&g.buttons[b].pressed)m=true;
+   // tap the watch: right hand touches the watch face
+   if(XR.watch&&XR.watch.parent){const rh=P.hands.find(h=>h.side>0);if(rh){XR.watch.getWorldPosition(_xh);if(rh.world.distanceTo(_xh)<0.07*(rig.scale.x||1))m=true;}}
+   if(press('MENU',m))vrMenuToggle();}
   if(VLOG.open){vlogStep(dt);if(press('RT',bt(R,0))&&VLOG.hov>=0)vlogPress(VLOG.hov);}
   else if(VRM.open){if(XR.laser){const i=xrSide('right');if(i>=0){if(XR.laser.parent!==XR.ctrl[i])XR.ctrl[i].add(XR.laser);XR.laser.visible=true;}}
     const hov=vrMenuPick();if(hov!==VRM.hov){VRM.hov=hov;vrMenuDraw();}
@@ -4334,7 +4350,7 @@ function xrStep(dt){if(!XR.on)return;
     if((XR.wT-=dt)<=0){XR.wT=0.3;const x=XR.wcv.getContext('2d');x.clearRect(0,0,512,256);x.fillStyle='rgba(20,10,6,0.82)';x.fillRect(0,0,512,256);x.fillStyle='#f2c891';x.font='bold 54px sans-serif';
       x.fillText($('#htime').textContent||'',20,62);x.font='26px sans-serif';x.fillStyle='#fff3d6';
       const wrap=(t,y)=>{let line='';for(const w of (t||'').split(' ')){if(x.measureText(line+w).width>470){x.fillText(line,20,y);y+=32;line='';}line+=w+' ';}x.fillText(line,20,y);return y+34;};
-      let y=wrap($('#hstat').textContent,104);x.fillStyle='#b8f27a';y=wrap($('#hgear').textContent,y);x.fillStyle='#9fe0ff';x.fillText(MIC.st!=='on'?'No mic':MIC.talk?'Mic: talking':'Mic on',20,Math.min(y,244));XR.wtex.needsUpdate=true;}}
+      let y=wrap($('#hstat').textContent,104);x.fillStyle='#b8f27a';y=wrap($('#hgear').textContent,y);x.fillStyle='#9fe0ff';x.fillText((MIC.st!=='on'?'No mic':MIC.talk?'Mic: talking':'Mic on')+'  \u00b7  Tap here for menu',20,Math.min(y,244));XR.wtex.needsUpdate=true;}}
 }
 // your real hands drive your lizard's (or monster's) hands
 function xrHands(){if(!XR.on)return;
