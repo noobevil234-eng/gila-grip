@@ -17,7 +17,8 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif}
 canvas{display:block}
-#title{position:fixed;inset:0;z-index:40;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:70px 16px max(6vh,24px)}
+#title{position:fixed;inset:0;z-index:40;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:10px;padding:64px 16px max(5vh,22px)}
+#tpic{flex:1 1 auto;min-height:0;max-width:min(92vw,720px);width:auto;height:auto;max-height:100%;object-fit:contain;display:block}
 #title .tlogo{font:400 clamp(56px,13vw,124px)/1 Bungee,Impact,sans-serif;color:#f2c891;-webkit-text-stroke:3px #3d1a10;text-shadow:0 6px 0 #3d1a10,0 12px 26px rgba(0,0,0,.45);letter-spacing:.02em}
 #title .tbot{display:flex;flex-direction:column;align-items:center;gap:12px}
 #tplay{pointer-events:auto;font:400 clamp(30px,6.5vw,46px) Bungee,Impact,sans-serif;padding:14px 58px;border-radius:999px;border:4px solid #3d1a10;background:#ff7a2f;color:#fff3d6;box-shadow:0 8px 0 #3d1a10,0 16px 30px rgba(0,0,0,.45);cursor:pointer;animation:tpulse 1.6s ease-in-out infinite}
@@ -110,7 +111,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 <div id="hint">WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu</div>
 <div id="touch"><div id="stick"><div id="knob"></div></div><button class="tb" id="tjump">Jump</button><button class="tb" id="tshoot">Shoot</button><button class="tb" id="tspirit">Dash</button><button class="tb" id="tstop">Tail</button><button class="tb" id="tcat">Cat</button><button class="tb" id="tblink">Blink</button><button class="tb" id="tmode">Start</button><button class="tb" id="twd">Wardrobe</button><button class="tb" id="tmenu" aria-label="Menu">&#9776;</button></div>
 <div id="rot">Turn your phone sideways to play</div>
-<div id="title"><div class="tlogo">LIZAR</div><div class="tbot"><button id="tplay" type="button">&#9654; PLAY</button><button id="tset" type="button">Settings</button></div></div>
+<div id="title"><div class="tlogo">LIZAR</div><img id="tpic" alt="A lizard"><div class="tbot"><button id="tplay" type="button">&#9654; PLAY</button><button id="tset" type="button">Settings</button></div></div>
 <div id="menu" style="display:none">
   <div class="sign">
     <h1>Lizar</h1>
@@ -3269,15 +3270,33 @@ function applyCos(L,cos){if(!L||!L.body)return;const key=cos[0]+','+cos[1];if(L.
 function cosStep(dt){const t=performance.now()/1000;for(const L of [selfLiz,...bots,...remotes.values(),...lobbyPeers.values()]){const s=L&&L.hatM&&L.hatM.userData.spin;if(s)s.rotation.y=t*12;}}
 // your own body, visible only in the mirror (layer 1)
 const selfLiz=(()=>{const L=makeLizard(0x2fbf6a,31);L.g.traverse(o=>o.layers.set(1));Object.assign(L,{id:'self',isR:true,isP:false,pos:new V3(),vel:new V3(),yaw:0,onGround:true,lost:0});L.g.visible=false;return L;})();
-const TITLE=(()=>{const L=makeLizard(myColor(),17);Object.assign(L,{id:'title',isR:true,isP:false,pos:new V3(),vel:new V3(),yaw:0,onGround:true,lost:0,name:''});L.g.visible=false;return {on:true,L,col:-1,t:0};})();
-function titleHide(){TITLE.on=false;TITLE.L.g.visible=false;$('#title').style.display='none';}
+// title screen: everything black except a picture (a PNG made from the real model) of one of the lizards, head and shoulders
+const TITLE={on:true};
+function titleHide(){TITLE.on=false;$('#title').style.display='none';}
 $('#tplay').onclick=()=>{titleHide();$('#bdesk').click();};
 $('#tset').onclick=()=>{titleHide();$('#menu').style.display='grid';};
-function titleStep(dt){const L=TITLE.L;if(!TITLE.on||state!=='menu'){L.g.visible=false;return;}
-  if(TITLE.col!==myColor()){TITLE.col=myColor();recolorLizard(L,TITLE.col);}applyCos(L,myCos);
-  TITLE.t+=dt;const fx=-Math.sin(menuYaw),fz=-Math.cos(menuYaw),x=rig.position.x+fx*3.1,z=rig.position.z+fz*3.1;
-  rig.position.y=(TH.pool?0.4:groundH(rig.position.x,rig.position.z))+1.15;camera.rotation.set(-0.06,0,0);
-  L.pos.set(x,(TH.pool?0.4:groundH(x,z))+0.32,z);L.vel.set(0,0,0);L.onGround=true;L.yaw=menuYaw+Math.PI+0.35*Math.sin(TITLE.t*0.6);L.g.visible=true;placeLizard(L,dt);}
+function titleStep(dt){}
+function titlePortrait(){
+  try{
+    const N=Math.min(1024,Math.max(512,Math.round(Math.min(innerWidth,innerHeight)*devicePixelRatio)));
+    const r=new THREE.WebGLRenderer({antialias:true,alpha:false,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(N,N);r.setClearColor(0x000000,1);
+    const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,0.05,20);
+    const L=makeLizard(myColor(),17);Object.assign(L,{id:'title',isR:true,isP:false,pos:new V3(0,0.32,0),vel:new V3(),yaw:Math.PI+0.35,onGround:true,lost:0,name:''});
+    applyCos(L,myCos);sc.add(L.g);for(let i=0;i<4;i++)placeLizard(L,0.016);
+    // dramatic studio light: warm key from the front-left, cool rim from behind, a little fill
+    sc.add(new THREE.HemisphereLight(0xffe6c8,0x3a1a10,0.55));
+    const key=new THREE.DirectionalLight(0xfff0dc,1.25);key.position.set(-1.6,2.2,2.6);sc.add(key);
+    const rim=new THREE.DirectionalLight(0x9fd8ff,1.1);rim.position.set(1.8,1.6,-2.4);sc.add(rim);
+    const rim2=new THREE.DirectionalLight(0xffb070,0.6);rim2.position.set(-2.2,0.6,-1.8);sc.add(rim2);
+    // frame the head and shoulders: find the lizard's size, then aim the camera at its upper part
+    L.g.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(L.g),top=bb.max.y,hgt=bb.max.y-bb.min.y,cy=top-hgt*0.3;
+    cam.position.set(0.12,cy+0.04,2.15*hgt*0.55+0.6);cam.lookAt(0,cy-0.02,0);
+    r.render(sc,cam);
+    const img=$('#tpic');img.src=r.domElement.toDataURL('image/png');
+    r.dispose();try{r.forceContextLoss();}catch(e){}sc.remove(L.g);
+  }catch(e){console.warn('title portrait',e);}
+}
+setTimeout(titlePortrait,30);
 function selfLizStep(dt){const on=lobby&&state==='desk';selfLiz.g.visible=on;if(!on)return;if(selfLiz.col!==myColor())recolorLizard(selfLiz,myColor());applyCos(selfLiz,myCos);selfLiz.g.traverse(o=>o.layers.set(1));
   selfLiz.pos.set(P.pos.x,P.pos.y-0.45,P.pos.z);selfLiz.vel.copy(P.vel);selfLiz.onGround=Math.abs(P.vel.y)<1;selfLiz.yaw=camYaw();placeLizard(selfLiz,dt);P.hands.forEach((h,i)=>{if(h.mesh.visible)armIK(selfLiz,i,h.world);});}
 // the mirror: a second camera looks out of the glass and its picture is flipped like a reflection
@@ -3619,7 +3638,7 @@ function frame(){
   if(bannerT>0&&(bannerT-=dt)<=0){$('#banner').style.opacity=0;}
   if((boardT-=dt)<=0){boardT=0.25;drawBoard();if(state==='desk')hud();}
   mirrorStep(dt);pcStep(dt);
-  renderer.render(scene,camera);
+  if(!(TITLE.on&&state==='menu'))renderer.render(scene,camera);
 }
 renderer.setAnimationLoop(()=>{try{frame();frameErr=0;}catch(e){frameErr++;console.error(e);if(frameErr===1)banner('Recovered from a glitch');try{renderer.render(scene,camera);}catch(_){}}});
 
