@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796404621';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796404797';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -97,6 +97,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 #lids{position:fixed;inset:0;pointer-events:none;opacity:0;background:#050302}
 #tgrab{left:max(24px,env(safe-area-inset-left));bottom:200px;width:64px;height:64px;background:rgba(200,80,90,.9);font-size:14px}
 #tgrab.on{box-shadow:0 0 0 4px #fff3d6}
+#tswap{right:max(36px,env(safe-area-inset-right));bottom:230px;width:80px;height:80px;background:rgba(255,74,74,.95);color:#fff;font-size:16px;display:none;z-index:6}
 #tcat{right:max(124px,calc(env(safe-area-inset-right) + 96px));bottom:118px;width:64px;height:64px;background:rgba(240,163,92,.95);font-size:14px;display:none}
 #blood{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,rgba(140,0,10,0),rgba(140,0,10,.75));opacity:0;transition:opacity .5s}
 #goo{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 55%,rgba(255,122,47,0),rgba(255,122,47,.55));opacity:0;transition:opacity .4s}
@@ -140,10 +141,10 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 </head>
 <body>
 <div id="vig"></div><div id="goo"></div><div id="blood"></div><div id="eyeL" class="eyeh"></div><div id="eyeR" class="eyeh"></div><div id="blind"></div><div id="zaw"></div><div id="stone"></div><div id="bscreen"></div><div id="lids"></div><div id="wardrobe"><h2>Wardrobe</h2><p>Try on a look. It saves on this device and other players see it.</p><h3>Hats</h3><div class="wd" id="wd-hat"></div><h3>Accessories</h3><div class="wd" id="wd-acc"></div><h3>Colour</h3><div class="wd" id="wd-col"></div><p class="wdtip">Check the mirror on the east wall to see yourself.</p><button id="wd-close">Done</button></div><div id="rage"></div><div id="blinkui"><span id="blinktx">Eyes</span><div class="bar"><div class="fill" id="blinkfill"></div></div></div>
-<div id="wrongway">&#8635; WRONG WAY<small>The lizards are behind you. Turn around!</small></div><button id="ownb" type="button" title="Owner tools">&#9733;</button><div id="ownp"><b>&#9733; OWNER</b><button id="own_kick" type="button"></button><button id="own_ban" type="button"></button><button id="own_fly" type="button"></button><button id="own_god" type="button"></button><button id="own_eye" type="button">Take over Eye Bot</button><button id="own_pcb" type="button">Take over PC Bot</button><div class="ou"><input id="ownuser" maxlength="14" placeholder="Username"><button id="ownunban" type="button">Unban</button></div><small>Keys: K kick hammer · L ban hammer · V fly · O god mode. Fly: Space up, C down.</small></div><div id="hud"><div class="t" id="htime">2:00</div><div id="hstat">Get ready</div><div id="hgear"></div></div>
+<div id="wrongway">&#8635; WRONG WAY<small>The lizards are behind you. Turn around!</small></div><button id="ownb" type="button" title="Owner tools">&#9733;</button><div id="ownp"><b>&#9733; OWNER</b><button id="own_kick" type="button"></button><button id="own_ban" type="button"></button><button id="own_fly" type="button"></button><button id="own_god" type="button"></button><div class="ou"><input id="ownuser" maxlength="14" placeholder="Username"><button id="ownunban" type="button">Unban</button></div><small>Keys: K kick hammer · L ban hammer · V fly · O god mode. Fly: Space up, C down.</small></div><div id="hud"><div class="t" id="htime">2:00</div><div id="hstat">Get ready</div><div id="hgear"></div></div>
 <div id="banner"></div><div id="xppop"></div><div id="heart" aria-live="polite"><button id="hbtn" aria-label="Pump your heart"><span id="hring"></span><span id="hicon">&#10084;</span></button><div id="hlbl">Press H on the beat</div><div id="hbar"><i></i></div></div><div id="xhair" aria-hidden="true"></div>
 <div id="hint">WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu</div>
-<div id="touch"><div id="stick"><div id="knob"></div></div><button class="tb" id="tjump">Jump</button><button class="tb" id="tshoot">Shoot</button><button class="tb" id="tspirit">Dash</button><button class="tb" id="tstop">Tail</button><button class="tb" id="tgrab">Grab</button><button class="tb" id="tcat">Cat</button><button class="tb" id="tblink">Blink</button><button class="tb" id="tmode">Start</button><button class="tb" id="twd">Wardrobe</button><button class="tb" id="tmenu" aria-label="Menu">&#9776;</button></div>
+<div id="touch"><div id="stick"><div id="knob"></div></div><button class="tb" id="tjump">Jump</button><button class="tb" id="tshoot">Shoot</button><button class="tb" id="tspirit">Dash</button><button class="tb" id="tstop">Tail</button><button class="tb" id="tgrab">Grab</button><button class="tb" id="tswap">Swap</button><button class="tb" id="tcat">Cat</button><button class="tb" id="tblink">Blink</button><button class="tb" id="tmode">Start</button><button class="tb" id="twd">Wardrobe</button><button class="tb" id="tmenu" aria-label="Menu">&#9776;</button></div>
 <div id="rot">Turn your phone sideways to play</div>
 <div id="micask"><div class="mabox"><div class="maic">&#127908;</div><b>Proximity voice chat</b><p>Players near you can hear you talk, and you can hear them. Their voices get quieter as they walk away. Allow your microphone?</p>
 <div class="mab"><button id="micyes" type="button">Allow mic</button><button id="micno" type="button">Not now</button></div><small>You can change this later in Settings.</small></div></div>
@@ -1035,6 +1036,7 @@ addEventListener('touchstart',()=>{isTouch=true;},{passive:true});
   $('#tjump').addEventListener('pointerdown',e=>{e.preventDefault();if(jumpT<0)jumpT=0;});
   $('#tshoot').addEventListener('pointerdown',e=>{e.preventDefault();wantFire=true;});
   $('#tspirit').addEventListener('pointerdown',e=>{e.preventDefault();wantRush=true;});
+  $('#tswap').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(HATE()){if(!HTB.on&&!lobby&&state==='desk')hateStart();hateSwitch();}});
   $('#tstop').addEventListener('pointerdown',e=>{e.preventDefault();wantStop=true;});
   $('#tcat').addEventListener('pointerdown',e=>{e.preventDefault();wantCat=true;catHand=0;});
   $('#aclogin').addEventListener('click',()=>acctLogin($('#acuser').value,$('#acpass').value));
@@ -1056,7 +1058,7 @@ addEventListener('touchstart',()=>{isTouch=true;},{passive:true});
   setTimeout(()=>{const cb=$('#micopt');cb.checked=micChoice==='yes';cb.addEventListener('change',()=>micSetChoice(cb.checked?'yes':'no'));micAsk();},700);
   $('#ownb').addEventListener('click',()=>{ownPaint();$('#ownp').classList.toggle('open');try{document.exitPointerLock();}catch(e){}});
   for(const k of ['kick','ban','fly','god'])$('#own_'+k).addEventListener('click',()=>ownToggle(k));
-  $('#own_eye').addEventListener('click',()=>hateTakeKind('eye'));$('#own_pcb').addEventListener('click',()=>hateTakeKind('pc'));
+  
   $('#ownuser').addEventListener('keydown',e=>e.stopPropagation());
   $('#ownunban').addEventListener('click',()=>{const n=$('#ownuser').value.trim();if(!n)return;sbFetch('/rest/v1/rpc/unban_player',{method:'POST',body:{target:n}}).then(()=>banner('Unbanned '+n,true)).catch(e=>banner('Could not unban: '+e.message,true));});
   addEventListener('keydown',e=>{if(state!=='desk'||e.repeat||!isOwner()||document.activeElement.tagName==='INPUT')return;const k={KeyK:'kick',KeyL:'ban',KeyV:'fly',KeyO:'god'}[e.code];if(k)ownToggle(k);});
@@ -2287,7 +2289,8 @@ function weaponStep(dt){
   $('#tspirit').style.display=(P.it&&!RG())||!alive(P)?'none':'block';$('#tstop').style.display=P.it&&!RG()&&!FG()&&!IDOL()&&!SAW()?'block':'none';{const tb=TH.pool&&P.it?'Screech':'Tail',te=$('#tstop');if(te.textContent!==tb)te.textContent=tb;te.style.opacity=TH.pool&&P.it?(screechCD>0?0.4:1):te.style.opacity;}{const lb=RG()?'Hook':FG()?'Knife':SAW()?'Rev':IDOL()?'Rage':'Dash',e=$('#tspirit');if(e.textContent!==lb)e.textContent=lb;e.style.opacity=(IDOL()?idolRage<1:(RG()?hookCD:FG()?knifeCD:SAW()?revCD:rushCD)>0)?0.4:1;}if(FG()||SAW()||IDOL())$('#tspirit').style.display=alive(P)?'block':'none';
   $('#tspirit').style.opacity=rushCD>0?0.4:1;$('#tstop').style.opacity=(TH.pool&&P.it?screechCD:stopCD)>0?0.4:1;
   // HATE on phone: Swap button jumps between the Eye Bot and PC Bot, Bot button sends one back out if it is missing, Rip attacks
-  if(HATE()&&HTB.on){const sp=$('#tspirit'),st=$('#tstop'),nx=HTB.bots[HTB.cur]&&HTB.bots[HTB.cur].kind==='pc'?'Eye Bot':'PC Bot';sp.style.display=alive(P)&&HTB.bots.length>1?'block':'none';if(sp.textContent!=='Swap')sp.textContent='Swap';sp.style.opacity=1;sp.title='Swap to '+nx;st.style.display=HTB.bots.length<HATE_MAX?'block':'none';if(st.textContent!=='Bot')st.textContent='Bot';st.style.opacity=HTB.sendCD>0?0.4:1;}
+  {const sw=$('#tswap');if(sw){const on=HATE()&&alive(P)&&state==='desk';sw.style.display=on?'block':'none';}}
+  if(HATE()&&HTB.on){$('#tspirit').style.display='none';const st=$('#tstop');st.style.display=HTB.bots.length<HATE_MAX?'block':'none';if(st.textContent!=='Bot')st.textContent='Bot';st.style.opacity=HTB.sendCD>0?0.4:1;}
   const now=performance.now()/1000;
   for(const p of pickups){p.g.visible=p.on;p.ring.visible=p.on;if(stopT<=0){p.g.rotation.y+=dt*1.5;p.g.position.y=p.base+Math.sin(now*2+p.base)*0.12;}}
   for(let i=shots.length-1;i>=0;i--){
@@ -4662,7 +4665,7 @@ function boxStep(dt){const on=lobby&&state==='desk';if(on)boxesBuild();for(const
     b.m.position.copy(b.pos);}}
 // ---------- the VR menu: a small panel that floats in front of you ----------
 const VRM={open:false,mesh:null,cv:null,tex:null,hov:-1,items:[]};
-function vrMenuItems(){return [['Resume','resume'],...(isOwner()?['kick','ban','fly','god'].map(k=>['\u2605 '+ownLabel(k),'own:'+k]):[]),...(isOwner()&&HATE()&&HTB.on?[['\u2605 Swap bot (now: '+(HTB.bots[HTB.cur]&&HTB.bots[HTB.cur].kind==='pc'?'PC Bot':'Eye Bot')+')','hate:swap'],['\u2605 Take over Eye Bot','hate:eye'],['\u2605 Take over PC Bot','hate:pc']]:[]),...(needLogin()?[['Log in / Sign up','login']]:[]),[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
+function vrMenuItems(){return [['Resume','resume'],...(isOwner()?['kick','ban','fly','god'].map(k=>['\u2605 '+ownLabel(k),'own:'+k]):[]),...(needLogin()?[['Log in / Sign up','login']]:[]),[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
 function vrMenuDraw(){const x=VRM.cv.getContext('2d'),W=512,H=VRM.cv.height;x.clearRect(0,0,W,H);x.fillStyle='rgba(30,14,8,0.92)';x.beginPath();x.roundRect?x.roundRect(0,0,W,H,28):x.rect(0,0,W,H);x.fill();
   x.strokeStyle='#f2c891';x.lineWidth=6;x.stroke();x.fillStyle='#f2c891';x.textAlign='center';x.font='bold 44px sans-serif';x.fillText('MENU',W/2,58);
   VRM.items.forEach((it,i)=>{const y=86+i*96;x.fillStyle=i===VRM.hov?'#ff7a2f':'#4a2416';x.fillRect(36,y,W-72,78);x.fillStyle='#fff3d6';x.font='bold 40px sans-serif';x.fillText(it[0],W/2,y+54);});VRM.tex.needsUpdate=true;}
