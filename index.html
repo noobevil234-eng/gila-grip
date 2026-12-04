@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796360647';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796360913';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -3462,7 +3462,7 @@ function titleHide(){TITLE.on=false;$('#title').style.display='none';}
 function showTitleLogin(){showMenu();$('#menu').style.display='none';TITLE.on=true;$('#title').style.display='flex';acctPaint();}
 // in VR there's no screen to type on: you land in the lobby and log in at the computer with the desk keyboard
 function vrLoginLobby(){titleHide();$('#menu').style.display='none';$('#hud').style.display='block';document.body.classList.add('playing');state='desk';inMatch=false;enterLobby();PC.tab=3;KB.mode='user';PC.dirty=true;
-  acctSay('Log in or sign up here to play');banner('Log in at the computer to play',true);}
+  acctSay('');setTimeout(vlogOpen,200);}
 $('#tplay').onclick=()=>{if(needLogin())return;titleHide();$('#bdesk').click();};
 function needLogin(){return sbOn()&&!ACC.prof;}
 $('#tset').onclick=()=>{titleHide();$('#menu').style.display='grid';};
@@ -3794,7 +3794,7 @@ async function sbFetch(path,opt){opt=opt||{};const h=Object.assign({apikey:SB.ke
   if(!r.ok){const m=(j&&(j.msg||j.error_description||j.message||j.error))||('error '+r.status);const e=new Error(m);e.status=r.status;throw e;}return j;}
 function acctOk(u){return /^[A-Za-z0-9_]{3,14}$/.test(u);}
 function acctMail(u){return u.toLowerCase()+'@'+ACCT_MAIL;}
-function acctSay(t){ACC.msg=t;for(const id of ['#acmsg','#tlmsg']){const el=$(id);if(el)el.textContent=t;}PC.dirty=true;}
+function acctSay(t){ACC.msg=t;if(VLOG.open&&VLOG.cv)setTimeout(vlogDraw,0);for(const id of ['#acmsg','#tlmsg']){const el=$(id);if(el)el.textContent=t;}PC.dirty=true;}
 function acctKeep(sess){ACC.sess=sess;ACC.sess.exp=Date.now()+((sess.expires_in||3600)-60)*1000;try{localStorage.setItem('lz-sess',sess.refresh_token);}catch(e){}}
 async function acctLoad(){const uid=ACC.sess&&ACC.sess.user&&ACC.sess.user.id;if(!uid)return;
   const rows=await sbFetch('/rest/v1/profiles?id=eq.'+uid+'&select=username,stats,look');const pr=rows&&rows[0];if(!pr)throw new Error('No profile found for this account');
@@ -3838,9 +3838,50 @@ async function guestNameCheck(){if(!sbOn()||ACC.prof||!myName)return;const my=++
 function titleAcct(){const t=$('#title');if(!t)return;t.dataset.acct=!sbOn()?'off':ACC.prof?'in':ACC.checking?'wait':'out';
   const w=$('#tlwho');if(w&&ACC.prof){w.textContent='Logged in as '+ACC.prof.username+' \u00b7 ';const a=document.createElement('a');a.textContent='Log out';a.onclick=acctLogout;w.appendChild(a);}}
 function acctPaint(){titleAcct();const box=$('#acct');if(!box)return;box.dataset.st=!sbOn()?'off':ACC.prof?'in':'out';const who=$('#acwho');if(who)who.textContent=ACC.prof?ACC.prof.username:'';PC.dirty=true;}
+
+// ---------- VR login: a floating panel with its own keyboard; point with the right controller and pull the trigger ----------
+const VLOG={open:false,mesh:null,cv:null,tex:null,hov:-1,btns:[],lower:false,W:1024,H:700};
+const VLOG_ROWS=['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM_'];
+function vlogDraw(){const x=VLOG.cv.getContext('2d'),W=VLOG.W,H=VLOG.H;VLOG.btns=[];
+  x.fillStyle='rgba(18,10,6,0.95)';x.fillRect(0,0,W,H);x.strokeStyle='#f2c891';x.lineWidth=8;x.strokeRect(4,4,W-8,H-8);
+  const b=(id,bx,by,bw,bh,label,on,fs,bg)=>{const hv=VLOG.hov===VLOG.btns.length;VLOG.btns.push({id,x:bx,y:by,w:bw,h:bh});
+    x.fillStyle=bg&&!hv?bg:on?'#1f6a40':hv?'#ff7a2f':'#3a2216';x.fillRect(bx,by,bw,bh);x.strokeStyle=on?'#7dffb0':'#6b4430';x.lineWidth=3;x.strokeRect(bx+1.5,by+1.5,bw-3,bh-3);
+    x.fillStyle='#fff3d6';x.font='bold '+(fs||34)+'px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(label,bx+bw/2,by+bh/2+2);};
+  x.textAlign='left';x.textBaseline='alphabetic';x.fillStyle='#f2c891';x.font='bold 40px sans-serif';x.fillText('Log in to Lizar',36,58);
+  x.font='22px sans-serif';x.fillStyle='#ffd27a';x.fillText(ACC.msg||'Type a username and password, then Log in or Sign up',330,54);
+  const caret=(performance.now()/500|0)%2?'_':' ';
+  const fld=(id,y,lab,val,on,ph)=>{b(id,36,y,W-72,70,'',on);x.textAlign='left';x.textBaseline='middle';x.font='bold 22px sans-serif';x.fillStyle='#ffd27a';x.fillText(lab,52,y+20);
+    x.font='bold 32px monospace';x.fillStyle=val?'#fff3d6':'#7a6a5c';x.fillText(val?val+(on?caret:''):ph,52,y+50);x.textBaseline='alphabetic';};
+  fld('fu',80,'USERNAME',ACC.u,KB.mode!=='pass','tap here');
+  fld('fp',160,'PASSWORD','•'.repeat(ACC.p.length),KB.mode==='pass','tap here');
+  const kw=86,kh=62,g=8,y0=246;
+  VLOG_ROWS.forEach((row,ri)=>{const n=row.length,tw=n*kw+(n-1)*g,x0=(W-tw)/2+(ri===2?0:0);[...row].forEach((c,ci)=>{const ch=VLOG.lower&&/[A-Z]/.test(c)?c.toLowerCase():c;b('k:'+ch,x0+ci*(kw+g),y0+ri*(kh+g),kw,kh,ch,false,30);});});
+  const y5=y0+4*(kh+g);b('kSH',36,y5,190,kh,VLOG.lower?'abc':'ABC',VLOG.lower,28);b('kDEL',236,y5,190,kh,'DEL',false,28);b('kCLR',436,y5,190,kh,'CLEAR',false,28);b('kNEXT',636,y5,352,kh,KB.mode==='pass'?'BACK TO NAME':'NEXT: PASSWORD',false,26);
+  const y6=y5+kh+14;b('LI',36,y6,470,74,'LOG IN',false,38,'#a8471a');b('SU',518,y6,470,74,'SIGN UP',false,38,'#1f6a40');
+  VLOG.tex.needsUpdate=true;}
+function vlogOpen(){if(!XR.on||!sbOn()||ACC.prof){return;}
+  if(!VLOG.cv){VLOG.cv=document.createElement('canvas');VLOG.cv.width=VLOG.W;VLOG.cv.height=VLOG.H;VLOG.tex=new THREE.CanvasTexture(VLOG.cv);
+    VLOG.mesh=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.9*VLOG.H/VLOG.W),new THREE.MeshBasicMaterial({map:VLOG.tex,transparent:true,depthTest:false,fog:false}));VLOG.mesh.renderOrder=1001;}
+  vrMenuClose();if(KB.mode!=='pass')KB.mode='user';
+  _xd.set(0,0,-1).applyQuaternion(camera.quaternion);_xd.y=0;if(_xd.lengthSq()<1e-4)_xd.set(0,0,-1);_xd.normalize();
+  VLOG.mesh.position.copy(camera.position).addScaledVector(_xd,0.75);VLOG.mesh.position.y=camera.position.y-0.2;VLOG.mesh.rotation.set(-0.25,Math.atan2(-_xd.x,-_xd.z),0,'YXZ');
+  if(VLOG.mesh.parent!==rig)rig.add(VLOG.mesh);VLOG.open=true;VLOG.hov=-1;vlogDraw();}
+function vlogClose(){VLOG.open=false;if(VLOG.mesh&&VLOG.mesh.parent)VLOG.mesh.parent.remove(VLOG.mesh);if(XR.laser)XR.laser.visible=false;}
+function vlogPick(){const i=xrSide('right');if(i<0||!VLOG.mesh)return -1;const c=XR.ctrl[i];c.updateMatrixWorld();VLOG.mesh.updateMatrixWorld();_xo.setFromMatrixPosition(c.matrixWorld);_xd.set(0,0,-1).transformDirection(c.matrixWorld);pcRay.set(_xo,_xd);
+  const h=pcRay.intersectObject(VLOG.mesh)[0];if(!h||!h.uv)return -1;const px=h.uv.x*VLOG.W,py=(1-h.uv.y)*VLOG.H;return VLOG.btns.findIndex(q=>px>=q.x&&px<=q.x+q.w&&py>=q.y&&py<=q.y+q.h);}
+async function vlogPress(k){const bt=VLOG.btns[k];if(!bt)return;tickSound();if(XR.on)gtBuzz(1,0.3,25);const id=bt.id,f=KB.mode==='pass'?'p':'u',mx=f==='u'?14:40;
+  if(id==='fu')KB.mode='user';else if(id==='fp')KB.mode='pass';
+  else if(id.startsWith('k:')){if(ACC[f].length<mx)ACC[f]+=id.slice(2);}
+  else if(id==='kSH')VLOG.lower=!VLOG.lower;else if(id==='kDEL')ACC[f]=ACC[f].slice(0,-1);else if(id==='kCLR')ACC[f]='';
+  else if(id==='kNEXT')KB.mode=KB.mode==='pass'?'user':'pass';
+  else if(id==='LI'||id==='SU'){await (id==='LI'?acctLogin(ACC.u,ACC.p):acctSignup(ACC.u,ACC.p));if(ACC.prof){vlogClose();banner('Welcome, '+ACC.prof.username+'!',true);}}
+  PC.dirty=true;if(VLOG.open)vlogDraw();}
+function vlogStep(dt){if(!VLOG.open)return;if(!XR.on||ACC.prof){vlogClose();return;}
+  if(XR.laser){const i=xrSide('right');if(i>=0){if(XR.laser.parent!==XR.ctrl[i])XR.ctrl[i].add(XR.laser);XR.laser.visible=true;}}
+  const hv=vlogPick();VLOG.t=(VLOG.t||0)+dt;if(hv!==VLOG.hov||VLOG.t>0.25){VLOG.hov=hv;VLOG.t=0;vlogDraw();}}
 // ---------- the VR menu: a small panel that floats in front of you ----------
 const VRM={open:false,mesh:null,cv:null,tex:null,hov:-1,items:[]};
-function vrMenuItems(){return [['Resume','resume'],[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
+function vrMenuItems(){return [['Resume','resume'],...(needLogin()?[['Log in / Sign up','login']]:[]),[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
 function vrMenuDraw(){const x=VRM.cv.getContext('2d'),W=512,H=VRM.cv.height;x.clearRect(0,0,W,H);x.fillStyle='rgba(30,14,8,0.92)';x.beginPath();x.roundRect?x.roundRect(0,0,W,H,28):x.rect(0,0,W,H);x.fill();
   x.strokeStyle='#f2c891';x.lineWidth=6;x.stroke();x.fillStyle='#f2c891';x.textAlign='center';x.font='bold 44px sans-serif';x.fillText('MENU',W/2,58);
   VRM.items.forEach((it,i)=>{const y=86+i*96;x.fillStyle=i===VRM.hov?'#ff7a2f':'#4a2416';x.fillRect(36,y,W-72,78);x.fillStyle='#fff3d6';x.font='bold 40px sans-serif';x.fillText(it[0],W/2,y+54);});VRM.tex.needsUpdate=true;}
@@ -3858,6 +3899,7 @@ function vrMenuClose(){VRM.open=false;if(VRM.mesh&&VRM.mesh.parent)VRM.mesh.pare
 function vrMenuPick(){const i=xrSide('right');if(i<0||!VRM.mesh)return -1;const c=XR.ctrl[i];c.updateMatrixWorld();VRM.mesh.updateMatrixWorld();_xo.setFromMatrixPosition(c.matrixWorld);_xd.set(0,0,-1).transformDirection(c.matrixWorld);pcRay.set(_xo,_xd);
   const h=pcRay.intersectObject(VRM.mesh)[0];if(!h||!h.uv)return -1;const py=(1-h.uv.y)*VRM.cv.height;const k=Math.floor((py-86)/96);return k>=0&&k<VRM.items.length&&py-86-k*96<78?k:-1;}
 function vrMenuUse(k){const a=VRM.items[k]&&VRM.items[k][1];
+  if(a==='login'){vrMenuClose();vlogOpen();return;}
   if(a==='move'){lizGorilla=!lizGorilla;try{localStorage.setItem('lz-move',lizGorilla?'gorilla':'stick');}catch(e){}gorillaReset();VRM.items=vrMenuItems();vrMenuDraw();tap(0.15);return;}
   vrMenuClose();tap(0.15);
   if(a==='lobby'){if(TH.pool&&!lobby)poolOff();$('#menu').style.display='none';$('#hud').style.display='block';document.body.classList.add('playing');state='desk';inMatch=false;enterLobby();}
@@ -3885,7 +3927,8 @@ function xrStep(dt){if(!XR.on)return;
   const near=lobby&&PC.mesh&&Math.hypot(P.pos.x-PC.mesh.position.x,P.pos.z-PC.mesh.position.z)<7;
   // menu: click the left stick (or the menu button, if the headset passes it on) to open a small menu in front of you
   {let m=bt(L,3);if(L&&L.buttons)for(let b=6;b<L.buttons.length;b++)if(L.buttons[b]&&L.buttons[b].pressed)m=true;if(press('MENU',m))vrMenuToggle();}
-  if(VRM.open){if(XR.laser){const i=xrSide('right');if(i>=0){if(XR.laser.parent!==XR.ctrl[i])XR.ctrl[i].add(XR.laser);XR.laser.visible=true;}}
+  if(VLOG.open){vlogStep(dt);if(press('RT',bt(R,0))&&VLOG.hov>=0)vlogPress(VLOG.hov);}
+  else if(VRM.open){if(XR.laser){const i=xrSide('right');if(i>=0){if(XR.laser.parent!==XR.ctrl[i])XR.ctrl[i].add(XR.laser);XR.laser.visible=true;}}
     const hov=vrMenuPick();if(hov!==VRM.hov){VRM.hov=hov;vrMenuDraw();}
     if(press('RT',bt(R,0))&&hov>=0)vrMenuUse(hov);}
   else{
