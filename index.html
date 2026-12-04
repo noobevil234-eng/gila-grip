@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796399869';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796400933';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -121,6 +121,11 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 #micask .maic{font-size:46px}#micask b{display:block;font:400 24px Bungee,Impact,sans-serif;margin:4px 0 8px}#micask p{margin:0 0 14px;line-height:1.4;font-weight:400}
 #micask .mab{display:flex;gap:10px}#micask .mab button{flex:1;padding:12px;border-radius:999px;border:3px solid #3d1a10;font:400 18px Bungee,Impact,sans-serif;cursor:pointer;background:#2fbf6a;color:#06210f}#micno{background:#5a3a2a!important;color:#fff3d6!important}
 #micask small{display:block;margin-top:10px;opacity:.7;font-weight:400}
+#viewer{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;justify-content:space-between;pointer-events:none;color:#fff3d6;font:600 15px Rubik,system-ui,sans-serif}
+#viewer button{pointer-events:auto;border:3px solid #3d1a10;border-radius:999px;background:#ff7a2f;color:#fff3d6;font:400 18px Bungee,Impact,sans-serif;padding:10px 18px;cursor:pointer}
+#viewer .vtop{display:flex;gap:12px;align-items:flex-start;padding:12px}#viewer .vt{background:rgba(20,10,4,.75);padding:8px 14px;border-radius:12px;max-width:70vw}#viewer .vt b{display:block;font:400 24px Bungee,Impact,sans-serif}
+#viewer .vbot{display:flex;justify-content:center;gap:14px;padding:18px}#vspin{background:#5a3a2a!important}
+#tmodels{pointer-events:auto;margin-top:8px;padding:8px 18px;border-radius:999px;border:3px solid #3d1a10;background:#5a3a2a;color:#fff3d6;font:400 16px Bungee,Impact,sans-serif;cursor:pointer}
 #tmenu{right:14px;top:12px;width:52px;height:52px;border-radius:12px;background:rgba(43,18,11,.6);color:#f2c891;font-size:22px}
 #rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:#2b120b;font:400 22px Bungee,sans-serif;color:#f2c891}
 @media(pointer:coarse) and (orientation:portrait){body.playing #rot{display:grid}}
@@ -138,9 +143,11 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 <div id="rot">Turn your phone sideways to play</div>
 <div id="micask"><div class="mabox"><div class="maic">&#127908;</div><b>Proximity voice chat</b><p>Players near you can hear you talk, and you can hear them. Their voices get quieter as they walk away. Allow your microphone?</p>
 <div class="mab"><button id="micyes" type="button">Allow mic</button><button id="micno" type="button">Not now</button></div><small>You can change this later in Settings.</small></div></div>
+<div id="viewer"><div class="vtop"><button id="vback" type="button">&#10005; Back</button><div class="vt"><b id="vname"></b><span id="vdesc"></span></div></div>
+<div class="vbot"><button id="vprev" type="button">&#9664;</button><button id="vspin" type="button">Spin: on</button><button id="vnext" type="button">&#9654;</button></div></div>
 <div id="title"><div class="tlogo">LIZAR</div><img id="tpic" alt="A lizard"><div class="tbot"><div id="tlog"><p id="tlwait">Logging in…</p><div id="tlform"><input id="tluser" maxlength="14" placeholder="Username" autocomplete="username" aria-label="Username"><input id="tlpass" type="password" maxlength="72" placeholder="Password" autocomplete="current-password" aria-label="Password">
 <div class="tlb"><button id="tllogin" type="button">Log in</button><button id="tlsign" type="button">Sign up</button></div><p id="tlmsg">Log in, or pick a username and password and tap Sign up. You stay logged in on this device.</p></div>
-<p id="tlwho"></p></div><button id="tplay" type="button">&#9654; PLAY</button><button id="tset" type="button">Settings</button></div></div>
+<p id="tlwho"></p></div><button id="tplay" type="button">&#9654; PLAY</button><button id="tset" type="button">Settings</button><button id="tmodels" type="button">Models</button></div></div>
 <div id="menu" style="display:none">
   <div class="sign">
     <h1>Lizar</h1>
@@ -975,6 +982,18 @@ addEventListener('touchstart',()=>{isTouch=true;},{passive:true});
   $('#aclogin').addEventListener('click',()=>acctLogin($('#acuser').value,$('#acpass').value));
   $('#acsign').addEventListener('click',()=>acctSignup($('#acuser').value,$('#acpass').value));
   $('#acout').addEventListener('click',acctLogout);
+  $('#tmodels').addEventListener('click',viewOpen);$('#vback').addEventListener('click',()=>location.reload());
+  $('#vprev').addEventListener('click',()=>viewShow(VIEW.i-1));$('#vnext').addEventListener('click',()=>viewShow(VIEW.i+1));
+  $('#vspin').addEventListener('click',()=>{VIEW.auto=!VIEW.auto;$('#vspin').textContent='Spin: '+(VIEW.auto?'on':'off');});
+  {const cv=renderer.domElement;const pts=new Map();let pinch=0;
+   cv.addEventListener('pointerdown',e=>{if(!VIEW.on)return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});});
+   addEventListener('pointermove',e=>{if(!VIEW.on||!pts.has(e.pointerId))return;const o=pts.get(e.pointerId);
+     if(pts.size===2){const a=[...pts.values()];const d0=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);o.x=e.clientX;o.y=e.clientY;const b=[...pts.values()];const d1=Math.hypot(b[0].x-b[1].x,b[0].y-b[1].y);if(d0>0)VIEW.dist=clamp(VIEW.dist*d0/d1,VIEW.min,VIEW.max);return;}
+     VIEW.yaw-=(e.clientX-o.x)*0.008;VIEW.pitch=clamp(VIEW.pitch+(e.clientY-o.y)*0.006,-0.2,1.3);o.x=e.clientX;o.y=e.clientY;});
+   addEventListener('pointerup',e=>pts.delete(e.pointerId));addEventListener('pointercancel',e=>pts.delete(e.pointerId));
+   cv.addEventListener('wheel',e=>{if(!VIEW.on)return;VIEW.dist=clamp(VIEW.dist*(e.deltaY>0?1.1:0.9),VIEW.min,VIEW.max);},{passive:true});
+   addEventListener('keydown',e=>{if(!VIEW.on)return;if(e.code==='ArrowRight')viewShow(VIEW.i+1);if(e.code==='ArrowLeft')viewShow(VIEW.i-1);if(e.code==='Escape')location.reload();});}
+  if(/[?&]models\b/.test(location.search))setTimeout(viewOpen,500);
   $('#micyes').addEventListener('click',()=>micSetChoice('yes'));$('#micno').addEventListener('click',()=>micSetChoice('no'));
   setTimeout(()=>{const cb=$('#micopt');cb.checked=micChoice==='yes';cb.addEventListener('change',()=>micSetChoice(cb.checked?'yes':'no'));micAsk();},700);
   $('#ownb').addEventListener('click',()=>{$('#ownp').classList.toggle('open');try{document.exitPointerLock();}catch(e){}});
@@ -4100,35 +4119,7 @@ function buildRoulette(){
   // the revolver, built like a real one: blued steel frame and top strap, fluted six-shot cylinder with chambers, round barrel with
   // under-lug, ejector rod and front sight, a cocked hammer, curved trigger in its guard, and a walnut grip with brass screws.
   // Its grip is at the origin running up +y and the barrel points down -z, so a fist can hold it.
-  {const g=new THREE.Group(),seg=MAXQ?28:16,
-     blue=shiny(new THREE.MeshStandardMaterial({color:0x6a7380,roughness:0.24,metalness:0.88})),bright=shiny(new THREE.MeshStandardMaterial({color:0xc8ccd2,roughness:0.15,metalness:0.95})),
-     hole=new THREE.MeshStandardMaterial({color:0x050505,roughness:0.9}),walnut=new THREE.MeshStandardMaterial({color:0x7a3a18,roughness:0.42,metalness:0.05}),brassM=shiny(new THREE.MeshStandardMaterial({color:0xe0b860,roughness:0.28,metalness:0.9}));
-   const add=(geo,m,x,y,z,rx,ry,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=HQ;g.add(o);return o;};
-   // grip: an oval walnut handle raked back, steel backstrap, brass screw and a butt cap
-   {const gg=new THREE.CylinderGeometry(0.0165,0.019,0.1,seg);gg.scale(0.8,1,1.45);add(gg,walnut,0,0,0.006,0.28,0,0);
-    const bs=new THREE.BoxGeometry(0.008,0.1,0.006);add(bs,blue,0,0.002,0.033,0.28,0,0);
-    for(const sx of [-1,1])add(new THREE.CylinderGeometry(0.004,0.004,0.002,10),brassM,sx*0.0135,0.006,0.008,0,0,Math.PI/2);
-    const butt=new THREE.SphereGeometry(0.02,seg,8,0,Math.PI*2,0,Math.PI/2);butt.scale(0.8,0.35,1.45);add(butt,blue,0,-0.05,0.02,Math.PI+0.28,0,0);}
-   // frame and top strap
-   add(new THREE.BoxGeometry(0.026,0.04,0.075),blue,0,0.066,-0.012);
-   add(new THREE.BoxGeometry(0.02,0.01,0.07),blue,0,0.096,-0.04);
-   add(new THREE.BoxGeometry(0.004,0.006,0.012),blue,0,0.103,0.0);   // rear sight notch
-   // cylinder: six flutes and six chambers
-   const cy=new THREE.Group();cy.position.set(0,0.075,-0.04);g.add(cy);g.userData.cyl=cy;
-   {const c=new THREE.Mesh(new THREE.CylinderGeometry(0.021,0.021,0.044,seg),blue);c.rotation.x=Math.PI/2;cy.add(c);
-    for(let k=0;k<6;k++){const a=k/6*Math.PI*2+Math.PI/6,f=new THREE.Mesh(new THREE.CylinderGeometry(0.0045,0.0045,0.03,8),hole);f.rotation.x=Math.PI/2;f.position.set(Math.cos(a)*0.0205,Math.sin(a)*0.0205,0.004);cy.add(f);
-      const ch=new THREE.Mesh(new THREE.CircleGeometry(0.0052,12),hole);ch.position.set(Math.cos(a+Math.PI/6)*0.012,Math.sin(a+Math.PI/6)*0.012,-0.0225);ch.rotation.y=Math.PI;cy.add(ch);
-      const br=new THREE.Mesh(new THREE.TorusGeometry(0.0055,0.0012,6,12),bright);br.position.copy(ch.position);cy.add(br);}}
-   // barrel, under-lug, ejector rod, front sight and muzzle
-   add(new THREE.CylinderGeometry(0.0085,0.0085,0.15,seg),blue,0,0.088,-0.14,Math.PI/2);
-   add(new THREE.BoxGeometry(0.012,0.012,0.13),blue,0,0.076,-0.13);
-   add(new THREE.CylinderGeometry(0.0028,0.0028,0.11,8),bright,0,0.068,-0.12,Math.PI/2);
-   add(new THREE.BoxGeometry(0.003,0.009,0.014),blue,0,0.099,-0.205);
-   {const m=new THREE.Mesh(new THREE.CircleGeometry(0.0045,12),hole);m.position.set(0,0.088,-0.2155);m.rotation.y=Math.PI;g.add(m);}
-   // hammer, trigger guard and trigger
-   {const hm=add(new THREE.BoxGeometry(0.007,0.03,0.012),blue,0,0.098,0.024,-0.55);const sp=new THREE.BoxGeometry(0.012,0.004,0.016);const s2=new THREE.Mesh(sp,bright);s2.position.set(0,0.014,0.006);hm.add(s2);}
-   add(new THREE.TorusGeometry(0.019,0.0028,8,seg,Math.PI*1.15),blue,0,0.04,-0.02,0,Math.PI/2,Math.PI*0.95);
-   {const tg=new THREE.TorusGeometry(0.014,0.0025,6,12,Math.PI*0.6);add(tg,bright,0,0.05,-0.008,0,Math.PI/2,Math.PI*1.1);}
+  {const g=revolverModel();
    g.scale.setScalar(1.35);addW(g,true,false);ROU.gun=g;
    const gl=new THREE.PointLight(0xfff0d8,0.6,1.2,2);gl.position.set(0,0.12,0.05);g.add(gl);
    const fl=new THREE.PointLight(0xffc070,0,6,2);fl.position.set(0,0.09,-0.26);g.add(fl);ROU.flash=fl;}
@@ -4420,6 +4411,76 @@ function placeHate(m,dt){HV.used.eye=0;HV.used.pc=0;
         u.head.position.y=2.75+0.03*Math.sin(tt*1.7);if(tgt){_gq.copy(tgt.pos);_gq.y+=1.0;const lp=_gp.copy(_gq);u.head.lookAt(lp);}}}}
   else if(HV.core)HV.core.visible=false;
   for(const k of ['eye','pc'])for(let i=HV.used[k];i<HV.pool[k].length;i++)HV.pool[k][i].visible=false;}
+function revolverModel(){const g=new THREE.Group(),seg=MAXQ?28:16,
+     blue=shiny(new THREE.MeshStandardMaterial({color:0x6a7380,roughness:0.24,metalness:0.88})),bright=shiny(new THREE.MeshStandardMaterial({color:0xc8ccd2,roughness:0.15,metalness:0.95})),
+     hole=new THREE.MeshStandardMaterial({color:0x050505,roughness:0.9}),walnut=new THREE.MeshStandardMaterial({color:0x7a3a18,roughness:0.42,metalness:0.05}),brassM=shiny(new THREE.MeshStandardMaterial({color:0xe0b860,roughness:0.28,metalness:0.9}));
+   const add=(geo,m,x,y,z,rx,ry,rz)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx||0,ry||0,rz||0);o.castShadow=HQ;g.add(o);return o;};
+   // grip: an oval walnut handle raked back, steel backstrap, brass screw and a butt cap
+   {const gg=new THREE.CylinderGeometry(0.0165,0.019,0.1,seg);gg.scale(0.8,1,1.45);add(gg,walnut,0,0,0.006,0.28,0,0);
+    const bs=new THREE.BoxGeometry(0.008,0.1,0.006);add(bs,blue,0,0.002,0.033,0.28,0,0);
+    for(const sx of [-1,1])add(new THREE.CylinderGeometry(0.004,0.004,0.002,10),brassM,sx*0.0135,0.006,0.008,0,0,Math.PI/2);
+    const butt=new THREE.SphereGeometry(0.02,seg,8,0,Math.PI*2,0,Math.PI/2);butt.scale(0.8,0.35,1.45);add(butt,blue,0,-0.05,0.02,Math.PI+0.28,0,0);}
+   // frame and top strap
+   add(new THREE.BoxGeometry(0.026,0.04,0.075),blue,0,0.066,-0.012);
+   add(new THREE.BoxGeometry(0.02,0.01,0.07),blue,0,0.096,-0.04);
+   add(new THREE.BoxGeometry(0.004,0.006,0.012),blue,0,0.103,0.0);   // rear sight notch
+   // cylinder: six flutes and six chambers
+   const cy=new THREE.Group();cy.position.set(0,0.075,-0.04);g.add(cy);g.userData.cyl=cy;
+   {const c=new THREE.Mesh(new THREE.CylinderGeometry(0.021,0.021,0.044,seg),blue);c.rotation.x=Math.PI/2;cy.add(c);
+    for(let k=0;k<6;k++){const a=k/6*Math.PI*2+Math.PI/6,f=new THREE.Mesh(new THREE.CylinderGeometry(0.0045,0.0045,0.03,8),hole);f.rotation.x=Math.PI/2;f.position.set(Math.cos(a)*0.0205,Math.sin(a)*0.0205,0.004);cy.add(f);
+      const ch=new THREE.Mesh(new THREE.CircleGeometry(0.0052,12),hole);ch.position.set(Math.cos(a+Math.PI/6)*0.012,Math.sin(a+Math.PI/6)*0.012,-0.0225);ch.rotation.y=Math.PI;cy.add(ch);
+      const br=new THREE.Mesh(new THREE.TorusGeometry(0.0055,0.0012,6,12),bright);br.position.copy(ch.position);cy.add(br);}}
+   // barrel, under-lug, ejector rod, front sight and muzzle
+   add(new THREE.CylinderGeometry(0.0085,0.0085,0.15,seg),blue,0,0.088,-0.14,Math.PI/2);
+   add(new THREE.BoxGeometry(0.012,0.012,0.13),blue,0,0.076,-0.13);
+   add(new THREE.CylinderGeometry(0.0028,0.0028,0.11,8),bright,0,0.068,-0.12,Math.PI/2);
+   add(new THREE.BoxGeometry(0.003,0.009,0.014),blue,0,0.099,-0.205);
+   {const m=new THREE.Mesh(new THREE.CircleGeometry(0.0045,12),hole);m.position.set(0,0.088,-0.2155);m.rotation.y=Math.PI;g.add(m);}
+   // hammer, trigger guard and trigger
+   {const hm=add(new THREE.BoxGeometry(0.007,0.03,0.012),blue,0,0.098,0.024,-0.55);const sp=new THREE.BoxGeometry(0.012,0.004,0.016);const s2=new THREE.Mesh(sp,bright);s2.position.set(0,0.014,0.006);hm.add(s2);}
+   add(new THREE.TorusGeometry(0.019,0.0028,8,seg,Math.PI*1.15),blue,0,0.04,-0.02,0,Math.PI/2,Math.PI*0.95);
+   {const tg=new THREE.TorusGeometry(0.014,0.0025,6,12,Math.PI*0.6);add(tg,bright,0,0.05,-0.008,0,Math.PI/2,Math.PI*1.1);}
+   return g;}
+
+// ---------- model viewer: every model in the game on a turntable ----------
+// Open it from the title screen (Models) or with ?models in the address. Drag to turn, scroll or pinch to zoom, arrows to switch.
+const VIEW={on:false,i:0,list:[],sc:null,cam:null,cur:null,yaw:0.6,pitch:0.18,dist:4,auto:true,last:0,drag:null};
+function viewList(){const fake=mt=>({pos:new V3(0,0,0),tpos:new V3(),vel:new V3(),yaw:0,name:'',isR:true,it:true,mt,lost:0,handPos:[new V3(0,-50,0),new V3(0,-50,0)],onGround:true,fresh:false,hands:[]});
+  const L=(col,k)=>()=>{const z=makeLizard(col,7);z.g.scale.setScalar(k||1);return z.g;};
+  return [
+   ['Lizard',L(0xff7a2f),'The player. Every body part can be ripped off.'],
+   ['Lizard (green)',L(0x5fae4f),'Pick any colour in Settings.'],
+   ['The Rustgrip',L(RUST_SKIN,2.1),'A giant rusted lizard with a grappling hook.'],
+   ['Canyon Raptor',()=>{MON.g.visible=true;MON.g.position.set(0,0,0);MON.g.rotation.set(0,0,0);MON.g.scale.setScalar(MON_K);return MON.g;},'The first monster: tail swings slice lizards in half.'],
+   ['The Fish Golem',()=>{FISH.g.visible=true;FISH.g.position.set(0,0,0);return FISH.g;},'Drags itself on its arms and throws cleavers.',fake(2),placeFish],
+   ['The Hollow Idol',()=>{IDOL_M.g.visible=true;IDOL_M.g.position.set(0,0,0);return IDOL_M.g;},'A stone statue that only moves when nobody is looking.',fake(3),placeIdol],
+   ['The Merrymaker',()=>{MERRY.g.visible=true;MERRY.g.position.set(0,0,0);return MERRY.g;},'Three grinning masks and a chainsaw.',fake(4),placeMerry],
+   ['The Octopus',()=>{OCTO.g.visible=true;OCTO.g.position.set(0,0,0);return OCTO.g;},"Don't Splash: blind, hunts by sound.",fake(5),placeOcto],
+   ['HATE',()=>buildHateCore(),'The owner\'s monster: a heap of wires with a giant screen.'],
+   ['Eye Bot',()=>buildEyeBot(),'HATE\'s small bot: an eye with floating claws.'],
+   ['PC Bot',()=>buildPCBot(),'HATE\'s tall bot: a blue-screen monitor head and floating limbs.'],
+   ['Revolver',()=>revolverModel(),'Russian Roulette: one bullet, six chambers.'],
+   ['Ban Hammer',()=>hammerModel('ban'),'Owner tool: bans an account.'],
+   ['Kick Hammer',()=>hammerModel('kick'),'Owner tool: kicks a player out.'],
+   ['Goo Blaster',()=>{const g=blasterModel();g.scale.setScalar(3);return g;},'Pick it up to shoot goo at the monster.'],
+   ['Cat',()=>{const g=catModel();g.scale.setScalar(2.2);return g;},'Throw it (G) to distract things.']];}
+function viewOpen(){VIEW.on=true;try{const se=renderer.xr.getSession();if(se)se.end();}catch(e){}titleHide();$('#menu').style.display='none';$('#hud').style.display='none';
+  VIEW.sc=new THREE.Scene();VIEW.sc.background=new THREE.Color(0x24140c);VIEW.sc.environment=metalEnv();
+  VIEW.sc.add(new THREE.HemisphereLight(0xfff0e0,0x302018,0.9));const k=new THREE.DirectionalLight(0xffffff,1.4);k.position.set(3,5,4);VIEW.sc.add(k);const r=new THREE.DirectionalLight(0x9fc8ff,0.7);r.position.set(-4,3,-3);VIEW.sc.add(r);
+  const fl=new THREE.Mesh(new THREE.CircleGeometry(30,64),new THREE.MeshStandardMaterial({color:0x3a2416,roughness:0.9}));fl.rotation.x=-Math.PI/2;VIEW.sc.add(fl);
+  VIEW.cam=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,0.02,400);VIEW.list=viewList();$('#viewer').style.display='flex';viewShow(0);}
+function viewShow(i){const n=VIEW.list.length;VIEW.i=((i%n)+n)%n;if(VIEW.cur)VIEW.sc.remove(VIEW.cur);const it=VIEW.list[VIEW.i];let g=null;try{g=it[1]();}catch(e){console.error(e);}
+  if(!g){g=new THREE.Group();}VIEW.cur=g;VIEW.sc.add(g);g.visible=true;g.traverse(o=>{o.visible=o.visible!==false;});
+  // frame it: centre and size from its bounding box
+  try{if(it[3]&&it[4])it[4](it[3],0.016);}catch(e){}g.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(g),sz=bx.getSize(new V3()),c=bx.getCenter(new V3());
+  VIEW.tgt=isFinite(c.y)?c:new V3(0,1,0);const big=Math.max(sz.x,sz.y,sz.z)||1;VIEW.dist=big*1.6+0.4;VIEW.min=big*0.4;VIEW.max=big*5+2;
+  $('#vname').textContent=it[0];$('#vdesc').textContent=it[2]+'  ('+(VIEW.i+1)+' of '+n+')';}
+function viewFrame(){const now=performance.now(),dt=Math.min(0.05,(now-(VIEW.last||now))/1000);VIEW.last=now;const it=VIEW.list[VIEW.i];
+  try{if(it&&it[3]&&it[4])it[4](it[3],dt);}catch(e){}
+  if(VIEW.cur&&it&&!it[3])VIEW.cur.rotation.y=0;if(VIEW.auto)VIEW.yaw+=dt*0.35;
+  const t=VIEW.tgt||new V3(0,1,0),cp=Math.cos(VIEW.pitch);VIEW.cam.position.set(t.x+Math.sin(VIEW.yaw)*cp*VIEW.dist,t.y+Math.sin(VIEW.pitch)*VIEW.dist,t.z+Math.cos(VIEW.yaw)*cp*VIEW.dist);VIEW.cam.lookAt(t);
+  if(HTB.screen)HTB.screen.draw(HTB.screen,now/1000),HTB.screen.tex.needsUpdate=true;
+  VIEW.cam.aspect=innerWidth/innerHeight;VIEW.cam.updateProjectionMatrix();renderer.render(VIEW.sc,VIEW.cam);}
 // ---------- the VR menu: a small panel that floats in front of you ----------
 const VRM={open:false,mesh:null,cv:null,tex:null,hov:-1,items:[]};
 function vrMenuItems(){return [['Resume','resume'],...(isOwner()?['kick','ban','fly','god'].map(k=>['\u2605 '+ownLabel(k),'own:'+k]):[]),...(needLogin()?[['Log in / Sign up','login']]:[]),[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
@@ -4493,6 +4554,7 @@ function xrHands(){if(!XR.on)return;
   for(const h of P.hands){const i=xrSide(h.side<0?'left':'right');if(i<0)continue;if(armGone(P.lost|0,h.side)){h.world.set(0,-50,0);h.mesh.position.copy(h.world);continue;}
     const g=XR.grip[i];g.updateMatrixWorld();g.getWorldPosition(h.world);h.mesh.position.copy(h.world);g.getWorldQuaternion(h.mesh.quaternion);h.mesh.quaternion.multiply(XR_GRIP);}}
 function frame(){
+  if(VIEW.on){viewFrame();return;}
   const dt=Math.min(clock.getDelta(),0.05);xrStep(dt);
   const frz=meFrozen(),dead=state!=='menu'&&!alive(P);
   if(state==='desk'&&!frz&&!dead&&!P.grab){if(P.it&&!RG())deskLook(dt);else desktopHands(dt);}
