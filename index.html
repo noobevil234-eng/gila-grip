@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796360525';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796360647';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -106,6 +106,12 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 #wrongway small{display:block;font:600 16px Rubik,sans-serif;margin-top:4px}@keyframes wwb{50%{opacity:.55}}
 #acct{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(43,18,11,.35)}#acct[data-st=off]{display:none}#acct[data-st=in] .acout,#acct[data-st=out] .acin{display:none}
 #acct .acout{display:flex;flex-wrap:wrap;gap:6px}#acct input{flex:1 1 120px;min-width:0;padding:8px;border-radius:8px;border:2px solid #3d1a10;font:600 15px Rubik,sans-serif}#acct button{padding:8px 14px}#acmsg{margin:6px 0 0;font-size:13px;opacity:.85}
+#tlog{pointer-events:auto;display:none;width:min(360px,88vw);text-align:center;color:#fff3d6;font:600 15px Rubik,system-ui,sans-serif}
+#title[data-acct=out] #tlog,#title[data-acct=wait] #tlog,#title[data-acct=in] #tlog{display:block}#title[data-acct=out] #tplay,#title[data-acct=wait] #tplay{display:none}
+#tlform,#tlwait,#tlwho{display:none}#title[data-acct=out] #tlform,#title[data-acct=wait] #tlwait,#title[data-acct=in] #tlwho{display:block}
+#tlform input{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:12px;border-radius:12px;border:3px solid #3d1a10;font:600 17px Rubik,system-ui,sans-serif}
+.tlb{display:flex;gap:8px}.tlb button{flex:1;padding:12px;border-radius:999px;border:3px solid #3d1a10;font:400 20px Bungee,Impact,sans-serif;cursor:pointer;background:#ff7a2f;color:#fff3d6}#tlsign{background:#2fbf6a!important}
+#tlmsg{margin:8px 0 0;font-size:13px;opacity:.85}#tlwho{margin:0;opacity:.85}#tlwho a{color:#ffb27a;cursor:pointer;text-decoration:underline}
 #tmenu{right:14px;top:12px;width:52px;height:52px;border-radius:12px;background:rgba(43,18,11,.6);color:#f2c891;font-size:22px}
 #rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:#2b120b;font:400 22px Bungee,sans-serif;color:#f2c891}
 @media(pointer:coarse) and (orientation:portrait){body.playing #rot{display:grid}}
@@ -121,7 +127,9 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 <div id="hint">WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu</div>
 <div id="touch"><div id="stick"><div id="knob"></div></div><button class="tb" id="tjump">Jump</button><button class="tb" id="tshoot">Shoot</button><button class="tb" id="tspirit">Dash</button><button class="tb" id="tstop">Tail</button><button class="tb" id="tgrab">Grab</button><button class="tb" id="tcat">Cat</button><button class="tb" id="tblink">Blink</button><button class="tb" id="tmode">Start</button><button class="tb" id="twd">Wardrobe</button><button class="tb" id="tmenu" aria-label="Menu">&#9776;</button></div>
 <div id="rot">Turn your phone sideways to play</div>
-<div id="title"><div class="tlogo">LIZAR</div><img id="tpic" alt="A lizard"><div class="tbot"><button id="tplay" type="button">&#9654; PLAY</button><button id="tset" type="button">Settings</button></div></div>
+<div id="title"><div class="tlogo">LIZAR</div><img id="tpic" alt="A lizard"><div class="tbot"><div id="tlog"><p id="tlwait">Logging in…</p><div id="tlform"><input id="tluser" maxlength="14" placeholder="Username" autocomplete="username" aria-label="Username"><input id="tlpass" type="password" maxlength="72" placeholder="Password" autocomplete="current-password" aria-label="Password">
+<div class="tlb"><button id="tllogin" type="button">Log in</button><button id="tlsign" type="button">Sign up</button></div><p id="tlmsg">Log in, or pick a username and password and tap Sign up. You stay logged in on this device.</p></div>
+<p id="tlwho"></p></div><button id="tplay" type="button">&#9654; PLAY</button><button id="tset" type="button">Settings</button></div></div>
 <div id="menu" style="display:none">
   <div class="sign">
     <h1>Lizar</h1>
@@ -942,6 +950,10 @@ addEventListener('touchstart',()=>{isTouch=true;},{passive:true});
   $('#aclogin').addEventListener('click',()=>acctLogin($('#acuser').value,$('#acpass').value));
   $('#acsign').addEventListener('click',()=>acctSignup($('#acuser').value,$('#acpass').value));
   $('#acout').addEventListener('click',acctLogout);
+  $('#tllogin').addEventListener('click',()=>acctLogin($('#tluser').value,$('#tlpass').value));
+  $('#tlsign').addEventListener('click',()=>acctSignup($('#tluser').value,$('#tlpass').value));
+  $('#tlpass').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')acctLogin($('#tluser').value,$('#tlpass').value);});
+  $('#tluser').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#tlpass').focus();});
   $('#acpass').addEventListener('keydown',e=>{if(e.key==='Enter')acctLogin($('#acuser').value,$('#acpass').value);e.stopPropagation();});
   $('#acuser').addEventListener('keydown',e=>e.stopPropagation());
   setTimeout(()=>{acctPaint();acctRefresh();},300);
@@ -3396,13 +3408,13 @@ function startPlay(mode){
   state=mode;setLost(P,0);if(state==='desk')camera.position.y=TH.pool&&P.it?1.25:P.it&&!RG()?(IDOL()?1.9:SAW()?1.85:FG()?1.35:2.4):RG()?RG_EYE:LIZ_EYE;spawn();
   if(!othersPlaying())newRound();else{const m=parts.find(p=>p.it);banner('Joined! '+(m?m.name+' is the monster. Run!':'Run!'));}
 }
-$('#bdesk').onclick=()=>{
+$('#bdesk').onclick=()=>{if(needLogin()){if(XR.on){vrLoginLobby();return;}showTitleLogin();return;}
   audioOn();$('#menu').style.display='none';$('#hud').style.display='block';$('#hint').style.display=isTouch?'none':'block';$('#touch').style.display=isTouch?'block':'none';document.body.classList.add('playing');
   yaw=0;pitch=0;if(lobby||!inMatch){state='desk';camera.position.y=LIZ_EYE;if(!lobby)enterLobby();else lobbySpawnP();}else startPlay('desk');if(!isTouch)try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}
 };
 addEventListener('keydown',e=>{if(e.code==='Escape'&&state==='desk')showMenu();});
 $('#wd-close').onclick=closeWardrobe;
-$('#blobby').onclick=()=>{audioOn();$('#menu').style.display='none';$('#hud').style.display='block';$('#hint').style.display=isTouch?'none':'block';$('#touch').style.display=isTouch?'block':'none';document.body.classList.add('playing');state='desk';camera.position.y=LIZ_EYE;inMatch=false;enterLobby();if(!isTouch)try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}};
+$('#blobby').onclick=()=>{if(needLogin()&&!XR.on){showTitleLogin();return;}audioOn();$('#menu').style.display='none';$('#hud').style.display='block';$('#hint').style.display=isTouch?'none':'block';$('#touch').style.display=isTouch?'block':'none';document.body.classList.add('playing');state='desk';camera.position.y=LIZ_EYE;inMatch=false;enterLobby();if(!isTouch)try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{});}catch(e){}};
 function showMenu(){state='menu';ammo=0;$('#touch').style.display='none';document.body.classList.remove('playing');$('#menu').style.display='grid';$('#hud').style.display='none';$('#hint').style.display='none';$('#vig').style.opacity=0;if(P.it&&amHost){const b=bots.find(b=>b.active);if(b)applyIt(b.id);}camera.position.y=1.1;$('#bdesk').textContent=lobby?'Back to the lobby':'Back to the match';$('#blobby').style.display=lobby?'none':'inline-block';}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 
@@ -3447,7 +3459,12 @@ const selfLiz=(()=>{const L=makeLizard(0x2fbf6a,31);L.g.traverse(o=>o.layers.set
 // title screen: everything black except a picture (a PNG made from the real model) of one of the lizards, head and shoulders
 const TITLE={on:true};
 function titleHide(){TITLE.on=false;$('#title').style.display='none';}
-$('#tplay').onclick=()=>{titleHide();$('#bdesk').click();};
+function showTitleLogin(){showMenu();$('#menu').style.display='none';TITLE.on=true;$('#title').style.display='flex';acctPaint();}
+// in VR there's no screen to type on: you land in the lobby and log in at the computer with the desk keyboard
+function vrLoginLobby(){titleHide();$('#menu').style.display='none';$('#hud').style.display='block';document.body.classList.add('playing');state='desk';inMatch=false;enterLobby();PC.tab=3;KB.mode='user';PC.dirty=true;
+  acctSay('Log in or sign up here to play');banner('Log in at the computer to play',true);}
+$('#tplay').onclick=()=>{if(needLogin())return;titleHide();$('#bdesk').click();};
+function needLogin(){return sbOn()&&!ACC.prof;}
 $('#tset').onclick=()=>{titleHide();$('#menu').style.display='grid';};
 function titleStep(dt){}
 function titlePortrait(){
@@ -3630,7 +3647,7 @@ function enterLobby(){lobby=true;roundOver=false;stopT=0;winner=-1;applyIt(null)
   lobbySpawnP();lobbyImm=3;banner('Welcome to the warehouse! The monsters hunt anyone outside the green safe room',true);}
 function lobbyExit(){lobby=false;for(const r of lobbyPeers.values())dropLobbyPeer(r);lobbyPeers.clear();FISH.g.visible=false;IDOL_M.g.visible=false;MERRY.g.visible=false;MON.g.visible=false;
   const nb=Math.min(BOT.length,MAXP-1);bots.forEach((b,i)=>{b.active=i<nb;});}
-function lobbyStart(mode){if(!lobby||!inSafe(P.pos))return;matchMode=mode===1?1:0;lobbyExit();
+function lobbyStart(mode){if(!lobby||!inSafe(P.pos))return;if(needLogin()){PC.tab=3;KB.mode='user';acctSay('Log in or sign up first');PC.dirty=true;return;}matchMode=mode===1?1:0;lobbyExit();
   const ps=room?room.peers():[];const others=ps.some(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&p.presence.play===true&&(p.presence.gm|0)===matchMode);
   inMatch=true;if(!others){newRound();}else banner('Joining the match...');setLost(P,0);}
 function lobbyCaught(m){if(lobbyImm>0)return;lobbyImm=2.5;bumpStat('caught');const o=P.pos.clone();
@@ -3746,11 +3763,11 @@ try{if(navigator.xr&&navigator.xr.isSessionSupported)Promise.resolve(navigator.x
 vrBtn.onclick=async()=>{
   if(vrHandoff){window.open(SITE_URL+'?vr=1','_blank');return;}
   if(XR.on){const se=renderer.xr.getSession();if(se)se.end();return;}
-  audioOn();if(state==='menu'){titleHide();$('#bdesk').click();}
+  audioOn();if(state==='menu'){if(needLogin())XR.loginAfter=true;else{titleHide();$('#bdesk').click();}}
   try{const se=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(se);xrStart(se);}
   catch(e){vrBtn.textContent="VR didn't start: "+((e&&e.message)||'not allowed here').slice(0,60);setTimeout(()=>vrBtn.textContent='Enter VR',4000);}
 };
-function xrStart(se){XR.on=true;vrMenuClose();se.addEventListener('end',xrEnd);try{document.exitPointerLock();}catch(e){}
+function xrStart(se){XR.on=true;vrMenuClose();if(XR.loginAfter){XR.loginAfter=false;vrLoginLobby();}se.addEventListener('end',xrEnd);try{document.exitPointerLock();}catch(e){}
   XR.hq=sunL.castShadow;sunL.castShadow=false;   // no shadow pass in the headset: keeps the frame rate up
   if(!XR.watch){XR.wcv=document.createElement('canvas');XR.wcv.width=512;XR.wcv.height=256;XR.wtex=new THREE.CanvasTexture(XR.wcv);
     XR.watch=new THREE.Mesh(new THREE.PlaneGeometry(0.2,0.1),new THREE.MeshBasicMaterial({map:XR.wtex,transparent:true,fog:false}));XR.watch.renderOrder=30;
@@ -3777,7 +3794,7 @@ async function sbFetch(path,opt){opt=opt||{};const h=Object.assign({apikey:SB.ke
   if(!r.ok){const m=(j&&(j.msg||j.error_description||j.message||j.error))||('error '+r.status);const e=new Error(m);e.status=r.status;throw e;}return j;}
 function acctOk(u){return /^[A-Za-z0-9_]{3,14}$/.test(u);}
 function acctMail(u){return u.toLowerCase()+'@'+ACCT_MAIL;}
-function acctSay(t){ACC.msg=t;const el=$('#acmsg');if(el)el.textContent=t;PC.dirty=true;}
+function acctSay(t){ACC.msg=t;for(const id of ['#acmsg','#tlmsg']){const el=$(id);if(el)el.textContent=t;}PC.dirty=true;}
 function acctKeep(sess){ACC.sess=sess;ACC.sess.exp=Date.now()+((sess.expires_in||3600)-60)*1000;try{localStorage.setItem('lz-sess',sess.refresh_token);}catch(e){}}
 async function acctLoad(){const uid=ACC.sess&&ACC.sess.user&&ACC.sess.user.id;if(!uid)return;
   const rows=await sbFetch('/rest/v1/profiles?id=eq.'+uid+'&select=username,stats,look');const pr=rows&&rows[0];if(!pr)throw new Error('No profile found for this account');
@@ -3792,7 +3809,7 @@ async function acctLoad(){const uid=ACC.sess&&ACC.sess.user&&ACC.sess.user.id;if
 async function acctLogin(u,p){if(!sbOn())return acctSay('Accounts are not switched on yet');if(ACC.busy)return;u=(u||'').trim();
   if(!acctOk(u))return acctSay('Usernames are 3 to 14 letters, numbers or _');if(!p)return acctSay('Type your password');
   ACC.busy=true;acctSay('Logging in…');
-  try{const s=await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',anon:true,body:{email:acctMail(u),password:p}});acctKeep(s);await acctLoad();acctSay('Logged in as '+acctName());ACC.p='';const pe=$('#acpass');if(pe)pe.value='';}
+  try{const s=await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',anon:true,body:{email:acctMail(u),password:p}});acctKeep(s);await acctLoad();acctSay('Logged in as '+acctName());ACC.p='';for(const id of ['#acpass','#tlpass']){const pe=$(id);if(pe)pe.value='';}}
   catch(e){acctSay(/invalid/i.test(e.message)?'Wrong username or password':'Could not log in: '+e.message);}ACC.busy=false;acctPaint();}
 async function acctSignup(u,p){if(!sbOn())return acctSay('Accounts are not switched on yet');if(ACC.busy)return;u=(u||'').trim();
   if(!acctOk(u))return acctSay('Usernames are 3 to 14 letters, numbers or _');if(!p||p.length<6)return acctSay('Passwords need at least 6 characters');
@@ -3800,12 +3817,14 @@ async function acctSignup(u,p){if(!sbOn())return acctSay('Accounts are not switc
   try{const t=await sbFetch('/rest/v1/profiles?username_lc=eq.'+encodeURIComponent(u.toLowerCase())+'&select=id',{anon:true});if(t&&t.length){ACC.busy=false;return acctSay('That username is taken');}
     const s=await sbFetch('/auth/v1/signup',{method:'POST',anon:true,body:{email:acctMail(u),password:p,data:{username:u}}});
     if(!s||!s.access_token){ACC.busy=false;return acctSay('Account made, but email confirmation is on. Turn off "Confirm email" in Supabase.');}
-    acctKeep(s);await acctLoad();acctDirty();acctSay('Welcome, '+acctName()+'! Your account is ready');ACC.p='';const pe=$('#acpass');if(pe)pe.value='';}
+    acctKeep(s);await acctLoad();acctDirty();acctSay('Welcome, '+acctName()+'! Your account is ready');ACC.p='';for(const id of ['#acpass','#tlpass']){const pe=$(id);if(pe)pe.value='';}}
   catch(e){acctSay(/already|registered|exists|duplicate|saving new user/i.test(e.message)?'That username is taken':'Could not sign up: '+e.message);}ACC.busy=false;acctPaint();}
 function acctLogout(){if(ACC.sess)sbFetch('/auth/v1/logout',{method:'POST'}).catch(()=>{});ACC.sess=null;ACC.prof=null;try{localStorage.removeItem('lz-sess');}catch(e){}nickEl.disabled=false;acctSay('Logged out. Playing as a guest');acctPaint();}
-async function acctRefresh(){let rt=ACC.sess&&ACC.sess.refresh_token;if(!rt){try{rt=localStorage.getItem('lz-sess');}catch(e){}}if(!rt||!sbOn())return;
+async function acctRefresh(){let rt=ACC.sess&&ACC.sess.refresh_token;if(!rt){try{rt=localStorage.getItem('lz-sess');}catch(e){}}if(!rt||!sbOn()){ACC.checking=false;acctPaint();return;}
+  const first=!ACC.prof;if(first){ACC.checking=true;acctPaint();}
   try{const s=await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',anon:true,body:{refresh_token:rt}});acctKeep(s);if(!ACC.prof)await acctLoad();}
-  catch(e){if(e.status===400||e.status===401){ACC.sess=null;ACC.prof=null;try{localStorage.removeItem('lz-sess');}catch(_){}nickEl.disabled=false;acctPaint();}}}
+  catch(e){if(e.status===400||e.status===401){ACC.sess=null;ACC.prof=null;try{localStorage.removeItem('lz-sess');}catch(_){}nickEl.disabled=false;}}
+  ACC.checking=false;acctPaint();}
 function acctDirty(){if(ACC&&ACC.prof){ACC.dirty=true;ACC.saveT=3;}}
 async function acctSave(){if(!ACC.sess||!ACC.prof)return;ACC.dirty=false;
   try{await sbFetch('/rest/v1/profiles?id=eq.'+ACC.sess.user.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:{stats:myStats,look:{col:myCol,cos:myCos},updated_at:new Date().toISOString()}});}catch(e){ACC.dirty=true;ACC.saveT=20;}}
@@ -3816,7 +3835,9 @@ let nameChk=0;
 async function guestNameCheck(){if(!sbOn()||ACC.prof||!myName)return;const my=++nameChk,n=myName;
   try{const t=await sbFetch('/rest/v1/profiles?username_lc=eq.'+encodeURIComponent(n.toLowerCase())+'&select=id',{anon:true});
     if(my===nameChk&&t&&t.length&&!ACC.prof&&myName===n){myName='';nickEl.value='';try{localStorage.setItem('gila-nick','');}catch(e){}acctSay('"'+n+'" belongs to an account. Log in to use it, or pick another name');kbSay('"'+n+'" belongs to an account');}}catch(e){}}
-function acctPaint(){const box=$('#acct');if(!box)return;box.dataset.st=!sbOn()?'off':ACC.prof?'in':'out';const who=$('#acwho');if(who)who.textContent=ACC.prof?ACC.prof.username:'';PC.dirty=true;}
+function titleAcct(){const t=$('#title');if(!t)return;t.dataset.acct=!sbOn()?'off':ACC.prof?'in':ACC.checking?'wait':'out';
+  const w=$('#tlwho');if(w&&ACC.prof){w.textContent='Logged in as '+ACC.prof.username+' \u00b7 ';const a=document.createElement('a');a.textContent='Log out';a.onclick=acctLogout;w.appendChild(a);}}
+function acctPaint(){titleAcct();const box=$('#acct');if(!box)return;box.dataset.st=!sbOn()?'off':ACC.prof?'in':'out';const who=$('#acwho');if(who)who.textContent=ACC.prof?ACC.prof.username:'';PC.dirty=true;}
 // ---------- the VR menu: a small panel that floats in front of you ----------
 const VRM={open:false,mesh:null,cv:null,tex:null,hov:-1,items:[]};
 function vrMenuItems(){return [['Resume','resume'],[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
