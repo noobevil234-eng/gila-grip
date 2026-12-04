@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796363337';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796363723';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -1021,6 +1021,7 @@ function desktopHands(dt){
 const _t=new V3(),_n=new V3(),delta=new V3(),prev=new V3(),head=new V3(),bodyC=new V3(),bp=new V3(),des=new V3();
 // lizards walk upright on their back legs: WASD or the stick moves, Shift runs, Space jumps
 function playerStep(dt){
+  if(P.hheld&&heldStep(P,dt))return;
   if(OWN.fly&&isOwner()){flyStep(dt);return;}
   if(P.dashT>0)P.dashT-=dt;if(P.kbT>0)P.kbT-=dt;
   if(gorillaOn()){jumpT=-1;lizGround=gorillaMove(dt,0.3,0.32);const hs=Math.hypot(P.vel.x,P.vel.z);lizWalk+=dt*(lizGround?hs*2.2:0);
@@ -1053,7 +1054,7 @@ function playerStep(dt){
 // ---------- bots ----------
 const dir=new V3();
 function humans(){return parts.filter(p=>p.isP||p.isR);}
-function botStep(b,dt){if(TH.roul&&!lobby)return;
+function botStep(b,dt){if(TH.roul&&!lobby)return;if(b.hheld&&heldStep(b,dt))return;
   if(TH.pool&&!lobby)return b.it?octoBotStep(b,dt):splashBotStep(b,dt);
   if(b.it)return monsterBotStep(b,dt);
   if(pullStep(b,dt)){b.vel.y-=G*dt;b.pos.addScaledVector(b.vel,dt);resolve(b.pos,0.32,_n);b.onGround=false;return;}
@@ -1126,6 +1127,7 @@ function placeLizard(b,dt){
   for(const L of b.legs){const ph=c+(L.sx<0?Math.PI:0),sw=Math.sin(ph)*(0.5+0.4*run)*mv,idle=0.04*Math.sin(tt*1.7+L.sx);
     const dz=ARM_DROP-0.25*air-0.1*run,fx=-sw*gnd-1.0*air+idle+(b.kit&&b.kit[0].visible&&L.sx<0?0.8:0);
     L.hip.rotation.set(fx,0,-L.sx*dz);L.knee.rotation.set(-(0.35+0.6*run)*gnd-0.5*air-0.25*mv*Math.max(0,-Math.sin(ph)),0,L.sx*(dz-0.15));}
+  if(b.disloc){for(const [k,L] of [[L_ARML,b.legs[0]],[L_ARMR,b.legs[1]]])if(b.disloc&k&&L){L.knee.rotation.x+=1.7;L.hip.rotation.z+=L.sx*0.8;}for(const [k,F] of [[L_LEGL,b.feet[0]],[L_LEGR,b.feet[1]]])if(b.disloc&k&&F){F.knee.rotation.x-=1.3;F.hip.rotation.z+=F.sx*0.5;}}
   if(b.wasAir&&gnd>0.5&&(b.lastVy||0)<-3)b.land=Math.min(1,-(b.lastVy)/9);b.wasAir=gnd<=0.5;if(air>0.5)b.lastVy=b.vel.y;b.land=Math.max(0,(b.land||0)-dt*5);
   {const yw=b.g.rotation.y,dyw=Math.atan2(Math.sin(yw-(b.pyaw??yw)),Math.cos(yw-(b.pyaw??yw)))/Math.max(dt,1e-3);b.pyaw=yw;b.bank=(b.bank||0)+(clamp(-dyw*0.05*mv,-0.22,0.22)-(b.bank||0))*(1-Math.exp(-6*dt));}
   const lsq=Math.sin(Math.min(1,(1-b.land))*Math.PI)*b.land*0.5+b.land*0.12;
@@ -1183,6 +1185,7 @@ function applyCut(b){
   b.cut=(bz!=null||fz!=null)?C:null;const on=b.bent;b.bent=null;setBent(b,on);
 }
 function setLost(p,bits,fx){
+  if(!(bits|0)&&p.disloc)undislocate(p);
   bits|=0;if(p===P&&typeof OWN!=='undefined'&&OWN.god&&isOwner()&&(bits&~(p.lost|0)))bits=p.lost|0;const was=p.lost|0,nw=bits&~was;p.lost=bits;
   if(p.legs){const L=p.legs,headOn=!headGone(bits);
     L[0].hip.visible=!(bits&1);L[0].knee.visible=!(bits&32);L[1].hip.visible=!(bits&2);L[1].knee.visible=!(bits&64);
@@ -1254,6 +1257,7 @@ function carryStep(dt){
   for(let i=0;i<P.hands.length&&i<2;i++){const h=P.hands[i],hp=h.world;
     GRAB.hv[i].lerp(_gr.subVectors(hp,GRAB.hp[i]).divideScalar(Math.max(dt,1e-3)),0.35);GRAB.hp[i].copy(hp);
     const want=can&&!armGone(P.lost|0,h.side)&&(XR.on?!!(XR.sq&&XR.sq[h.side<0?0:1]):GRAB.dk&&h.side>0);
+    if(want&&!GRAB.want[i]&&mgOn()&&(MG.v||mgFind(hp,0.6*(rig.scale.x||1)))){GRAB.want[i]=want;continue;}
     if(want&&!GRAB.want[i]){const reach=XR.on?0.4*rig.scale.x:1.3;_gq.copy(hp);if(!XR.on){camera.getWorldPosition(_cp);headDir();_gq.copy(_cp).addScaledVector(hd_,1.1);}
       const H=carryFind(_gq,reach);if(H)carryTake(i,H);else if(!XR.on)GRAB.dk=false;}
     if(!want&&GRAB.want[i]&&GRAB.held[i]){const tv=GRAB.hv[i].clone();if(!XR.on){camera.getWorldPosition(_cp);headDir();tv.addScaledVector(hd_,7).add(_gr.set(0,2,0));}
@@ -1283,7 +1287,7 @@ function eyeball(par,x,y,z,sc){part(SGe,eyeW,par,[x,y,z],[0.06*sc,0.064*sc,0.055
 function popPart(p,bit,was){
   was|=0;const pos=anchorW(p,bit,new V3()),col=colOf(p),skinM=p.bm||crumbMat(col),limbM=p.lm||crumbMat(col);let m,cap=null;
   // cap: [x,y,z, rx,ry, dir x,y,z, kind]
-  if(bit===L_HEAD){m=new THREE.Group();m.add(new THREE.Mesh(HEAD_G,skinM));[-1,1].forEach(s=>{if(!(was&(s<0?512:1024)))eyeball(m,s*0.11,0.06,-0.08,0.9);});cap=[0,0,0.19,0.12,0.1,0,0,1,'body'];}
+  if(bit===L_HEAD){m=new THREE.Group();m.add(new THREE.Mesh(HEAD_G,skinM));if(p.spineRip){p.spineRip=false;addSpine(m);}[-1,1].forEach(s=>{if(!(was&(s<0?512:1024)))eyeball(m,s*0.11,0.06,-0.08,0.9);});cap=[0,0,0.19,0.12,0.1,0,0,1,'body'];}
   else if(bit===L_HALF){m=new THREE.Group();m.add(new THREE.Mesh(HALF_G,skinM));if(!(was&4)){const t=new THREE.Mesh(was&128?BASE_G:TAIL_G,skinM);t.position.z=0.22;m.add(t);}[[-1,8192],[1,16384]].forEach(([sx,k])=>{if(!(was&k)){const lg=new THREE.Mesh(LEG_G,limbM);lg.scale.setScalar(1/USC);lg.position.set(sx*0.17,0.0,0.05);lg.rotation.x=1.2;m.add(lg);}});cap=[0,0,-0.28,0.17,0.12,0,0,-1,'body'];}
   else if(bit===L_TAIL){m=new THREE.Group();m.add(new THREE.Mesh(was&128?BASE_G:TAIL_G,skinM));cap=[0,0.01,0.0,0.12,0.11,0,0,-1,'body'];}
   else if(bit===L_TIP){m=new THREE.Group();m.add(new THREE.Mesh(TIP_G,skinM));cap=[0,0,0.0,0.07,0.065,0,0,-1,'limb'];}
@@ -2169,6 +2173,10 @@ function handleEvent(r,t,o,d){
   else if(t===8)spawnKnife(r,o,d,false);
   else if(t===10&&r.it){r.revT=0.85;sawSound(0.9);}
   else if(t===11&&TH.pool)octoGrabStart(o);
+  else if(t===13&&r.it){const v=ripVictimNear(o);if(v===P&&!godOn()){mgHold(P,r,clamp(Math.round(d.x),0,1));banner('The monster grabbed you!',true);}else if(v&&!v.isR&&v!==P&&amHost)mgHold(v,r,clamp(Math.round(d.x),0,1));}
+  else if(t===14){let best=null,bd=2.5;for(const p of parts){if(!p.hheld)continue;const q=p.pos.distanceTo(o);if(q<bd){bd=q;best=p;}}if(best)mgDrop(best,d.lengthSq()>0.01?d.clone():null);}
+  else if(t===15){const v=ripVictimNear(o);if(v)v.spineRip=true;}
+  else if(t===16){const v=ripVictimNear(o);const b=Math.round(d.x);if(v&&[L_ARML,L_ARMR,L_LEGL,L_LEGR].includes(b)&&!(v===P&&godOn()))dislocate(v,b);}
   else if(t===12&&TH.pool){screechSound(Math.max(0.25,1-o.distanceTo(P.pos)/60));if(r.it)OCTO.screechT=2.2;}
 }
 let tickT=0;
@@ -4195,6 +4203,74 @@ function rouHud(){const me=rouMySeat(),ph=ROU.ph,s=ROU.turn,alv=[...Array(RSEATS
   $('#hgear').textContent=me<0?'Spectating: the table was full when you joined':ROU.dead[me]?'You are out. Watch who wins':'Your chips: '+(ROU.chips[me]|0)+' · Seat '+(me+1)+' · One bullet, six chambers';
   const ht=isTouch?'':'Look around with the mouse · Click a player to shoot them · Space shoots yourself · Esc menu';if($('#hint').textContent!==ht)$('#hint').textContent=ht;
   const tj=$('#tjump');if(tj&&tj.textContent!=='Self')tj.textContent='Self';}
+
+// ---------- VR monsters grab lizards with the grip buttons ----------
+// Grip near a lizard: pick it up (it dangles from your claw; let go of the grip to throw it).
+// While holding one: pull the trigger to pop a bone out of place.
+// Grab its head with your other hand and pull your hands apart: the head tears off with the spine hanging from it.
+// Grab its body with your other hand and pull apart: it tears into chunks.
+const MG={v:null,hand:-1,two:-1,mode:'',d0:0,sq:[false,false],t:0};
+const mgOn=()=>XR.on&&P.it&&state==='desk'&&alive(P)&&!(TH.pool&&!lobby)&&!(TH.roul&&!lobby)&&!lobby;
+function mgHand(i){const h=P.hands[i];return h?h.world:null;}
+function mgFind(hp,reach){let best=null,bd=reach;for(const p of parts){if(p===P||p.it||!alive(p)||!p.g||!p.g.visible)continue;_gq.copy(p.pos);_gq.y+=0.3;const d=_gq.distanceTo(hp);if(d<bd){bd=d;best=p;}}return best;}
+function mgHold(v,mon,i){v.hheld={mon,i,t:0};}
+function mgDrop(v,vel){if(!v)return;v.hheld=null;if(vel){v.vel.copy(vel);if(v===P)P.vel.copy(vel);}}
+function vrMonGrabStep(dt){
+  if(!mgOn()){if(MG.v){pushEv(14,MG.v.pos,_gr.set(0,0,0));mgDrop(MG.v,null);}MG.v=null;MG.two=-1;MG.sq=[false,false];return;}
+  const S=rig.scale.x||1;
+  for(let i=0;i<2&&i<P.hands.length;i++){const side=P.hands[i].side<0?0:1,sq=!!(XR.sq&&XR.sq[side]),was=MG.sq[i];MG.sq[i]=sq;const hp=mgHand(i);if(!hp)continue;
+    if(sq&&!was){
+      if(!MG.v){const v=mgFind(hp,0.6*S);if(v){MG.v=v;MG.hand=i;MG.two=-1;MG.t=0;pushEv(13,v.pos,_gr.set(i,0,0));if(!v.isR)mgHold(v,P,i);gtBuzz(side,0.8,60);tap(0.3);}}
+      else if(i!==MG.hand&&MG.two<0){const v=MG.v;anchorW(v,L_HEAD,_gp);
+        if(alive(v)&&hp.distanceTo(_gp)<0.32*S){MG.two=i;MG.mode='head';}
+        else if(hp.distanceTo(_gq.copy(v.pos).setY(v.pos.y+0.3))<0.6*S){MG.two=i;MG.mode='body';}
+        if(MG.two>=0){MG.d0=hp.distanceTo(mgHand(MG.hand));gtBuzz(side,0.6,50);}}}
+    if(!sq&&was){
+      if(i===MG.two)MG.two=-1;
+      if(i===MG.hand&&MG.v){const vel=GRAB.hv[i].clone();if(vel.length()>14)vel.setLength(14);pushEv(14,MG.v.pos,vel);if(!MG.v.isR)mgDrop(MG.v,vel);MG.v=null;MG.two=-1;}}}
+  const v=MG.v;if(!v)return;MG.t+=dt;
+  // keep the held lizard dangling from the claw (remote players also move themselves there from their side)
+  const hp=mgHand(MG.hand);if(hp){_gp.copy(hp);_gp.y-=0.3;if(v.isR){v.tpos.copy(_gp);v.pos.lerp(_gp,0.5);}}
+  // pull apart with both hands
+  if(MG.two>=0&&alive(v)){const d=mgHand(MG.two).distanceTo(mgHand(MG.hand));
+    if(d-MG.d0>0.3*S){const pos=v.pos.clone();
+      if(MG.mode==='head'){pushEv(15,pos,UP);v.spineRip=true;doRip(v,L_HEAD);snapSound();
+        // the head (with its spine) stays in the hand that tore it off
+        let dd=null;for(let k=debris.length-1;k>=0;k--)if(debris[k].part){dd=debris[k];break;}if(dd){dd.held=true;GRAB.held[MG.two]={k:'d',o:dd};GRAB.want[MG.two]=true;}}
+      else{for(const b of [L_ARML,L_ARMR,L_LEGL,L_HALF])if(exists(v,b))doRip(v,b);snapSound();snapSound();}
+      gtBuzz(0,1,120);gtBuzz(1,1,120);shakeT=0.3;MG.two=-1;
+      pushEv(14,v.pos,_gr.set(0,0,0));if(!v.isR)mgDrop(v,null);MG.v=null;}}}
+// trigger while holding: pop a bone out of place
+function mgPop(){const v=MG.v;if(!v||!alive(v))return;const opts=[L_ARML,L_ARMR,L_LEGL,L_LEGR].filter(b=>exists(v,b)&&!((v.disloc|0)&b));
+  if(!opts.length){banner('Every bone is already out of place',true);return;}const b=opts[Math.floor(Math.random()*opts.length)];
+  pushEv(16,v.pos,_gr.set(b,0,0));dislocate(v,b);gtBuzz(1,0.9,80);}
+// the held lizard's side: dangle from the monster's claw
+function heldStep(p,dt){const H=p.hheld;H.t+=dt;const mon=H.mon;
+  const ok=mon&&(mon===P?P.it:mon.isR&&remotes.get(mon.id)===mon&&mon.it)&&H.t<15&&alive(p);
+  if(!ok){p.hheld=null;return false;}
+  const hp=mon===P?mgHand(H.i):mon.handPos[H.i];if(!hp||hp.y<-40)return true;
+  _gp.copy(hp);_gp.y-=0.3;
+  if(p===P){rig.position.add(_t.subVectors(_gp,P.pos));rig.updateMatrixWorld();P.pos.copy(_gp);P.vel.set(0,0,0);
+    for(const h of P.hands){if(XR.on)continue;h.world.copy(h.local).applyMatrix4(rig.matrixWorld);h.mesh.position.copy(h.world);}}
+  else{p.pos.copy(_gp);p.tpos.copy(_gp);p.vel.set(0,0,0);}
+  return true;}
+// a bone popped out of its joint: the limb bends the wrong way and a bloody bone end sticks out
+const DISLOC_G=(()=>{const a=new THREE.CylinderGeometry(0.012,0.016,0.11,10);a.translate(0,0.055,0);const k=new THREE.SphereGeometry(0.02,10,8);k.translate(0,0.11,0);return joinGeo([a,k]);})();
+function dislocate(v,b){v.disloc=(v.disloc|0)|b;const arm=b===L_ARML||b===L_ARMR,L=arm?(v.legs&&v.legs[b===L_ARML?0:1]):(v.feet&&v.feet[b===L_LEGL?0:1]);
+  if(L&&!L['bone'+b]){const m=new THREE.Mesh(DISLOC_G,boneM);m.position.set(0,arm?-0.02:-0.05,arm?0.0:0.03);m.rotation.set(arm?2.2:-2.4,0,arm?0.8:0);L.knee.add(m);L['bone'+b]=m;
+    if(gore){const bl=new THREE.Mesh(new THREE.SphereGeometry(0.018,8,6),bloodDk);bl.position.y=0.02;m.add(bl);}}
+  anchorW(v,b,_gp);if(gore){bloodSpurt(_gp,null,16);boneShards(_gp,2);}snapSound();
+  if(v===P){banner('A bone popped out of place!',true);const ov=$(gore?'#blood':'#goo');ov.style.opacity=0.7;setTimeout(()=>ov.style.opacity=0,500);}}
+function undislocate(v){v.disloc=0;for(const L of [...(v.legs||[]),...(v.feet||[])])for(const k of Object.keys(L))if(k.startsWith('bone')&&L[k]){L[k].parent&&L[k].parent.remove(L[k]);L[k]=null;}}
+function snapSound(){if(!ac)return;const t=ac.currentTime,n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=noiseBuf;f.type='highpass';f.frequency.value=1800;g.gain.setValueAtTime(0.6,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.08);n.connect(f).connect(g).connect(ac.destination);n.start();
+  const o=ac.createOscillator(),g2=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(380,t);o.frequency.exponentialRampToValueAtTime(90,t+0.09);g2.gain.setValueAtTime(0.4,t);g2.gain.exponentialRampToValueAtTime(0.001,t+0.1);o.connect(g2).connect(ac.destination);o.start();o.stop(t+0.12);}
+// a head torn off with its spine: a chain of vertebrae hanging from the neck
+function addSpine(m){const g=new THREE.Group();g.position.set(0,-0.02,0.17);m.add(g);let z=0,y=0;
+  for(let k=0;k<9;k++){const v=new THREE.Mesh(new THREE.CylinderGeometry(0.026-k*0.0012,0.028-k*0.0012,0.032,10),boneM);v.rotation.x=Math.PI/2+0.12*k;v.position.set(0,y,z+0.02);g.add(v);
+    const sp=new THREE.Mesh(new THREE.ConeGeometry(0.01,0.035,6),boneM);sp.position.set(0,y+0.028,z+0.02);sp.rotation.x=-0.4;g.add(sp);
+    if(gore&&k%2===0){const d=new THREE.Mesh(new THREE.TorusGeometry(0.02,0.006,6,10),bloodDk);d.position.set(0,y,z+0.04);g.add(d);}
+    z+=0.038;y-=0.004*k;}
+  if(gore){const cord=new THREE.Mesh(new THREE.CylinderGeometry(0.006,0.004,z,6),gutM);cord.rotation.x=Math.PI/2;cord.position.set(0.012,-0.01,z/2);g.add(cord);}}
 // ---------- the VR menu: a small panel that floats in front of you ----------
 const VRM={open:false,mesh:null,cv:null,tex:null,hov:-1,items:[]};
 function vrMenuItems(){return [['Resume','resume'],...(isOwner()?['kick','ban','fly','god'].map(k=>['\u2605 '+ownLabel(k),'own:'+k]):[]),...(needLogin()?[['Log in / Sign up','login']]:[]),[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
@@ -4250,7 +4326,8 @@ function xrStep(dt){if(!XR.on)return;
     if(press('RT',bt(R,0))&&hov>=0)vrMenuUse(hov);}
   else{
   if(XR.laser){const i=xrSide('right');if(near&&i>=0){if(XR.laser.parent!==XR.ctrl[i])XR.ctrl[i].add(XR.laser);XR.laser.visible=true;}else XR.laser.visible=false;}
-  if(press('RT',bt(R,0))){const r=near?xrPick():null;if(r&&r.key)kbPress(r.key);else if(r&&r.btn>=0)pcUse(r.btn);else if(!(r&&r.screen))wantFire=true;}
+  if(MG.v&&press('RT',bt(R,0)))mgPop();
+  else if(press('RT',bt(R,0))){const r=near?xrPick():null;if(r&&r.key)kbPress(r.key);else if(r&&r.btn>=0)pcUse(r.btn);else if(!(r&&r.screen))wantFire=true;}
   }
   // the watch on your left wrist shows the timer and status
   const wi=xrSide('left');if(XR.watch&&wi>=0){const g=XR.grip[wi];if(XR.watch.parent!==g){g.add(XR.watch);XR.watch.position.set(0,0.035,0.06);XR.watch.rotation.set(-1.1,0,0);}
@@ -4282,7 +4359,7 @@ function frame(){
   if(state!=='menu')fingerStep(dt);
   backroomsStep();
   P.hands.forEach(h=>h.mesh.visible=state!=='menu'&&!dead&&!armGone(P.lost,h.side)&&!SAW()&&!(TH.pool&&P.it));fpArmsStep();
-  netStep(dt);voiceStep(dt);acctStep(dt);roleStep(dt);ownStep(dt);
+  netStep(dt);vrMonGrabStep(dt);voiceStep(dt);acctStep(dt);roleStep(dt);ownStep(dt);
   for(const p of parts)p.immune-=dt;
   const k=1-Math.exp(-12*dt);
   if(lobby&&state==='desk'){lobbyMonStep(dt);}
