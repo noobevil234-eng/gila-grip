@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796359995';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796360134';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -3714,7 +3714,7 @@ vrBtn.onclick=async()=>{
   try{const se=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(se);xrStart(se);}
   catch(e){vrBtn.textContent="VR didn't start: "+((e&&e.message)||'not allowed here').slice(0,60);setTimeout(()=>vrBtn.textContent='Enter VR',4000);}
 };
-function xrStart(se){XR.on=true;se.addEventListener('end',xrEnd);try{document.exitPointerLock();}catch(e){}
+function xrStart(se){XR.on=true;vrMenuClose();se.addEventListener('end',xrEnd);try{document.exitPointerLock();}catch(e){}
   XR.hq=sunL.castShadow;sunL.castShadow=false;   // no shadow pass in the headset: keeps the frame rate up
   if(!XR.watch){XR.wcv=document.createElement('canvas');XR.wcv.width=512;XR.wcv.height=256;XR.wtex=new THREE.CanvasTexture(XR.wcv);
     XR.watch=new THREE.Mesh(new THREE.PlaneGeometry(0.2,0.1),new THREE.MeshBasicMaterial({map:XR.wtex,transparent:true,fog:false}));XR.watch.renderOrder=30;
@@ -3724,6 +3724,29 @@ function xrEnd(){XR.on=false;joy.x=joy.y=0;rig.scale.setScalar(1);sunL.castShado
   if(XR.watch&&XR.watch.parent)XR.watch.parent.remove(XR.watch);if(XR.laser&&XR.laser.parent)XR.laser.parent.remove(XR.laser);vrBtn.textContent='Enter VR';}
 function xrSide(h){return XR.hand.indexOf(h);}
 // a ray from the right controller: keys on the desk keyboard, then buttons on the lobby computer's screen
+
+// ---------- the VR menu: a small panel that floats in front of you ----------
+const VRM={open:false,mesh:null,cv:null,tex:null,hov:-1,items:[]};
+function vrMenuItems(){return [['Resume','resume'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
+function vrMenuDraw(){const x=VRM.cv.getContext('2d'),W=512,H=VRM.cv.height;x.clearRect(0,0,W,H);x.fillStyle='rgba(30,14,8,0.92)';x.beginPath();x.roundRect?x.roundRect(0,0,W,H,28):x.rect(0,0,W,H);x.fill();
+  x.strokeStyle='#f2c891';x.lineWidth=6;x.stroke();x.fillStyle='#f2c891';x.textAlign='center';x.font='bold 44px sans-serif';x.fillText('MENU',W/2,58);
+  VRM.items.forEach((it,i)=>{const y=86+i*96;x.fillStyle=i===VRM.hov?'#ff7a2f':'#4a2416';x.fillRect(36,y,W-72,78);x.fillStyle='#fff3d6';x.font='bold 40px sans-serif';x.fillText(it[0],W/2,y+54);});VRM.tex.needsUpdate=true;}
+function vrMenuToggle(){if(VRM.open){vrMenuClose();return;}
+  VRM.items=vrMenuItems();const H=110+VRM.items.length*96;
+  if(!VRM.cv){VRM.cv=document.createElement('canvas');VRM.cv.width=512;VRM.tex=new THREE.CanvasTexture(VRM.cv);}
+  VRM.cv.height=H;VRM.tex.dispose();VRM.tex=new THREE.CanvasTexture(VRM.cv);
+  if(VRM.mesh){VRM.mesh.parent&&VRM.mesh.parent.remove(VRM.mesh);VRM.mesh.geometry.dispose();VRM.mesh.material.dispose();}
+  VRM.mesh=new THREE.Mesh(new THREE.PlaneGeometry(0.5,0.5*H/512),new THREE.MeshBasicMaterial({map:VRM.tex,transparent:true,depthTest:false,fog:false}));VRM.mesh.renderOrder=1000;
+  // in front of your face, facing you (placed in the rig so it stays put as you move)
+  _xd.set(0,0,-1).applyQuaternion(camera.quaternion);_xd.y=0;if(_xd.lengthSq()<1e-4)_xd.set(0,0,-1);_xd.normalize();
+  VRM.mesh.position.copy(camera.position).addScaledVector(_xd,0.65);VRM.mesh.position.y=camera.position.y-0.1;VRM.mesh.rotation.set(0,Math.atan2(-_xd.x,-_xd.z),0);
+  rig.add(VRM.mesh);VRM.open=true;VRM.hov=-1;vrMenuDraw();tap(0.1);}
+function vrMenuClose(){VRM.open=false;if(VRM.mesh&&VRM.mesh.parent)VRM.mesh.parent.remove(VRM.mesh);if(XR.laser)XR.laser.visible=false;}
+function vrMenuPick(){const i=xrSide('right');if(i<0||!VRM.mesh)return -1;const c=XR.ctrl[i];c.updateMatrixWorld();VRM.mesh.updateMatrixWorld();_xo.setFromMatrixPosition(c.matrixWorld);_xd.set(0,0,-1).transformDirection(c.matrixWorld);pcRay.set(_xo,_xd);
+  const h=pcRay.intersectObject(VRM.mesh)[0];if(!h||!h.uv)return -1;const py=(1-h.uv.y)*VRM.cv.height;const k=Math.floor((py-86)/96);return k>=0&&k<VRM.items.length&&py-86-k*96<78?k:-1;}
+function vrMenuUse(k){const a=VRM.items[k]&&VRM.items[k][1];vrMenuClose();tap(0.15);
+  if(a==='lobby'){if(TH.pool&&!lobby)poolOff();$('#menu').style.display='none';$('#hud').style.display='block';document.body.classList.add('playing');state='desk';inMatch=false;enterLobby();}
+  else if(a==='exit'){const se=renderer.xr.getSession();if(se)se.end();}}
 function xrPick(){const i=xrSide('right');if(i<0)return null;const c=XR.ctrl[i];c.updateMatrixWorld();_xo.setFromMatrixPosition(c.matrixWorld);_xd.set(0,0,-1).transformDirection(c.matrixWorld);pcRay.set(_xo,_xd);
   if(KB.keys&&KB.keys.length){const k=pcRay.intersectObjects(KB.keys)[0];if(k&&k.distance<5)return {key:k.object};}
   if(PC.mesh){const h=pcRay.intersectObject(PC.mesh)[0];if(h&&h.distance<7&&h.uv){const px=h.uv.x*PC.w,py=(1-h.uv.y)*PC.h,b=PC.btns.findIndex(q=>px>=q.x&&px<=q.x+q.w&&py>=q.y&&py<=q.y+q.h);return {btn:b,screen:true};}}
@@ -3745,8 +3768,15 @@ function xrStep(dt){if(!XR.on)return;
   if(press('Y',bt(L,5)))wantBlink=true;
   XR.sq=[bt(L,1),bt(R,1)];                         // grip buttons: grab
   const near=lobby&&PC.mesh&&Math.hypot(P.pos.x-PC.mesh.position.x,P.pos.z-PC.mesh.position.z)<7;
+  // menu: click the left stick (or the menu button, if the headset passes it on) to open a small menu in front of you
+  {let m=bt(L,3);if(L&&L.buttons)for(let b=6;b<L.buttons.length;b++)if(L.buttons[b]&&L.buttons[b].pressed)m=true;if(press('MENU',m))vrMenuToggle();}
+  if(VRM.open){if(XR.laser){const i=xrSide('right');if(i>=0){if(XR.laser.parent!==XR.ctrl[i])XR.ctrl[i].add(XR.laser);XR.laser.visible=true;}}
+    const hov=vrMenuPick();if(hov!==VRM.hov){VRM.hov=hov;vrMenuDraw();}
+    if(press('RT',bt(R,0))&&hov>=0)vrMenuUse(hov);}
+  else{
   if(XR.laser){const i=xrSide('right');if(near&&i>=0){if(XR.laser.parent!==XR.ctrl[i])XR.ctrl[i].add(XR.laser);XR.laser.visible=true;}else XR.laser.visible=false;}
   if(press('RT',bt(R,0))){const r=near?xrPick():null;if(r&&r.key)kbPress(r.key);else if(r&&r.btn>=0)pcUse(r.btn);else if(!(r&&r.screen))wantFire=true;}
+  }
   // the watch on your left wrist shows the timer and status
   const wi=xrSide('left');if(XR.watch&&wi>=0){const g=XR.grip[wi];if(XR.watch.parent!==g){g.add(XR.watch);XR.watch.position.set(0,0.035,0.06);XR.watch.rotation.set(-1.1,0,0);}
     if((XR.wT-=dt)<=0){XR.wT=0.3;const x=XR.wcv.getContext('2d');x.clearRect(0,0,512,256);x.fillStyle='rgba(20,10,6,0.82)';x.fillRect(0,0,512,256);x.fillStyle='#f2c891';x.font='bold 54px sans-serif';
