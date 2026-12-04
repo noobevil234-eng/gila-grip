@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796362436';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796362857';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -262,11 +262,16 @@ THEMES.push({name:"Don't Splash",pool:true,sky:[0x050807,0x0c1412],fog:[0x0a1210
    ground:[0xd8d2c6,0xd8d2c6],gtex:'sand',amp:0,dunes:0,strata:[0xd8d2c6],cap:0xd8d2c6,mesas:0,pillars:0,hoodoos:0,boulders:0,cacti:0,trees:0,palms:0,shrubs:0,grass:0,
    pebble:0xd8d2c6,grassC:0xd8d2c6,shrubC:0xd8d2c6,far:'none',walls:[3,3],weeds:false,arch:false,cloud:0xffffff});
 const POOL_TI=THEMES.length-1;
+THEMES.push({name:'Russian Roulette',roul:true,sky:[0x0a0604,0x140c08],fog:[0x120a06,12,40],sun:[5,60,8],sunC:0xffd8a0,sunI:0.12,hemi:[0xffd0a0,0x1a0c06,0.45],
+   ground:[0x3a2416,0x3a2416],gtex:'sand',amp:0,dunes:0,strata:[0x3a2416],cap:0x3a2416,mesas:0,pillars:0,hoodoos:0,boulders:0,cacti:0,trees:0,palms:0,shrubs:0,grass:0,
+   pebble:0x3a2416,grassC:0x3a2416,shrubC:0x3a2416,far:'none',walls:[3,3],weeds:false,arch:false,cloud:0xffffff});
+const ROUL_TI=THEMES.length-1,RSEATS=20;
 let TH=THEMES[0],SEED=1,ws=1;const wr=()=>(ws=(ws*16807)%2147483647)/2147483647;
 const GARDEN=new V3(-14,0,7);let GR=2.8;const SPAWN=new V3(0,0,W-8);
 const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 function groundH(x,z){
   if(TH&&TH.pool)return -4;
+  if(TH&&TH.roul)return 0;
   const s=SEED*0.0137;
   let h=TH.amp*(Math.sin(x*0.11+s)*Math.cos(z*0.093-s*1.7)+0.5*Math.sin(x*0.23+z*0.17+s*3)+0.25*Math.sin(x*0.5-z*0.41+s));
   if(TH.dunes){const d=0.5+0.5*Math.sin(x*0.085+Math.sin(z*0.06+s)*2.2+s*2);h+=TH.dunes*d*d*(0.6+0.4*Math.sin(z*0.05+s));}
@@ -578,6 +583,7 @@ function buildWorld(ti,seed){
   GARDEN.y=0;occ.push({x:GARDEN.x,z:GARDEN.z,r:GR+2});occ.push({x:SPAWN.x,z:SPAWN.z,r:6});
   const place=(r)=>{for(let i=0;i<60;i++){const x=(wr()-0.5)*2*(W-3),z=(wr()-0.5)*2*(W-3);if(occ.some(o=>Math.hypot(o.x-x,o.z-z)<o.r+r+0.8))continue;occ.push({x,z,r});return [x,z];}return null;};
   if(TH.warehouse){buildWarehouse();weeds.forEach(w=>w.m.visible=false);flies.forEach(f=>f.g.visible=false);boardPost.position.set(0,5,-W+0.4);boardFace.position.set(0,5,-W+0.51);return;}
+  if(TH.roul){buildRoulette();weeds.forEach(w=>w.m.visible=false);flies.forEach(f=>f.g.visible=false);boardPost.position.set(0,-40,0);boardFace.position.set(0,-40,0);PK_SPOTS.length=0;PK_SPOTS.push([0,-100,0]);placePickups();return;}
   if(TH.pool){buildPool();weeds.forEach(w=>w.m.visible=false);flies.forEach(f=>f.g.visible=false);boardPost.position.set(0,2.6,POOL.z1-15.7);boardFace.position.set(0,2.6,POOL.z1-15.59);PK_SPOTS.length=0;PK_SPOTS.push([0,-100,0]);placePickups();return;}
   if(TH.backrooms){occ.push({x:0,z:-(W-8),r:6});buildBackrooms(place,occ);weeds.forEach(w=>w.m.visible=false);flies.forEach(f=>f.g.visible=false);boardPost.position.set(0,1.9,-W+0.12);boardFace.position.set(0,1.9,-W+0.23);return;}
   flies.forEach(f=>f.g.visible=true);brFlick=null;
@@ -704,11 +710,13 @@ const P={name:'You',isP:true,it:false,itTime:0,immune:0,lost:0,stun:0,vel:new V3
   scene.add(m);
   P.hands.push({side,mesh:m,H,strikeT:0,fc:[0.3,0.3,0.3,0.3],local:new V3(side*0.24,0.65,-0.3),world:new V3()});
 });
-const spawn=()=>{if(P.it)return spawnMon();if(TH.pool&&!lobby){const sx=(Math.random()-0.5)*(POOL.w-2),sz=POOL.z0+3+Math.random()*8;rig.position.set(sx,POOL.top+0.02,sz);P.vel.set(0,0,0);P.pos.set(sx,POOL.top+0.32,sz);yaw=0;return;}const sx=SPAWN.x+(Math.random()-0.5)*8,sz=SPAWN.z+(Math.random()-0.5)*4;rig.position.set(sx,groundH(sx,sz)+0.02,sz);P.vel.set(0,0,0);};
+const spawn=()=>{if(TH.roul&&!lobby){rouPlaceMe(true);return;}if(P.it)return spawnMon();if(TH.pool&&!lobby){const sx=(Math.random()-0.5)*(POOL.w-2),sz=POOL.z0+3+Math.random()*8;rig.position.set(sx,POOL.top+0.02,sz);P.vel.set(0,0,0);P.pos.set(sx,POOL.top+0.32,sz);yaw=0;return;}const sx=SPAWN.x+(Math.random()-0.5)*8,sz=SPAWN.z+(Math.random()-0.5)*4;rig.position.set(sx,groundH(sx,sz)+0.02,sz);P.vel.set(0,0,0);};
 spawn();
 
 // ---------- bots ----------
-const BOT=[['Ember',0xff7a2f],['Sable',0xf59aa6],['Cinder',0xffb347],['Mesa',0xff5e5b],['Dusk',0xf7d488]];
+const BOT=[['Ember',0xff7a2f],['Sable',0xf59aa6],['Cinder',0xffb347],['Mesa',0xff5e5b],['Dusk',0xf7d488],['Rusty',0xc8743a],['Pebble',0xb8b0a0],['Sage',0x8fbf6a],['Flint',0x7a8a96],['Juniper',0x5fa37a],
+  ['Saffron',0xf2b632],['Coral',0xff8a7a],['Basil',0x6fae4f],['Topaz',0xe0a040],['Mango',0xffa24a],['Indigo',0x6a6fd0],['Pistachio',0xa8c878],['Clay',0xb86a4a],['Smoky',0x8a8070]];
+const BOT_BASE=5;
 // smooth one-piece lizard with a 3D-printed figurine finish
 function skinTex(col,sd){
   // u runs around the body (0.5 is the spine, the seam at 0/1 is under the belly), v runs snout -> tail tip
@@ -918,7 +926,7 @@ const hexs=c=>'#'+c.toString(16).padStart(6,'0');
 const bots=BOT.map(([name,col],i)=>{
   const L=makeLizard(col,i+1);L.g.add(nameTag(name,hexs(col)));
   const a=i/BOT.length*Math.PI*2;
-  return Object.assign(L,{id:'b'+i,name,isP:false,active:true,it:false,lost:0,itTime:0,immune:0,stun:0,pos:new V3(Math.cos(a)*7,0.4,Math.sin(a)*7+2),tpos:new V3(),vel:new V3(),hop:rnd(),onGround:false,goal:new V3(),goalT:0,stuck:0});
+  return Object.assign(L,{id:'b'+i,name,isP:false,active:i<BOT_BASE,it:false,lost:0,itTime:0,immune:0,stun:0,pos:new V3(Math.cos(a)*7,0.4,Math.sin(a)*7+2),tpos:new V3(),vel:new V3(),hop:rnd(),onGround:false,goal:new V3(),goalT:0,stuck:0});
 });
 P.id='me';
 let parts=[P,...bots];
@@ -1035,7 +1043,7 @@ function playerStep(dt){
 // ---------- bots ----------
 const dir=new V3();
 function humans(){return parts.filter(p=>p.isP||p.isR);}
-function botStep(b,dt){
+function botStep(b,dt){if(TH.roul&&!lobby)return;
   if(TH.pool&&!lobby)return b.it?octoBotStep(b,dt):splashBotStep(b,dt);
   if(b.it)return monsterBotStep(b,dt);
   if(pullStep(b,dt)){b.vel.y-=G*dt;b.pos.addScaledVector(b.vel,dt);resolve(b.pos,0.32,_n);b.onGround=false;return;}
@@ -1941,7 +1949,7 @@ function netStep(dt){
     const nm=cleanName(pr.n);
     retag(r,nm,hexs(r.col));
     r.tpos.copy(pp);if(r.fresh){r.pos.copy(pp);r.fresh=false;}
-    r.mt=clamp(num(pr.mt)|0,0,5);r.vr=num(pr.vr)===1;if(Array.isArray(pr.hp)){r.hPitchT=clamp(num(pr.hp[0]),-1.5,1.5);r.hCrouchT=clamp(num(pr.hp[1]),0,0.7);}r.tk=num(pr.tk)>0;r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;r.rblink=num(pr.bk)===1;r.rrage=num(pr.rg)===1;
+    r.mt=clamp(num(pr.mt)|0,0,5);r.rrPick=Array.isArray(pr.rr)?pr.rr:null;r.vr=num(pr.vr)===1;if(Array.isArray(pr.hp)){r.hPitchT=clamp(num(pr.hp[0]),-1.5,1.5);r.hCrouchT=clamp(num(pr.hp[1]),0,0.7);}r.tk=num(pr.tk)>0;r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;r.rblink=num(pr.bk)===1;r.rrage=num(pr.rg)===1;
     {let pc=typeof pr.c==='number'&&isFinite(pr.c)?(pr.c|0)&0xffffff:colFor(p.peer);if(r.it&&r.mt===1)pc=RUST_SKIN;if(pc!==r.col)recolorLizard(r,pc);}
     if(Array.isArray(pr.cs))applyCos(r,[clamp(num(pr.cs[0])|0,0,HATS.length-1),clamp(num(pr.cs[1])|0,0,ACCS.length-1)]);
     r.yaw=num(pr.y);r.gun.visible=num(pr.am)>0;r.catM.visible=num(pr.ct)>0;
@@ -1954,7 +1962,7 @@ function netStep(dt){
   players.sort();
   const wasHost=amHost;
   amHost=!room||!myPeer||players.length===0||players[0]===P.id;
-  const nb=Math.max(0,Math.min(BOT.length,MAXP-((state!=='menu'?1:0)+remotes.size)));
+  const nb=Math.max(0,Math.min(TH.roul&&!lobby?RSEATS-((state!=='menu'?1:0)+Math.min(remotes.size,RSEATS)):BOT_BASE,MAXP-((state!=='menu'?1:0)+remotes.size)));
   if(amHost){
     bots.forEach((b,i)=>{const on=i<nb;if(on&&!b.active){b.pos.copy(randomFree());b.vel.set(0,0,0);b.itTime=0;}b.active=on;});
   }else{
@@ -1964,7 +1972,7 @@ function netStep(dt){
   parts=[...(state!=='menu'?[P]:[]),...bots.filter(b=>b.active),...remotes.values()];
   if(amHost){
     const cur=parts.find(p=>p.it);
-    if(!cur&&parts.length){const pick=pickMonster(true);if(pick)itChanged(null,pick.id);}
+    if(!cur&&parts.length&&!TH.roul){const pick=pickMonster(true);if(pick)itChanged(null,pick.id);}
   }
   if(!wasHost&&amHost)bots.forEach(b=>{if(b.active)b.tpos.copy(b.pos);});
   if(amHost&&mapState.id<0&&state!=='menu')newRound();
@@ -1973,7 +1981,7 @@ let curIt=null;
 function applyState(g){
   let newMap=false;
   if(Array.isArray(g.mp)){const id=num(g.mp[0]),ti=clamp(num(g.mp[1])|0,0,THEMES.length-1),sd=Math.max(1,Math.abs(num(g.mp[2])|0));
-    if(id!==mapState.id||sd!==mapState.seed){mapState={id,ti,seed:sd};buildWorld(ti,sd);matchMode=TH.pool?1:0;clearSplats();newMap=true;setLost(P,0);[...bots,...remotes.values()].forEach(p=>setLost(p,0));if(state!=='menu')spawn();}}
+    if(id!==mapState.id||sd!==mapState.seed){mapState={id,ti,seed:sd};buildWorld(ti,sd);matchMode=TH.pool?1:TH.roul?2:0;clearSplats();newMap=true;setLost(P,0);[...bots,...remotes.values()].forEach(p=>setLost(p,0));if(state!=='menu')spawn();}}
   timeLeft=num(g.tl);
   if(typeof g.rw==='number')winner=g.rw;
   const ro=!!g.ro;if(ro&&!roundOver){roundOver=true;roundEnd();}roundOver=ro;
@@ -1981,6 +1989,7 @@ function applyState(g){
   if(Array.isArray(g.bl))bots.forEach((b,i)=>{const v=(num(g.bl[i])|0)&L_MASK;if(v!==(b.lost|0)){if(setLost(b,v,!newMap)&L_HEAD)deathNote(b);}});
   const it=typeof g.it==='string'?g.it:null;if(it!==curIt)itChanged(curIt,it,newMap);
   if(newMap)announceRound();
+  if(g.rr&&typeof g.rr==='object')rouUnpack(g.rr);
   if(Array.isArray(g.pk))pickups.forEach((p,i)=>{p.on=!!g.pk[i];});
   if(Array.isArray(g.gr)){grants.clear();g.gr.forEach(e=>{if(Array.isArray(e)&&typeof e[0]==='string')grants.set(e[0],num(e[1]));});}
   if(Array.isArray(g.cg)){catGrants.clear();g.cg.forEach(e=>{if(Array.isArray(e)&&typeof e[0]==='string')catGrants.set(e[0],num(e[1]));});}
@@ -1990,7 +1999,7 @@ function hostState(){
   return {mp:[mapState.id,mapState.ti,mapState.seed],tl:r2(timeLeft),ro:roundOver,it:curIt,rw:winner,bl:bots.map(b=>b.lost|0),
     cg:[...catGrants].filter(([id])=>id===P.id||remotes.has(id)),
     b:bots.map(b=>b.active?[r2(b.pos.x),r2(b.pos.y),r2(b.pos.z),r2(b.vel.x),r2(b.vel.y),r2(b.vel.z),b.onGround?1:0]:0),
-    pk:pickups.map(p=>p.on?1:0),gr:[...grants].filter(([id])=>id===P.id||remotes.has(id))};
+    rr:TH.roul?rouPack():null,pk:pickups.map(p=>p.on?1:0),gr:[...grants].filter(([id])=>id===P.id||remotes.has(id))};
 }
 function netSend(dt){
   if(!room||(netT-=dt)>0)return;netT=1/20;
@@ -1998,7 +2007,7 @@ function netSend(dt){
   const pl=state!=='menu';
   const hw=P.hands.map(h=>h.world);
   const fy=camYaw();
-  room.presence({gm:matchMode,vr:XR.on?1:0,hp:[r2(camPitch()),r2(headCrouch())],tk:MIC.talk?Math.max(1,Math.min(9,Math.round(MIC.k*9))):0,mc:MIC.st==='on'?1:0,play:pl&&!lobby,lb:lobby&&pl?1:0,cs:myCos,n:myName||null,p:pl?[r2(P.pos.x),r2(P.pos.y),r2(P.pos.z)]:null,
+  room.presence({gm:matchMode,rr:ROU.myPick,vr:XR.on?1:0,hp:[r2(camPitch()),r2(headCrouch())],tk:MIC.talk?Math.max(1,Math.min(9,Math.round(MIC.k*9))):0,mc:MIC.st==='on'?1:0,play:pl&&!lobby,lb:lobby&&pl?1:0,cs:myCos,n:myName||null,p:pl?[r2(P.pos.x),r2(P.pos.y),r2(P.pos.z)]:null,
     h:pl?[r2(hw[0].x),r2(hw[0].y),r2(hw[0].z),r2(hw[1].x),r2(hw[1].y),r2(hw[1].z)]:null,y:r2(fy),
     am:ammo,ct:cats,c:myCol,mt:P.it?(P.mt|0):0,bk:P.blink>0?1:0,rg:IDOL()&&idolRageT>0?1:0,ls:P.lost|0,rd:mapState.id,ev:myEv.filter(e=>performance.now()-e.t<1200).map(e=>e.a),
     g:pl&&amHost?hostState():null}).catch(()=>{});
@@ -2136,6 +2145,7 @@ let tickT=0;
 function weaponStep(dt){
   fireCD-=dt;rushCD-=dt;stopCD-=dt;
   if(stopT>0){stopT-=dt;if((tickT-=dt)<=0){tickT=1;tap(0.08);}if(stopT<=0){stopT=0;stopOwner=null;timeTint(false);stopSound(false);if(state!=='menu')banner('Time moves again');}}
+  if(TH.roul&&!lobby){if(wantFire){wantFire=false;rouAim();}if(jumpT>=0){jumpT=-1;rouPick(-2);}}
   if(wantFire){wantFire=false;if((OWN.kick||OWN.ban)&&isOwner()){if(!XR.on&&OWN.hitCD<=0)hammerSwing();}else P.it?(TH.pool?octoTryGrab():tryRip(1)):tryFire();}
   if(wantRush){wantRush=false;if(TH.pool&&P.it)octoBurst();else P.it?(RG()?tryHook(0):FG()?tryKnife(1):SAW()?tryRev():IDOL()?tryRage():tryRip(0)):tryRush();}
   if(wantStop){wantStop=false;if(TH.pool&&P.it)octoScreech();else tryStop();}
@@ -2194,7 +2204,7 @@ function itChanged(prevId,newId,quiet){
   else banner(b.name+' is the monster now!');
 }
 function announceRound(){
-  if(state==='menu')return;const m=parts.find(p=>p.it);
+  if(state==='menu')return;if(TH.roul){banner('Russian Roulette: take your seat. Last lizard standing wins');return;}const m=parts.find(p=>p.it);
   banner(TH.name+': '+(P.it?"you're the monster! Rip them apart":(m?m.name:'Someone')+' is the monster. Run!'));
   if(P.it){chirp(true);}
 }
@@ -2220,7 +2230,7 @@ let mapPick=-1;try{mapPick=clamp(parseInt(localStorage.getItem('gila-map')??'-1'
 {const sel=$('#mapsel');[['-1','Rotate every round'],...THEMES.slice(0,MATCH_N).map((t,i)=>[String(i),t.name])].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;sel.appendChild(o);});sel.value=String(mapPick);
  sel.onchange=()=>{mapPick=parseInt(sel.value)|0;try{localStorage.setItem('gila-map',String(mapPick));}catch(e){}if(amHost&&!lobby&&mapPick>=0&&mapState.ti!==mapPick)newRound();};}
 function nextMap(){
-  mapState={id:mapState.id+1,ti:matchMode===1?POOL_TI:mapPick>=0?mapPick:(Math.max(0,mapState.id)+1)%MATCH_N,seed:1+Math.floor(Math.random()*2e9)};
+  mapState={id:mapState.id+1,ti:matchMode===1?POOL_TI:matchMode===2?ROUL_TI:mapPick>=0?mapPick:(Math.max(0,mapState.id)+1)%MATCH_N,seed:1+Math.floor(Math.random()*2e9)};
   buildWorld(mapState.ti,mapState.seed);clearSplats();pickups.forEach(p=>{p.on=true;p.t=0;});
   bots.forEach(b=>{b.pos.copy(randomFree());b.vel.set(0,0,0);b.tpos.copy(b.pos);});
 }
@@ -2238,7 +2248,7 @@ function newRound(){
   if(lobby)lobbyExit();inMatch=true;
   nextMap();clearDrops();bloodyT=0;timeLeft=ROUND;roundOver=false;graceT=3;winner=-1;stopT=0;stopOwner=null;timeTint(false);
   screechT=0;screechCD=0;OCTO.grabV=null;[P,...bots,...remotes.values()].forEach(p=>{setLost(p,0);p.stun=0;p.immune=0;p.grab=null;p.wetT=9;});
-  const pick=pickMonster(false);applyIt(pick?pick.id:null);
+  const pick=TH.roul?null:pickMonster(false);applyIt(pick?pick.id:null);if(TH.roul)rouNewGame();
   if(pick&&!pick.isP&&!pick.isR){const p=TH.pool?new V3(0,-0.35,POOL.z0-28):findFree(0,-(W-8),8,0.45);pick.pos.copy(p);pick.tpos.copy(p);}
   if(state!=='menu')spawn();
   announceRound();
@@ -3389,10 +3399,12 @@ function splashBotStep(b,dt){
 // ---------- menu / modes ----------
 let state='menu';
 function hud(){
+  {const tj=$('#tjump');if(tj&&tj.textContent==='Self'&&!(TH.roul&&!lobby))tj.textContent='Jump';}
   {const show=lobby&&state==='desk'&&inSafe(P.pos);$('#tmode').style.display='none';$('#twd').style.display='none';$('#tmode').textContent='Start: Be the Monster';}
   if(lobby){$('#htime').textContent='Lobby';$('#hstat').textContent='Warehouse lobby'+(lobbyPeers.size?' · '+(lobbyPeers.size+1)+' players here':'');
     $('#hgear').textContent=inSafe(P.pos)?'You are in the safe room. Walk up to the computer and '+(isTouch?'tap':'click')+' its screen to play or change your look':'DANGER: the monsters hunt anyone outside the safe room';
     const ht='WASD walk · Shift run · Space jump · Click the computer screen in the safe room · Esc menu';if($('#hint').textContent!==ht)$('#hint').textContent=ht;return;}
+  if(TH.roul&&!lobby){rouHud();return;}
   if(TH.pool){const left=parts.filter(p=>!p.it&&alive(p)&&!poolDone(p)).length,esc=parts.filter(p=>!p.it&&alive(p)&&poolDone(p)).length;
     $('#htime').textContent=roundOver?'Round over':fmt(timeLeft);
     let s;if(roundOver)s='Next round soon';else if(P.it)s="You're the octopus! Grab anyone who splashes · "+left+' still crossing';else if(!alive(P))s='Pulled apart! Spectating · '+left+' still crossing';
@@ -3543,11 +3555,13 @@ function pcDraw(){if(!PC.cv){PC.cv=document.createElement('canvas');PC.cv.width=
   x.fillStyle='#0d1216';x.fillRect(0,0,W,H);x.fillStyle='#16202a';x.fillRect(0,0,W,84);
   x.font='bold 34px sans-serif';btn('tab0',24,14,300,58,'BE THE MONSTER',PC.tab===0);btn('tab1',340,14,260,58,'COSMETICS',PC.tab===1);btn('tab2',616,14,224,58,'KEYBOARD',PC.tab===2);btn('tab3',852,14,152,58,'ACCOUNT',PC.tab===3);
   if(PC.tab===0){x.fillStyle='#7dffb0';x.font='bold 40px sans-serif';x.fillText('Pick a game mode',60,138);
-    x.font='bold 46px sans-serif';btn('play',60,160,904,130,'▶  BE THE MONSTER',false);
-    x.fillStyle='#b8c4cc';x.font='24px sans-serif';x.fillText('One player (or bot) becomes a monster and hunts the rest. Pick it in the menu (Esc).',60,322);
-    x.font='bold 46px sans-serif';btn('splash',60,360,904,130,"▶  DON'T SPLASH",false);
-    x.fillStyle='#b8c4cc';x.font='24px sans-serif';x.fillText('Hop across floating junk to the end of a huge pool. Some floats sink.',60,522);
-    x.fillText('Touch the water and the octopus comes to grab you. One grab and you are done.',60,556);}
+    x.font='bold 42px sans-serif';btn('play',60,156,904,100,'▶  BE THE MONSTER',false);
+    x.fillStyle='#b8c4cc';x.font='22px sans-serif';x.fillText('One player (or bot) becomes a monster and hunts the rest. Pick it in the menu (Esc).',60,284);
+    x.font='bold 42px sans-serif';btn('splash',60,304,904,100,"▶  DON'T SPLASH",false);
+    x.fillStyle='#b8c4cc';x.font='22px sans-serif';x.fillText('Cross a huge pool on floating junk. Splash and the octopus grabs you.',60,432);
+    x.font='bold 42px sans-serif';btn('roul',60,452,904,100,'▶  RUSSIAN ROULETTE',false);
+    x.fillStyle='#b8c4cc';x.font='22px sans-serif';x.fillText('20 seats, one revolver. Shoot yourself for a chip or spend a chip on someone else.',60,580);
+    x.fillText('Last one standing wins.',60,610);}
   else if(PC.tab===2)kbDraw(x,btn,W);
   else if(PC.tab===3)acctDraw(x,btn,W);
   else{x.font='bold 26px sans-serif';x.fillStyle='#ffd27a';x.fillText('HATS',40,124);x.fillText('ACCESSORIES',40,330);x.fillText('COLOUR',40,476);x.font='bold 22px sans-serif';
@@ -3642,7 +3656,7 @@ function kbGoLobby(code){
 function pcPick(ndcX,ndcY){if(!PC.mesh)return -1;_pcv.set(ndcX,ndcY);pcRay.setFromCamera(_pcv,camera);const h=pcRay.intersectObject(PC.mesh)[0];if(!h||h.distance>4.5||!h.uv)return -1;
   const px=h.uv.x*PC.w,py=(1-h.uv.y)*PC.h;return PC.btns.findIndex(b=>px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h);}
 function pcUse(i){const b=PC.btns[i];if(!b)return false;const id=b.id;tickSound();
-  if(id==='tab0')PC.tab=0;else if(id==='tab1')PC.tab=1;else if(id==='tab3'){PC.tab=3;if(KB.mode!=='user'&&KB.mode!=='pass')KB.mode='user';}else if(id==='acU'){KB.mode='user';}else if(id==='acP'){KB.mode='pass';}else if(id==='acLI'){acctLogin(ACC.u,ACC.p);}else if(id==='acSU'){acctSignup(ACC.u,ACC.p);}else if(id==='acLO'){acctLogout();}else if(id==='acCL'){ACC.u='';ACC.p='';}else if(id==='tab2'){if(PC.tab!==2)kbOpen();PC.tab=2;}else if(id==='play'){lobbyStart(0);}else if(id==='splash'){lobbyStart(1);}
+  if(id==='tab0')PC.tab=0;else if(id==='tab1')PC.tab=1;else if(id==='tab3'){PC.tab=3;if(KB.mode!=='user'&&KB.mode!=='pass')KB.mode='user';}else if(id==='acU'){KB.mode='user';}else if(id==='acP'){KB.mode='pass';}else if(id==='acLI'){acctLogin(ACC.u,ACC.p);}else if(id==='acSU'){acctSignup(ACC.u,ACC.p);}else if(id==='acLO'){acctLogout();}else if(id==='acCL'){ACC.u='';ACC.p='';}else if(id==='tab2'){if(PC.tab!==2)kbOpen();PC.tab=2;}else if(id==='play'){lobbyStart(0);}else if(id==='splash'){lobbyStart(1);}else if(id==='roul'){lobbyStart(2);}
   else if(id[0]==='k')kbKey(id);
   else if(id.startsWith('hat')){myCos[0]=+id.slice(3);saveCos();}else if(id.startsWith('acc')){myCos[1]=+id.slice(3);saveCos();}else if(id.startsWith('col'))setMyCol(SWATCH[+id.slice(3)]);
   PC.dirty=true;return true;}
@@ -3663,7 +3677,7 @@ function enterLobby(){lobby=true;roundOver=false;stopT=0;winner=-1;applyIt(null)
   lobbySpawnP();lobbyImm=3;banner('Welcome to the warehouse! The monsters hunt anyone outside the green safe room',true);}
 function lobbyExit(){lobby=false;for(const r of lobbyPeers.values())dropLobbyPeer(r);lobbyPeers.clear();FISH.g.visible=false;IDOL_M.g.visible=false;MERRY.g.visible=false;MON.g.visible=false;
   const nb=Math.min(BOT.length,MAXP-1);bots.forEach((b,i)=>{b.active=i<nb;});}
-function lobbyStart(mode){if(!lobby||!inSafe(P.pos))return;if(needLogin()){PC.tab=3;KB.mode='user';acctSay('Log in or sign up first');PC.dirty=true;return;}matchMode=mode===1?1:0;lobbyExit();
+function lobbyStart(mode){if(!lobby||!inSafe(P.pos))return;if(needLogin()){PC.tab=3;KB.mode='user';acctSay('Log in or sign up first');PC.dirty=true;return;}matchMode=mode===1||mode===2?mode:0;lobbyExit();
   const ps=room?room.peers():[];const others=ps.some(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&p.presence.play===true&&(p.presence.gm|0)===matchMode);
   inMatch=true;if(!others){newRound();}else banner('Joining the match...');setLost(P,0);}
 function lobbyCaught(m){if(lobbyImm>0||godOn())return;lobbyImm=2.5;bumpStat('caught');const o=P.pos.clone();
@@ -3962,6 +3976,142 @@ async function kickPoll(){if(!sbOn()||!ACC.sess||!ACC.prof||!ACC.sess.user)retur
 function kickedOut(kind){const msg=kind==='ban'?'Your account has been banned by the owner.':'You were kicked from the game by the owner.';
   try{sessionStorage.setItem('lz-kick',msg);}catch(e){}if(kind==='ban'){try{localStorage.removeItem('lz-sess');}catch(e){}}
   try{const se=renderer.xr.getSession();if(se)se.end();}catch(e){}setTimeout(()=>location.reload(),300);}
+
+// ---------- Russian Roulette: 20 seats round a table, one revolver passed round in order ----------
+// On your turn: point it at yourself (+1 chip) or at another player (costs 1 chip; you need a chip to do it).
+// One bullet in six chambers; after a bang the cylinder is reloaded and spun. Nobody can leave their chair. Last lizard alive wins.
+const ROU={seats:[],chips:[],dead:[],turn:0,tn:0,ph:0,t:0,aim:-1,ch:0,bul:0,res:null,seq:0,w:-1,myPick:null,gun:null,flash:null,lastSeq:-1,stacks:[],decideT:0,lit:null};
+const RPH={seat:0,aim:1,point:2,result:3,over:4},RR=5.4,RT=4.1;
+function rouSeatPos(i,out){const a=i/RSEATS*Math.PI*2;return (out||new V3()).set(Math.cos(a)*RR,0,Math.sin(a)*RR);}
+function rouSeatYaw(i){const a=i/RSEATS*Math.PI*2;return Math.atan2(Math.cos(a),Math.sin(a));}
+function rouWho(i){const id=ROU.seats[i];if(!id)return null;if(id===P.id)return P;if(remotes.has(id))return remotes.get(id);if(id[0]==='b')return bots[+id.slice(1)]||null;return null;}
+function rouName(i){const w=rouWho(i);return w===P?'You':w?w.name||'Lizard':'Seat '+(i+1);}
+function rouAlive(i){return !!ROU.seats[i]&&!ROU.dead[i]&&!!rouWho(i);}
+function rouMySeat(){return ROU.seats.indexOf(P.id);}
+function rouHeadPos(i,out){const w=rouWho(i);if(w===P){camera.getWorldPosition(out);return out;}rouSeatPos(i,out);out.y=1.05;return out;}
+
+// the room: a smoky back room, a round green table, twenty chairs, a lamp and stacks of chips
+function buildRoulette(){
+  const wood=perMap(new THREE.MeshStandardMaterial({color:0x4a2c18,roughness:0.75})),dark=perMap(new THREE.MeshStandardMaterial({color:0x22140c,roughness:0.9})),
+    felt=perMap(new THREE.MeshStandardMaterial({color:0x1f5a32,roughness:0.95})),red=perMap(new THREE.MeshStandardMaterial({color:0x7a1a1a,roughness:0.8}));
+  {const g=new THREE.CircleGeometry(16,40);g.rotateX(-Math.PI/2);addW(new THREE.Mesh(g,wood),false,true);}
+  {const g=new THREE.CylinderGeometry(16,16,7,24,1,true);const m=new THREE.Mesh(g,perMap(new THREE.MeshStandardMaterial({color:0x3a1c14,roughness:0.95,side:THREE.BackSide})));m.position.y=3.5;addW(m,false,true);
+   const c=new THREE.CircleGeometry(16,24);c.rotateX(Math.PI/2);const ce=new THREE.Mesh(c,dark);ce.position.y=7;addW(ce,false,false);}
+  // the table
+  {const top=new THREE.Mesh(new THREE.CylinderGeometry(RT,RT,0.08,48),felt);top.position.y=0.78;addW(top,false,true);
+   const rim=new THREE.Mesh(new THREE.TorusGeometry(RT,0.09,8,48),wood);rim.rotation.x=Math.PI/2;rim.position.y=0.8;addW(rim,true,false);
+   const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.9,0.75,16),dark);leg.position.y=0.37;addW(leg,true,true);}
+  // chairs (just behind each seat, facing the table)
+  for(let i=0;i<RSEATS;i++){const p=rouSeatPos(i).multiplyScalar(1.1),g=new THREE.Group();g.position.copy(p);g.rotation.y=rouSeatYaw(i);
+    const seat=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.08,0.6),red);seat.position.y=0.5;g.add(seat);
+    const back=new THREE.Mesh(new THREE.BoxGeometry(0.62,0.85,0.07),wood);back.position.set(0,0.95,0.3);g.add(back);
+    for(const [x,z] of [[-0.27,-0.26],[0.27,-0.26],[-0.27,0.26],[0.27,0.26]]){const l=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.5,6),wood);l.position.set(x,0.25,z);g.add(l);}
+    const n=document.createElement('canvas');n.width=128;n.height=64;const x=n.getContext('2d');x.fillStyle='#c8a050';x.font='bold 40px sans-serif';x.textAlign='center';x.fillText(String(i+1),64,46);
+    const plate=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.15),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(n),transparent:true}));plate.position.set(0,1.2,0.34);plate.rotation.y=Math.PI;g.add(plate);
+    addW(g,true,false);}
+  // chip stacks in front of each seat (rebuilt to match the chips)
+  ROU.stacks=[];const chipG=new THREE.CylinderGeometry(0.07,0.07,0.022,16),cm=[0xd02020,0x2040c0,0xf0f0f0,0x20a040].map(c=>perMap(new THREE.MeshStandardMaterial({color:c,roughness:0.5})));
+  for(let i=0;i<RSEATS;i++){const g=new THREE.Group();rouSeatPos(i,g.position).multiplyScalar((RT-0.45)/RR);g.position.y=0.83;g.userData.n=-1;
+    g.userData.mk=k=>{const m=new THREE.Mesh(chipG,cm[(i+k)%4]);m.position.set((k%2)*0.02,k*0.024,0);return m;};addW(g,false,false);ROU.stacks.push(g);}
+  // lamp over the table
+  {const shade=new THREE.Mesh(new THREE.ConeGeometry(1.2,0.7,24,1,true),perMap(new THREE.MeshStandardMaterial({color:0x2a3a20,roughness:0.6,side:THREE.DoubleSide,emissive:0x0a0a04})));shade.position.y=4.2;addW(shade,false,false);
+   const bulb=new THREE.Mesh(new THREE.SphereGeometry(0.16,12,8),new THREE.MeshBasicMaterial({color:0xfff0c0}));bulb.position.y=3.95;addW(bulb,false,false);
+   const cord=new THREE.Mesh(new THREE.CylinderGeometry(0.015,0.015,2.6,4),dark);cord.position.y=5.8;addW(cord,false,false);
+   const L=new THREE.PointLight(0xffd8a0,2.2,18,1.6);L.position.set(0,3.7,0);addW(L,false,false);ROU.lit=L;}
+  // the revolver: barrel, six-shot cylinder, frame, hammer, trigger guard and grip
+  {const g=new THREE.Group(),steel=new THREE.MeshStandardMaterial({color:0x50555c,roughness:0.3,metalness:0.85}),grip=new THREE.MeshStandardMaterial({color:0x5a2e14,roughness:0.6});
+   const bar=new THREE.Mesh(new THREE.CylinderGeometry(0.022,0.022,0.3,10),steel);bar.rotation.x=Math.PI/2;bar.position.set(0,0.04,-0.2);g.add(bar);
+   const cyl=new THREE.Mesh(new THREE.CylinderGeometry(0.055,0.055,0.11,6),steel);cyl.rotation.x=Math.PI/2;cyl.position.set(0,0.03,-0.02);g.add(cyl);
+   const fr=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.07,0.16),steel);fr.position.set(0,0.02,0.02);g.add(fr);
+   const hm=new THREE.Mesh(new THREE.BoxGeometry(0.02,0.05,0.04),steel);hm.position.set(0,0.07,0.09);g.add(hm);
+   const tg=new THREE.Mesh(new THREE.TorusGeometry(0.035,0.007,5,12,Math.PI),steel);tg.rotation.y=Math.PI/2;tg.position.set(0,-0.02,0.03);g.add(tg);
+   const gr=new THREE.Mesh(new THREE.BoxGeometry(0.045,0.15,0.06),grip);gr.position.set(0,-0.07,0.12);gr.rotation.x=-0.35;g.add(gr);
+   g.scale.setScalar(1.5);addW(g,true,false);ROU.gun=g;
+   const fl=new THREE.PointLight(0xffc070,0,6,2);fl.position.set(0,0.04,-0.4);g.add(fl);ROU.flash=fl;}
+}
+// host: a new game seats every player first, then bots, and loads the gun
+function rouNewGame(){const hs=[...(state!=='menu'?[P]:[]),...[...remotes.values()]].map(p=>p.id).sort().slice(0,RSEATS);
+  const bs=bots.map(b=>b.id).slice(0,RSEATS-hs.length);const all=[...hs,...bs];
+  for(let i=all.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]];}
+  ROU.seats=Array.from({length:RSEATS},(_,i)=>all[i]||null);ROU.chips=ROU.seats.map(id=>id?3:0);ROU.dead=ROU.seats.map(id=>!id);
+  ROU.turn=Math.max(0,ROU.seats.findIndex(Boolean));ROU.tn=1;ROU.ph=RPH.seat;ROU.t=4;ROU.aim=-1;ROU.ch=0;ROU.bul=Math.floor(Math.random()*6);ROU.res=null;ROU.w=-1;ROU.myPick=null;
+  bots.forEach(b=>{const k=ROU.seats.indexOf(b.id);b.active=k>=0;if(k>=0){rouSeatPos(k,b.pos);b.pos.y=0.4;b.tpos.copy(b.pos);b.vel.set(0,0,0);}});}
+function rouPack(){return {s:ROU.seats,c:ROU.chips,d:ROU.dead.map(x=>x?1:0),tu:ROU.turn,tn:ROU.tn,ph:ROU.ph,t:Math.round(ROU.t*10)/10,a:ROU.aim,r:ROU.res,w:ROU.w};}
+function rouUnpack(g){if(!Array.isArray(g.s))return;ROU.seats=g.s.slice(0,RSEATS).map(x=>typeof x==='string'?x.slice(0,48):null);ROU.chips=(Array.isArray(g.c)?g.c:[]).map(n=>num(n)|0);ROU.dead=(Array.isArray(g.d)?g.d:[]).map(Boolean);
+  ROU.turn=clamp(num(g.tu)|0,0,RSEATS-1);ROU.tn=num(g.tn)|0;ROU.ph=num(g.ph)|0;ROU.t=num(g.t);ROU.aim=num(g.a)|0;ROU.res=Array.isArray(g.r)?g.r.map(num):null;ROU.w=num(g.w)|0;}
+// you: stay in your chair, facing the table
+function rouPlaceMe(face){const k=rouMySeat();if(k<0)return;rouSeatPos(k,_t);rig.position.set(_t.x,0,_t.z);if(face){yaw=rouSeatYaw(k);rig.rotation.y=yaw;}rig.updateMatrixWorld();
+  P.pos.set(_t.x,0.32,_t.z);P.vel.set(0,0,0);lizGround=true;}
+function rouSeatStep(dt){const k=rouMySeat();if(k<0||ROU.dead[k]||!alive(P)){spectateStep(dt);return;}
+  rouSeatPos(k,_t);rouPlaceMe(Math.hypot(rig.position.x-_t.x,rig.position.z-_t.z)>0.05);
+  for(const h of P.hands){if(XR.on)continue;h.world.copy(h.local).applyMatrix4(rig.matrixWorld);h.mesh.position.copy(h.world);h.mesh.quaternion.copy(rig.quaternion).multiply(camera.quaternion).multiply(DESK_TILT);}}
+// your choice: -2 = yourself, otherwise the seat you point at
+function rouPick(target){if(ROU.ph!==RPH.aim||ROU.turn!==rouMySeat()||!alive(P))return;const me=rouMySeat();
+  if(target===-2)target=me;if(target!==me&&!rouAlive(target))return;
+  if(target!==me&&(ROU.chips[me]|0)<1){banner('No chips! You have to point it at yourself',true);return;}
+  ROU.myPick=[mapState.id,ROU.tn,target];if(amHost)rouDecide(target);tap(0.2);}
+// aim with your view (computer/phone) or your right controller (VR): the closest player you're pointing at
+function rouAim(){if(ROU.ph!==RPH.aim||ROU.turn!==rouMySeat())return;let o=_cp,d=hd_;
+  if(XR.on){const i=xrSide('right');if(i>=0){const c=XR.ctrl[i];c.updateMatrixWorld();_xo.setFromMatrixPosition(c.matrixWorld);_xd.set(0,0,-1).transformDirection(c.matrixWorld);o=_xo;d=_xd;}}
+  else{camera.getWorldPosition(_cp);headDir();}
+  let best=-1,bd=0.96;for(let i=0;i<RSEATS;i++){if(i===rouMySeat()||!rouAlive(i))continue;rouHeadPos(i,_gq);_gr.subVectors(_gq,o).normalize();const dd=_gr.dot(d);if(dd>bd){bd=dd;best=i;}}
+  if(best>=0)rouPick(best);else banner('Point at a player to shoot them, or '+(XR.on?'press A':isTouch?'tap Self':'press Space')+' to shoot yourself',true);}
+// host: run the table
+function rouHost(dt){ROU.t-=dt;if(!ROU.seats.length){rouNewGame();return;}
+  if(ROU.ph!==RPH.over&&ROU.ph!==RPH.result){for(let i=0;i<RSEATS;i++)if(ROU.seats[i]&&!ROU.dead[i]&&!rouWho(i))ROU.dead[i]=true;   // left the game
+    const al=[...Array(RSEATS).keys()].filter(rouAlive);if(al.length<=1){ROU.ph=RPH.over;ROU.w=al.length?al[0]:-1;ROU.t=8;if(ROU.w>=0&&rouWho(ROU.w)===P)bumpStat('surv');return;}}
+  if(ROU.ph===RPH.seat){if(ROU.t<=0){if(!rouAlive(ROU.turn))ROU.turn=rouNext(ROU.turn);ROU.ph=RPH.aim;ROU.t=12;ROU.decideT=1.2+Math.random()*2;}}
+  else if(ROU.ph===RPH.aim){const w=rouWho(ROU.turn);if(!rouAlive(ROU.turn)){rouAdvance();return;}
+    if(w&&w.isR&&Array.isArray(w.rrPick)&&num(w.rrPick[0])===mapState.id&&num(w.rrPick[1])===ROU.tn){let t=num(w.rrPick[2])|0;if(t!==ROU.turn&&(!rouAlive(t)||(ROU.chips[ROU.turn]|0)<1))t=ROU.turn;rouDecide(t);return;}
+    if(w&&!w.isP&&!w.isR&&(ROU.decideT-=dt)<=0){const me=ROU.turn,others=[...Array(RSEATS).keys()].filter(i=>i!==me&&rouAlive(i));
+      rouDecide((ROU.chips[me]|0)>0&&others.length&&Math.random()<0.45?others[Math.floor(Math.random()*others.length)]:me);return;}
+    if(ROU.t<=0)rouDecide(ROU.turn);}    // ran out of time: it points at you
+  else if(ROU.ph===RPH.point){if(ROU.t<=0)rouFire();}
+  else if(ROU.ph===RPH.result){if(ROU.t<=0)rouAdvance();}
+  else if(ROU.ph===RPH.over){if(ROU.t<=0)newRound();}}
+function rouNext(i){for(let k=1;k<=RSEATS;k++){const j=(i+k)%RSEATS;if(rouAlive(j))return j;}return i;}
+function rouDecide(t){if(ROU.ph!==RPH.aim)return;ROU.aim=t;ROU.ph=RPH.point;ROU.t=1.4;}
+function rouFire(){const s=ROU.turn,t=ROU.aim,bang=ROU.ch===ROU.bul;
+  if(t===s)ROU.chips[s]=(ROU.chips[s]|0)+1;else ROU.chips[s]=Math.max(0,(ROU.chips[s]|0)-1);
+  if(bang){ROU.dead[t]=true;ROU.ch=0;ROU.bul=Math.floor(Math.random()*6);const w=rouWho(t);if(w&&!w.isR&&w!==P)setLost(w,(w.lost|0)|L_HEAD,true);}else ROU.ch++;
+  ROU.res=[s,t,bang?1:0,++ROU.seq];ROU.ph=RPH.result;ROU.t=bang?3:2;}
+function rouAdvance(){ROU.turn=rouNext(ROU.turn);ROU.tn++;ROU.aim=-1;ROU.ph=RPH.aim;ROU.t=12;ROU.decideT=1.2+Math.random()*2.5;}
+// everyone: draw the gun and chips, play the shot, and lose your head if it was you
+function rouStep(dt){const g=ROU.gun;if(!g)return;
+  if(ROU.res&&ROU.res[3]!==ROU.lastSeq){const first=ROU.lastSeq<0&&!amHost;ROU.lastSeq=ROU.res[3];if(!first)rouShotFx(ROU.res[0],ROU.res[1],!!ROU.res[2]);}
+  const me=rouMySeat();if(me>=0&&ROU.dead[me]&&alive(P)&&ROU.ph!==RPH.seat){setLost(P,(P.lost|0)|L_HEAD,true);if(!alive(P))die(ROU.res&&ROU.res[0]===me?'You shot yourself! Spectating until the next game':'Shot by '+rouName(ROU.res?ROU.res[0]:0)+'! Spectating until the next game');}
+  for(const b of bots){const k=ROU.seats.indexOf(b.id);if(k>=0&&b.active)b.g.rotation.y=rouSeatYaw(k);}
+  ROU.stacks.forEach((st,i)=>{const n=ROU.seats[i]?Math.min(12,ROU.chips[i]|0):0;if(st.userData.n!==n){st.userData.n=n;for(const c of [...st.children])st.remove(c);for(let k=0;k<n;k++)st.add(st.userData.mk(k));}});
+  if(ROU.flash)ROU.flash.intensity=Math.max(0,ROU.flash.intensity-dt*30);
+  const s=ROU.turn,ph=ROU.ph;g.visible=ROU.seats.length>0&&ph!==RPH.over;if(!g.visible)return;
+  const sp=rouSeatPos(s,_gq),inward=_gr.copy(sp).multiplyScalar(-1).normalize();
+  // waiting: in your hand if it's your turn, otherwise lying on the table in front of whoever's turn it is
+  if(ph===RPH.aim||ph===RPH.seat){if(s===me&&alive(P)&&ph===RPH.aim){const h=P.hands.find(q=>q.side>0);if(h){g.position.copy(h.world);g.quaternion.copy(h.mesh.quaternion);g.rotateX(XR.on?-0.5:0.4);return;}}
+    g.position.copy(sp).addScaledVector(inward,0.9);g.position.y=0.86;g.rotation.set(0,Math.atan2(inward.x,inward.z)+Math.PI,Math.PI/2);return;}
+  // raised: held up to the shooter's own head, or aimed across the table
+  const target=ph===RPH.result&&ROU.res?ROU.res[1]:ROU.aim,hp=rouHeadPos(s,_gp),right=_gd.set(inward.z,0,-inward.x);
+  if(target===s){g.position.copy(hp).addScaledVector(right,-0.28);g.position.y-=0.02;g.lookAt(hp);g.rotateY(Math.PI);}
+  else{g.position.copy(hp).addScaledVector(inward,0.45);g.position.y-=0.3;g.lookAt(rouHeadPos(target,_t));g.rotateY(Math.PI);}}
+function rouShotFx(s,t,bang){
+  if(bang){if(ROU.flash)ROU.flash.intensity=8;bangSound();shakeT=0.35;const w=rouWho(t);
+    banner('BANG! '+(t===s?(rouName(s)==='You'?'You shot yourself':rouName(s)+' shot themselves'):rouName(s)+' shot '+rouName(t)),true);
+    if(w&&w.isR)setLost(w,(w.lost|0)|L_HEAD,true);if(XR.on)gtBuzz(1,1,150);}
+  else{clickSound();banner('*click* '+(t===s?rouName(s)+(rouName(s)==='You'?' survive':' survived')+' (+1 chip)':rouName(t)+' survived '+rouName(s)+"'s shot (-1 chip)"),true);if(XR.on)gtBuzz(1,0.3,40);}}
+function bangSound(){if(!ac)return;const t=ac.currentTime,n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=noiseBuf;n.loop=true;f.type='lowpass';f.frequency.setValueAtTime(3000,t);f.frequency.exponentialRampToValueAtTime(200,t+0.4);
+  g.gain.setValueAtTime(1,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.6);n.connect(f).connect(g).connect(ac.destination);n.start();n.stop(t+0.65);
+  const o=ac.createOscillator(),g2=ac.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(40,t+0.3);g2.gain.setValueAtTime(0.7,t);g2.gain.exponentialRampToValueAtTime(0.001,t+0.35);o.connect(g2).connect(ac.destination);o.start();o.stop(t+0.4);}
+function clickSound(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.setValueAtTime(2200,t);g.gain.setValueAtTime(0.25,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.04);o.connect(g).connect(ac.destination);o.start();o.stop(t+0.05);}
+function rouHud(){const me=rouMySeat(),ph=ROU.ph,s=ROU.turn,alv=[...Array(RSEATS).keys()].filter(rouAlive).length;
+  $('#htime').textContent=ph===RPH.aim||ph===RPH.seat?Math.max(0,Math.ceil(ROU.t))+'s':'';
+  let st;if(ph===RPH.over)st=ROU.w>=0?(ROU.w===me?'YOU WIN! Last lizard standing':rouName(ROU.w)+' wins!'):'Nobody survived';
+  else if(ph===RPH.seat)st='Take your seat. The revolver starts at seat '+(s+1);
+  else if(s===me&&ph===RPH.aim)st='YOUR TURN! '+(XR.on?'Point your right hand at a player and pull the trigger (costs 1 chip), or press A to shoot yourself (+1 chip)':isTouch?'Aim at a player and tap Shoot (costs 1 chip), or tap Self to shoot yourself (+1 chip)':'Look at a player and click to shoot them (costs 1 chip), or press Space to shoot yourself (+1 chip)');
+  else if(ph===RPH.point)st=rouName(s)+' points it at '+(ROU.aim===s?(rouName(s)==='You'?'your own head':'their own head')+'…':rouName(ROU.aim)+'…');
+  else st=rouName(s)+(rouName(s)==='You'?'r turn':"'s turn");
+  $('#hstat').textContent=st+' · '+alv+' left';
+  $('#hgear').textContent=me<0?'Spectating: the table was full when you joined':ROU.dead[me]?'You are out. Watch who wins':'Your chips: '+(ROU.chips[me]|0)+' · Seat '+(me+1)+' · One bullet, six chambers';
+  const ht=isTouch?'':'Look around with the mouse · Click a player to shoot them · Space shoots yourself · Esc menu';if($('#hint').textContent!==ht)$('#hint').textContent=ht;
+  const tj=$('#tjump');if(tj&&tj.textContent!=='Self')tj.textContent='Self';}
 // ---------- the VR menu: a small panel that floats in front of you ----------
 const VRM={open:false,mesh:null,cv:null,tex:null,hov:-1,items:[]};
 function vrMenuItems(){return [['Resume','resume'],...(isOwner()?['kick','ban','fly','god'].map(k=>['\u2605 '+ownLabel(k),'own:'+k]):[]),...(needLogin()?[['Log in / Sign up','login']]:[]),[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
@@ -4037,6 +4187,7 @@ function frame(){
   if(state==='menu'){menuYaw+=dt*0.06;const mx=Math.sin(menuYaw)*24,mz=Math.cos(menuYaw)*24;rig.position.set(mx,TH.pool?3.5:groundH(mx,mz)+2.6,mz);rig.rotation.y=menuYaw;camera.rotation.set(-0.12,0,0);P.pos.set(0,-50,0);titleStep(dt);}
   else if(dead)spectateStep(dt);
   else if(!frz&&TH.pool&&!lobby&&(P.it||P.grab)){if(P.it&&!P.grab)octoPlayerStep(dt);}
+  else if(!frz&&TH.roul&&!lobby)rouSeatStep(dt);
   else if(!frz){if(P.it&&!RG())monsterStep(dt);else if(RG()){P.stun-=dt;if(P.stun<=0)playerStep(dt);if(!roundOver)monRoundCheck();}else playerStep(dt);}
   xrHands();carryStep(dt);hookStep(dt);knifeStep(dt);senseStep(dt);
   {P.isP=true;blinkStep(P,dt,wantBlink&&!P.it&&alive(P)&&!(P.blink>0));wantBlink=false;for(const b of bots)if(b.active)blinkStep(b,dt,false);
@@ -4054,7 +4205,8 @@ function frame(){
   if(lobby&&state==='desk'){lobbyMonStep(dt);}
   if(lobby)lobbyPeersStep(dt);selfLizStep(dt);cosStep(dt);
   if(lobby&&state==='desk'){if((lbTexT-=dt)<=0){lbTexT=2;drawLeaderboard();}if(P.pos.distanceTo(TROPHY)<1.6&&!(P.sumT>0)){P.sumT=20;bumpStat('summits');banner('SUMMIT! You climbed to the top of the warehouse',true);}P.sumT=(P.sumT||0)-dt;}
-  if(amHost&&!lobby){
+  if(amHost&&!lobby&&TH.roul){rouHost(dt);}
+  else if(amHost&&!lobby){
     for(const b of bots)if(b.active&&(stopT<=0||b.id===stopOwner)){botStep(b,dt);}
     hostPickups(dt);
     hostRound(dt);
@@ -4069,6 +4221,7 @@ function frame(){
     const rg=r.it&&r.mt===1;if(rg&&!r.kit)r.kit=rustKit(r);if(r.kit)r.kit.forEach(m=>m.visible=rg);r.g.scale.setScalar(rg?2.1:1);
     headEase(r,dt);r.g.visible=!r.it||rg;if(!r.it||rg){placeLizard(r,dt);if(rg)r.g.position.y+=0.32*1.1;}r.hm.color.setHex(r.col||0xe9c79a).multiplyScalar(0.88);const vrMon=r.it&&!rg&&r.vr&&!(TH.pool&&!lobby);if(vrMon){r.hm.color.setHex(r.mt===2?FISH_SKIN:r.mt===3?0xb8ab96:r.mt===4?0xcfc0ad:0x2fa7b8);}r.hands.forEach((h,i)=>{h.scale.setScalar(vrMon?2.2:1);h.visible=((!r.it||rg)&&alive(r)&&!armGone(r.lost|0,i?1:-1))||vrMon;const tip=h.visible&&!vrMon?armIK(r,i,r.handPos[i]):null;if(tip)h.position.copy(tip);else h.position.lerp(r.handPos[i],k*1.5>1?1:k*1.5);});
   }
+  if(TH.roul&&!lobby)rouStep(dt);else if(ROU.gun)ROU.gun.visible=false;
   weaponStep(dt);
   if(TH.pool&&!lobby)poolStep(dt);else poolOff();if(!(state==='desk'&&TH.pool&&!lobby&&P.it&&!P.grab)&&WRONG.on){WRONG.on=false;WRONG.t=0;wrongWayShow(false);}
   if(shakeT>0){shakeT-=dt;if(state==='desk')camera.rotation.z=Math.sin(shakeT*90)*0.03*shakeT/0.35;}else if(state==='desk')camera.rotation.z=0;
