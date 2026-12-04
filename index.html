@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796360913';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796361130';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -3782,7 +3782,7 @@ function xrSide(h){return XR.hand.indexOf(h);}
 // ---------- accounts: username + password (Supabase) ----------
 // An account keeps your name (nobody else can use it), your stats and your look on every device.
 // Passwords never touch this game's code beyond being sent to Supabase over HTTPS; Supabase stores them hashed.
-var SB={url:'',key:''};                       // Supabase project URL and publishable (anon) key go here
+var SB={url:'https://tvgebeumarjnwjvuffva.supabase.co',key:'sb_publishable_iRu43g7bCeuxvzPI2ac6eQ_ftaGT4PS'};                       // Supabase project URL and publishable (anon) key go here
 var ACCT_MAIL='players.lizar.game';
 var ACC={sess:null,prof:null,busy:false,msg:'',u:'',p:'',saveT:0,dirty:false};
 function sbOn(){return !!(SB&&SB.url&&SB.key);}
