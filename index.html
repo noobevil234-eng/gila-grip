@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796400933';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796401308';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -4315,21 +4315,32 @@ function buildHateCore(){const g=new THREE.Group(),M=HATE_MAT,R=(a,b)=>a+Math.ra
     for(let k=0;k<3;k++){const l=new THREE.Mesh(new THREE.SphereGeometry(0.03,8,6),[M.ledR,M.ledG,M.ledB][(i+k)%3]);l.position.copy(b.position).add(new V3(R(-0.3,0.3),R(0.2,0.5),R(-0.3,0.3)));l.userData.blink=R(0,6);g.add(l);}}
   for(let i=0;i<12;i++){const c=new THREE.Mesh(new THREE.CylinderGeometry(R(0.06,0.14),R(0.06,0.14),R(0.2,0.5),12),i%2?M.blue:M.copper);const a=R(0,6.28),d=R(0.4,2.2);c.position.set(Math.cos(a)*d,R(0.3,1.2),Math.sin(a)*d);c.rotation.set(R(-0.6,0.6),0,R(-0.6,0.6));g.add(c);}
   // a thick trunk of cables rising to the screen
-  for(let i=0;i<22;i++){const a=R(0,6.28),d=R(0.15,0.55),pts=[new V3(Math.cos(a)*R(1.2,3.2),0.05,Math.sin(a)*R(1.2,3.2)),new V3(Math.cos(a)*d*1.6,R(0.8,1.6),Math.sin(a)*d*1.6),new V3(Math.cos(a)*d,R(2.5,3.2),Math.sin(a)*d),new V3(Math.cos(a+R(-0.4,0.4))*d*0.8,4.3,Math.sin(a)*d*0.6)];
+  for(let i=0;i<44;i++){const a=R(0,6.28),d=R(0.15,0.65),pts=[new V3(Math.cos(a)*R(1.2,3.2),0.05,Math.sin(a)*R(1.2,3.2)),new V3(Math.cos(a)*d*1.6,R(0.8,1.6),Math.sin(a)*d*1.6),new V3(Math.cos(a)*d,R(2.5,3.2),Math.sin(a)*d),new V3(Math.cos(a+R(-0.4,0.4))*d*0.8,4.3,Math.sin(a)*d*0.6)];
     g.add(wireTube(pts,R(0.025,0.07),cols[i%cols.length],32));}
   // wires spilling over the ground
-  for(let i=0;i<26;i++){const a=R(0,6.28),pts=[];let r0=R(0.5,1.5);for(let k=0;k<5;k++){const rr=r0+k*R(0.5,1.1),aa=a+R(-0.3,0.3);pts.push(new V3(Math.cos(aa)*rr,0.04+(k===0?0.5:Math.random()*0.05),Math.sin(aa)*rr));}g.add(wireTube(pts,R(0.02,0.05),cols[i%cols.length],28));}
+  for(let i=0;i<60;i++){const a=R(0,6.28),pts=[];let r0=R(0.5,1.5);for(let k=0;k<5;k++){const rr=r0+k*R(0.5,1.1),aa=a+R(-0.3,0.3);pts.push(new V3(Math.cos(aa)*rr,0.04+(k===0?0.5:Math.random()*0.05),Math.sin(aa)*rr));}g.add(wireTube(pts,R(0.02,0.05),cols[i%cols.length],28));}
   // the big screen: an old monitor seen from the side, with a speaker grille and wires hanging from its back
   const sc=new THREE.Group();sc.position.set(0,5.4,0);g.add(sc);
   const housing=new THREE.Mesh(new THREE.BoxGeometry(4.4,3.0,0.5),M.dark);sc.add(housing);
-  const back=new THREE.Mesh(new THREE.CylinderGeometry(1.0,1.9,1.6,4,1),M.dark);back.rotation.set(Math.PI/2,Math.PI/4,0);back.scale.set(1.3,1,0.85);back.position.z=-1.0;sc.add(back);
+  // the back: a deep tapered CRT shell (wide at the front, narrow at the back) with vent slats, a rear panel with ports and plugged-in cables
+  {const bg=new THREE.BoxGeometry(4.3,2.9,1.9,8,6,4),ps=bg.attributes.position;for(let k=0;k<ps.count;k++){const z=ps.getZ(k),t=(0.95-z)/1.9;ps.setX(k,ps.getX(k)*(1-0.42*t));ps.setY(k,ps.getY(k)*(1-0.38*t)-0.12*t);}
+   bg.translate(0,0,-0.95-0.25);bg.computeVertexNormals();const sh=new THREE.Mesh(bg,M.dark);sc.add(sh);
+   for(let k=0;k<7;k++){const v=new THREE.Mesh(new THREE.BoxGeometry(2.2-k*0.06,0.05,0.08),M.black);v.position.set(0,0.95-k*0.04,-0.55-k*0.17);v.rotation.x=0.2;sc.add(v);
+     for(const sx of [-1,1]){const sv=new THREE.Mesh(new THREE.BoxGeometry(0.05,0.9,0.08),M.black);sv.position.set(sx*(2.0-k*0.12),-0.05-k*0.04,-0.45-k*0.18);sv.rotation.y=sx*0.22;sc.add(sv);}}
+   const panel=new THREE.Mesh(new THREE.BoxGeometry(2.4,1.7,0.08),M.black);panel.position.set(0,-0.2,-2.18);sc.add(panel);
+   for(let k=0;k<8;k++){const port=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.1,12),k%2?M.copper:M.steel);port.rotation.x=Math.PI/2;port.position.set(-0.9+(k%4)*0.6,0.2-((k/4)|0)*0.6,-2.24);sc.add(port);}
+   const fan=new THREE.Mesh(new THREE.TorusGeometry(0.32,0.04,8,24),M.steel);fan.position.set(0,0.45,-2.23);sc.add(fan);
+   for(let k=0;k<6;k++){const bl=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.28,0.02),M.dark);bl.position.set(0,0.45,-2.235);bl.rotation.z=k/6*Math.PI;sc.add(bl);}
+   const cols=[M.black,M.red,M.blue,M.yellow];for(let k=0;k<8;k++){const sx=-0.9+(k%4)*0.6,sy=0.2-((k/4)|0)*0.6;sc.add(wireTube([new V3(sx,sy,-2.28),new V3(sx*1.2,sy-0.6,-2.7),new V3(sx*1.5,-2.6,-2.4),new V3(sx*1.8,-5.3,-1.2+Math.random())],0.035,cols[k%4],28));}}
   const bez=new THREE.Mesh(new THREE.BoxGeometry(4.2,2.8,0.06),M.black);bez.position.z=0.26;sc.add(bez);
   const st=screenTex(1024,640,drawHateScreen);HTB.screen=st;
   const face=new THREE.Mesh(new THREE.PlaneGeometry(3.9,2.45),new THREE.MeshBasicMaterial({map:st.tex}));face.position.z=0.3;sc.add(face);
   const glow=new THREE.PointLight(0xff2030,2.2,16,1.6);glow.position.set(0,0,1.5);sc.add(glow);
   for(let i=0;i<40;i++){const d=new THREE.Mesh(new THREE.CircleGeometry(0.035,10),M.black);d.position.set(2.21,-1.1+(i%8)*0.12,-0.2+((i/8)|0)*0.12);d.rotation.y=Math.PI/2;sc.add(d);
     const d2=d.clone();d2.position.x=-2.21;d2.rotation.y=-Math.PI/2;sc.add(d2);}
-  for(let i=0;i<10;i++){const x=R(-1.6,1.6),pts=[new V3(x,-1.2,-0.9),new V3(x+R(-0.3,0.3),-2.2,-1.2),new V3(x+R(-0.5,0.5),-3.6,-0.6),new V3(x*1.4,-5.3,R(-1,1))];sc.add(wireTube(pts,R(0.03,0.06),cols[i%cols.length],24));}
+  for(let i=0;i<24;i++){const x=R(-1.9,1.9),pts=[new V3(x,-1.2,-0.9),new V3(x+R(-0.3,0.3),-2.2,-1.2),new V3(x+R(-0.5,0.5),-3.6,-0.6),new V3(x*1.4,-5.3,R(-1,1))];sc.add(wireTube(pts,R(0.03,0.06),cols[i%cols.length],24));}
+  for(let i=0;i<14;i++){const x=R(-2,2),side=i%2?1:-1,pts=[new V3(x,1.5,-0.4),new V3(x+R(-0.4,0.4),1.75,0.2),new V3(x+R(-0.3,0.3),1.2,0.45),new V3(x+R(-0.6,0.6),R(-0.6,0.4),0.5)];sc.add(wireTube(pts,R(0.025,0.05),cols[i%cols.length],24));
+    const y=R(-1.2,1.2),p2=[new V3(side*2.2,y,-0.3),new V3(side*2.6,y-0.4,0),new V3(side*2.7,y-1.6,R(-0.6,0.6)),new V3(side*R(2.2,3.4),-5.3,R(-1.5,1.5))];sc.add(wireTube(p2,R(0.025,0.05),cols[(i+2)%cols.length],24));}
   g.traverse(o=>{if(o.isMesh)o.castShadow=HQ;});return g;}
 function claw(mat){const c=new THREE.Group();const palm=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.09,0.12,10),mat);c.add(palm);
   for(let k=0;k<3;k++){const a=k/3*Math.PI*2,f=new THREE.Group();f.position.set(Math.cos(a)*0.06,-0.06,Math.sin(a)*0.06);f.rotation.set(Math.sin(a)*0.5,0,-Math.cos(a)*0.5);
