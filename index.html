@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796421112';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796421280';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -2181,7 +2181,7 @@ function netStep(dt){
     const nm=cleanName(pr.n);
     retag(r,nm,hexs(r.col));
     r.tpos.copy(pp);if(r.fresh){r.pos.copy(pp);r.fresh=false;}
-    r.mt=clamp(num(pr.mt)|0,0,7);if(r.mt===6&&roleOf(r.name)!=='owner')r.mt=0;if(r.mt===6)hateUnpack(r,pr.hb);else r.hb=null;r.rrPick=Array.isArray(pr.rr)?pr.rr:null;noLegs(r,num(pr.gt)===1);r.vr=num(pr.vr)===1;if(Array.isArray(pr.hp)){r.hPitchT=clamp(num(pr.hp[0]),-1.5,1.5);r.hCrouchT=clamp(num(pr.hp[1]),0,0.7);r.hRollT=clamp(num(pr.hp[2]),-1.2,1.2);}r.tk=num(pr.tk)>0;r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;r.rblink=num(pr.bk)===1;r.rrage=num(pr.rg)===1;
+    r.mt=clamp(num(pr.mt)|0,0,7);r.sh=pr.sh==null?3:(num(pr.sh)|0);if(r.mt===6&&roleOf(r.name)!=='owner')r.mt=0;if(r.mt===6)hateUnpack(r,pr.hb);else r.hb=null;r.rrPick=Array.isArray(pr.rr)?pr.rr:null;noLegs(r,num(pr.gt)===1);r.vr=num(pr.vr)===1;if(Array.isArray(pr.hp)){r.hPitchT=clamp(num(pr.hp[0]),-1.5,1.5);r.hCrouchT=clamp(num(pr.hp[1]),0,0.7);r.hRollT=clamp(num(pr.hp[2]),-1.2,1.2);}r.tk=num(pr.tk)>0;r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;r.rblink=num(pr.bk)===1;r.rrage=num(pr.rg)===1;
     {let pc=typeof pr.c==='number'&&isFinite(pr.c)?(pr.c|0)&0xffffff:colFor(p.peer);if(r.it&&r.mt===1)pc=RUST_SKIN;if(pc!==r.col)recolorLizard(r,pc);}
     if(Array.isArray(pr.cs))applyCos(r,[clamp(num(pr.cs[0])|0,0,HATS.length-1),clamp(num(pr.cs[1])|0,0,ACCS.length-1)]);
     r.yaw=num(pr.y);r.gun.visible=num(pr.am)>0;r.catM.visible=num(pr.ct)>0;
@@ -2240,7 +2240,7 @@ function netSend(dt){
   const pl=state!=='menu';
   const hw=P.hands.map(h=>h.world);
   const fy=camYaw();
-  room.presence({gm:matchMode,hb:HATE()&&HTB.on?hatePack():null,gt:gorillaOn()&&!P.it?1:0,rr:ROU.myPick,vr:XR.on?1:0,hp:[r2(camPitch()),r2(headCrouch()),r2(camRoll())],tk:MIC.talk?Math.max(1,Math.min(9,Math.round(MIC.k*9))):0,mc:MIC.st==='on'?1:0,play:pl&&!lobby,lb:lobby&&pl?1:0,cs:myCos,n:myName||null,p:pl?[r2(P.pos.x),r2(P.pos.y),r2(P.pos.z)]:null,
+  room.presence({gm:matchMode,hb:HATE()&&HTB.on?hatePack():null,sh:STITCH()?((SH.held[0]?1:0)|(SH.held[1]?2:0)):3,gt:gorillaOn()&&!P.it?1:0,rr:ROU.myPick,vr:XR.on?1:0,hp:[r2(camPitch()),r2(headCrouch()),r2(camRoll())],tk:MIC.talk?Math.max(1,Math.min(9,Math.round(MIC.k*9))):0,mc:MIC.st==='on'?1:0,play:pl&&!lobby,lb:lobby&&pl?1:0,cs:myCos,n:myName||null,p:pl?[r2(P.pos.x),r2(P.pos.y),r2(P.pos.z)]:null,
     h:pl?[r2(hw[0].x),r2(hw[0].y),r2(hw[0].z),r2(hw[1].x),r2(hw[1].y),r2(hw[1].z)]:null,y:r2(fy),
     am:ammo,ct:cats,c:myCol,mt:P.it?(P.mt|0):0,bk:P.blink>0?1:0,rg:IDOL()&&idolRageT>0?1:0,ls:P.lost|0,rd:mapState.id,ev:myEv.filter(e=>performance.now()-e.t<1200).map(e=>e.a),
     g:pl&&amHost?hostState():null}).catch(()=>{});
@@ -4453,7 +4453,8 @@ function vrMonGrabStep(dt){
   if(!mgOn()){if(MG.v){pushEv(14,MG.v.pos,_gr.set(0,0,0));mgDrop(MG.v,null);}MG.v=null;MG.two=-1;MG.sq=[false,false];return;}
   const S=rig.scale.x||1;
   for(let i=0;i<2&&i<P.hands.length;i++){const side=P.hands[i].side<0?0:1,sq=!!(XR.sq&&XR.sq[side]),was=MG.sq[i];MG.sq[i]=sq;const hp=mgHand(i);if(!hp)continue;
-    if(sq&&!was){
+    if(sq&&!was&&STITCH()&&(SH.held[i]||SH.eat[i])){}
+    else if(sq&&!was){
       if(!MG.v){const v=mgFind(hp,0.75*S);if(v){mgParts(v);MG.byHead=_mgH.distanceTo(hp)<_mgB.distanceTo(hp);MG.off.subVectors(MG.byHead?_mgH:_mgB,v.pos);const oy=Math.round(MG.off.y*100)/100;
         MG.v=v;MG.hand=i;MG.two=-1;MG.t=0;pushEv(13,v.pos,_gr.set(i,oy,0));if(!v.isR)mgHold(v,P,i,oy);gtBuzz(side,0.8,60);tap(0.3);}}
       else if(i!==MG.hand&&MG.two<0){const v=MG.v;mgParts(v);const dh=_mgH.distanceTo(hp),db=_mgB.distanceTo(hp);
@@ -5035,13 +5036,16 @@ function buildStitcherRR(){const g=new THREE.Group(),M=SRR,u={rr:true};
      const ring=new THREE.Mesh(new THREE.TorusGeometry(0.07,0.02,10,22),M.red);ring.rotation.x=Math.PI/2;ring.position.set(s*0.07,0,0.1);b.add(ring);u.blades.push(b);}
    const pv=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.05,14),M.gold);pv.position.z=-0.12;sc.add(pv);u.sc=sc;}
   seatTool(u.needle,hands[0].g,gripCenter(hands[0].mt,hands[0].g,1.22),new V3(0,0,-0.12));seatTool(u.sc,hands[1].g,gripCenter(hands[1].mt,hands[1].g,1.22),new V3(0,0,0.0));
+  {const hn=u.needle.clone();hn.position.set(-0.55,-0.2,0.15);hn.rotation.set(-Math.PI/2+0.3,0,0.2);hn.scale.setScalar(1.3);body.add(hn);hn.visible=false;u.holN=hn;
+   const hsc=u.sc.clone();hsc.position.set(0.55,-0.2,0.15);hsc.rotation.set(-Math.PI/2+0.3,0,-0.2);hsc.scale.setScalar(1.3);body.add(hsc);hsc.visible=false;u.holS=hsc;}
   u.wires=eyeWires(g,body,{black:M.thread,red:M.sackD,blue:M.thread,yellow:M.sack,dark:M.sackD,steel:M.steel},{n:MAXQ?14:10,noEnds:true,len:1.25,thick:0.8,anc:(i,a)=>new V3(Math.cos(a)*0.28,-0.42+0.12*Math.sin(i*1.9),Math.sin(a)*0.22-0.12)});
   u.fluff=[];u.fluffT=0;u.tears=[new V3(0.48,0.05,0.05),new V3(-0.35,-0.3,-0.2),new V3(0.1,-0.5,-0.25)];
   for(const t of u.tears){const tg=new THREE.Group();tg.position.copy(t);tg.lookAt(t.clone().multiplyScalar(3));body.add(tg);const h=new THREE.Mesh(new THREE.CircleGeometry(0.07,12),M.dark);h.position.z=0.01;tg.add(h);for(let k=0;k<3;k++){const f=new THREE.Mesh(new THREE.SphereGeometry(0.045,10,8),M.white);f.position.set((k-1)*0.03,Math.sin(k)*0.02,0.03);tg.add(f);}}
   // a soft shadow blob under it, like a hover shadow
   const sh=new THREE.Mesh(new THREE.CircleGeometry(0.55,28),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.25,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=0.02;g.add(sh);u.shadow=sh;
   g.userData=Object.assign(u,{kind:'stitch'});g.traverse(o=>{if(o.isMesh&&o!==sh)o.castShadow=HQ;});return g;}
-function animStitcherRR(g,dt,t,moving,attack){const u=g.userData,sp=moving?1:0,w=t*(moving?3.2:1.2);
+function animStitcherRR(g,dt,t,moving,attack,mask){const u=g.userData,sp=moving?1:0,w=t*(moving?3.2:1.2);mask=mask==null?3:mask;
+  if(u.holN){u.needle.visible=!!(mask&1);u.holN.visible=!(mask&1);u.sc.visible=!!(mask&2);u.holS.visible=!(mask&2);}
   // the whole thing hovers and bobs; leans into its movement
   u.root.position.y=0.1*Math.sin(t*2)+(moving?0.05*Math.abs(Math.sin(w)):0);u.root.rotation.x=moving?0.12:0;
   u.body.rotation.y=0.12*Math.sin(w*0.5)*sp;u.body.rotation.z=0.05*Math.sin(t*1.3);u.body.scale.set(1+0.02*Math.sin(t*2.2),1-0.02*Math.sin(t*2.2),1);
@@ -5055,7 +5059,7 @@ function animStitcherRR(g,dt,t,moving,attack){const u=g.userData,sp=moving?1:0,w
   R.g.position.set(0.85,1.5+0.06*Math.sin(t*2.2+1)+0.05*Math.sin(w+Math.PI)*sp,0.35+0.25*Math.sin(w)*sp+(attack?0.5:0));R.g.rotation.set(-0.1,-0.15,-0.1*Math.sin(t*1.5));
   const sn=attack?Math.abs(Math.sin(t*9)):(t%3.1<0.5?Math.abs(Math.sin(t*12)):0.12);u.blades[0].rotation.y=0.45*sn;u.blades[1].rotation.y=-0.45*sn;
   u.shadow.scale.setScalar(1-0.08*Math.sin(t*2));
-  eyeWiresStep(g,u,dt);u.hands.forEach((H,k)=>curlHand(H.mt,attack?1.32:1.22,t,k*2,0.35));if(u.rags)u.rags.forEach((r,k)=>{r.rotation.x=0.1+0.3*Math.sin(t*3+k*1.7)*(moving?1:0.35)+(moving?0.35:0);});
+  eyeWiresStep(g,u,dt);u.hands.forEach((H,k)=>{const has=k===0?(mask&1):(mask&2);curlHand(H.mt,has?(attack?1.32:1.22):(attack?1.3:0.4),t,k*2,has?0.35:1);});if(u.rags)u.rags.forEach((r,k)=>{r.rotation.x=0.1+0.3*Math.sin(t*3+k*1.7)*(moving?1:0.35)+(moving?0.35:0);});
   // stuffing: tufts pop out of the tears and fall, bounce and settle, then fade
   u.fluffT-=dt;const par=g.parent;if(par&&u.fluffT<=0){u.fluffT=(moving?0.25:0.7)*(0.6+Math.random()*0.8);const tr=u.tears[Math.floor(Math.random()*u.tears.length)],p=tr.clone();u.body.localToWorld(p);const f=new THREE.Mesh(STF_G,SRR.white);f.scale.setScalar(0.6+Math.random()*0.8);f.position.copy(p);par.add(f);
     const dir=tr.clone().normalize().applyQuaternion(g.quaternion);u.fluff.push({m:f,v:dir.multiplyScalar(0.8+Math.random()).add(_t.set((Math.random()-0.5)*0.5,0.4,(Math.random()-0.5)*0.5)),t:0,spin:(Math.random()-0.5)*6});if(u.fluff.length>40){const o=u.fluff.shift();o.m.parent&&o.m.parent.remove(o.m);}}
@@ -5077,7 +5081,7 @@ function placeStitch(m,dt){if(!m||m===P){if(STV.g)STV.g.visible=false;return;}
   if(S.tn!==m.name){if(S.tag){S.g.remove(S.tag);freeSprite(S.tag);}S.tag=nameTag(m.name,'#e8c8a0');S.tag.position.y=3.5;S.g.add(S.tag);S.tn=m.name;}
   const hs=Math.hypot(m.vel.x,m.vel.z);let ty=S.yaw;if(m.isR)ty=m.yaw;else if(hs>0.3)ty=Math.atan2(-m.vel.x,-m.vel.z);let dy=ty-S.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));S.yaw+=dy*Math.min(1,dt*8);
   S.g.rotation.y=S.yaw+Math.PI;S.g.position.copy(m.pos);S.g.position.y-=0.45;S.walk+=dt*(0.6+hs*0.5);if(m.sawT>0)m.sawT-=dt;S.atkT-=dt;
-  animStitcherRR(S.g,dt,S.walk,hs>0.6,S.atkT>0||m.sawT>0);}
+  animStitcherRR(S.g,dt,S.walk,hs>0.6,S.atkT>0||m.sawT>0,m.isR?(m.sh??3):3);}
 // first person: the needle in your left hand, the scissors in your right
 const SFP={g:[],built:false};
 function stitchFpStep(dt){const on=STITCH()&&alive(P)&&state==='desk';if(!on&&!SFP.built)return;
@@ -5090,6 +5094,8 @@ function stitchFpStep(dt){const on=STITCH()&&alive(P)&&state==='desk';if(!on&&!S
      const pv=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.04,10),M.gold);g.add(pv);g.userData.bl=bl;{const mt=g.userData.hand,c=gripCenter(mt,g,1.22);mt.position.add(new V3(0,0,-0.06).sub(c));}g.visible=false;scene.add(g);SFP.g.push(g);}}
   const tt=performance.now()/1000;
   for(let i=0;i<2;i++){const h=P.hands[i],G=SFP.g[h&&h.side<0?0:1];if(!h)continue;G.visible=on&&!armGone(P.lost,h.side);if(!G.visible)continue;
+    const hol=XR.on&&!SH.held[i];if(G.userData.hand)G.userData.hand.visible=!hol;
+    if(hol){holsterPos(i,G.position);rig.getWorldQuaternion(_hq1);G.quaternion.copy(_hq1);G.rotateX(Math.PI/2+0.25);G.rotateZ(h.side*0.25);G.translateZ(0.1);continue;}
     G.position.copy(h.mesh.position);G.quaternion.copy(h.mesh.quaternion);const st=Math.max(0,h.strikeT||0),hit=st>0?Math.sin(Math.min(1,st/0.38)*Math.PI):0;
     if(!XR.on){camera.getWorldQuaternion(_cq);G.quaternion.copy(_cq);G.position.add(_t.set(-h.side*0.02,0.12,-0.05).applyQuaternion(_cq));G.rotateX(0.12+hit*-0.25);G.rotateY(h.side*0.12);}
     curlHand(G.userData.hand,hit>0?1.32:1.22,tt,i*2,0.35);
@@ -5097,7 +5103,7 @@ function stitchFpStep(dt){const on=STITCH()&&alive(P)&&state==='desk';if(!on&&!S
     else{const sn=hit>0?Math.abs(Math.sin(tt*30)):0.12+0.05*Math.sin(tt*2);G.userData.bl[0].rotation.y=sn*0.45;G.userData.bl[1].rotation.y=-sn*0.45;}}}
 let stabAnim=0;
 // needle stab: lunge; anyone in a narrow cone in front within 3 m is sewn down
-function stitchStab(){if(stabCD>0||P.stun>0||!alive(P))return;stabCD=4;stabAnim=0.4;const d=headDir().clone();d.y=0;d.normalize();P.vel.addScaledVector(d,7);
+function stitchStab(){if(stabCD>0||P.stun>0||!alive(P))return;if(XR.on&&!SH.held[0]){banner('Take the needle off your hip first');return;}stabCD=4;stabAnim=0.4;const d=headDir().clone();d.y=0;d.normalize();P.vel.addScaledVector(d,7);
   const o=P.pos.clone();pushEv(16,o,d);stabHit(o,d,true);swishSound();}
 function stabHit(o,d,mine){if(!mine){STV.atkT=0.5;}setTimeout(()=>{try{
     const inCone=p=>{const dx=p.pos.x-o.x,dz=p.pos.z-o.z,dd=Math.hypot(dx,dz);return dd<3.2&&(dx*d.x+dz*d.z)/Math.max(dd,1e-3)>0.7;};
@@ -5121,7 +5127,24 @@ function trapStep(dt){for(let i=STRAPS.length-1;i>=0;i--){const T=STRAPS[i];T.t-
     let who=null;if(hitBy(P)&&!godOn())who=P;else{for(const b of bots)if(b.active&&hitBy(b)){who=b;break;}if(!who)for(const r of remotes.values())if(hitBy(r)){who=r;break;}}
     if(who){if(who===P||(!who.isR&&amHost))sewDown(who,3);else if(who.isR)sewDown(who,0.01);if(who===P)banner('You tripped a thread trap!',true);scene.remove(T.g);STRAPS.splice(i,1);twang();}}}
 function twang(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(140,t+0.35);g.gain.setValueAtTime(0.18,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.4);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+0.45);}
-function stitchStep(dt){stabCD-=dt;trapCD-=dt;stabAnim-=dt;sewStep(dt);trapStep(dt);stitchFpStep(dt);}
+
+// ---------- VR: the Stitcher can put its needle and scissors away at its hips, then grab lizards with bare hands ----------
+// Squeeze grip with a hand close to the same-side hip: the weapon stays hanging there. Squeeze there again to take it back.
+const SH={held:[true,true],eat:[false,false],sq:[false,false],empty:[]};
+function holsterPos(i,out){const h=P.hands[i];const sd=h&&h.side<0?-1:1,hy=camera.position.y;out.set(sd*0.3,hy-0.78,0.06).applyMatrix4(rig.matrixWorld);return out;}
+const _hp1=new V3(),_hq1=new THREE.Quaternion();
+function stitchHolsterStep(dt){SH.eat[0]=SH.eat[1]=false;const on=STITCH()&&XR.on&&alive(P)&&state==='desk';
+  if(!on){if(!STITCH())SH.held[0]=SH.held[1]=true;SH.empty.forEach(e=>e.visible=false);return;}
+  const S=rig.scale.x||1;
+  for(let i=0;i<2&&i<P.hands.length;i++){const side=P.hands[i].side<0?0:1,sq=!!(XR.sq&&XR.sq[side]),was=SH.sq[i];SH.sq[i]=sq;
+    if(sq&&!was){const hp=P.hands[i].mesh.position;if(hp.distanceTo(holsterPos(i,_hp1))<0.3*S){SH.held[i]=!SH.held[i];SH.eat[i]=true;gtBuzz(side,0.7,70);tap(0.25);
+        if(!SH.held[i]&&MG.v&&MG.hand===i){}banner(SH.held[i]?(P.hands[i].side<0?'Needle back in hand':'Scissors back in hand'):(P.hands[i].side<0?'Needle at your side: grab with that hand':'Scissors at your side: grab with that hand'));}}}
+  // empty creepy hands follow the controllers when a weapon is put away; fingers close when you squeeze
+  if(!SH.empty.length)for(let i=0;i<2;i++){const e=creepyHand(SRR.sack);e.scale.setScalar(0.9);if(i===0)e.scale.x=-0.9;e.visible=false;scene.add(e);SH.empty.push(e);}
+  const tt=performance.now()/1000;
+  for(let i=0;i<2&&i<P.hands.length;i++){const h=P.hands[i],e=SH.empty[h.side<0?0:1];e.visible=!SH.held[i]&&!armGone(P.lost,h.side);if(!e.visible)continue;
+    e.position.copy(h.mesh.position);e.quaternion.copy(h.mesh.quaternion);curlHand(e,SH.sq[i]||(MG.v&&(MG.hand===i||MG.two===i))?1.25:0.35,tt,i*2,0.6);}}
+function stitchStep(dt){stitchHolsterStep(dt);stabCD-=dt;trapCD-=dt;stabAnim-=dt;sewStep(dt);trapStep(dt);stitchFpStep(dt);}
 function stitchClear(){STRAPS.forEach(t=>scene.remove(t.g));STRAPS.length=0;SEWN.forEach(s=>scene.remove(s.g));SEWN.length=0;}
 // ---------- model viewer: every model in the game on a turntable ----------
 // Open it from the title screen (Models) or with ?models in the address. Drag to turn, scroll or pinch to zoom, arrows to switch.
