@@ -97,6 +97,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 #goo{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 55%,rgba(255,122,47,0),rgba(255,122,47,.55));opacity:0;transition:opacity .4s}
 #zaw{position:fixed;inset:0;pointer-events:none;background:rgba(70,80,150,.28);-webkit-backdrop-filter:grayscale(.85) contrast(1.1);backdrop-filter:grayscale(.85) contrast(1.1);opacity:0;transition:opacity .25s}
 #banner.big{font-size:clamp(40px,10vw,96px);color:#ffd04a;top:30%;letter-spacing:2px}
+#micb{position:fixed;right:76px;top:12px;width:52px;height:52px;border-radius:12px;border:0;background:rgba(43,18,11,.6);color:#fff;font-size:24px;display:none;z-index:5;cursor:pointer}#micb.off{background:rgba(160,30,30,.75)}#micb.talk{box-shadow:0 0 0 3px #7fe08a}
 #tmenu{right:14px;top:12px;width:52px;height:52px;border-radius:12px;background:rgba(43,18,11,.6);color:#f2c891;font-size:22px}
 #rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:#2b120b;font:400 22px Bungee,sans-serif;color:#f2c891}
 @media(pointer:coarse) and (orientation:portrait){body.playing #rot{display:grid}}
@@ -107,7 +108,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 </head>
 <body>
 <div id="vig"></div><div id="goo"></div><div id="blood"></div><div id="eyeL" class="eyeh"></div><div id="eyeR" class="eyeh"></div><div id="blind"></div><div id="zaw"></div><div id="stone"></div><div id="bscreen"></div><div id="lids"></div><div id="wardrobe"><h2>Wardrobe</h2><p>Try on a look. It saves on this device and other players see it.</p><h3>Hats</h3><div class="wd" id="wd-hat"></div><h3>Accessories</h3><div class="wd" id="wd-acc"></div><h3>Colour</h3><div class="wd" id="wd-col"></div><p class="wdtip">Check the mirror on the east wall to see yourself.</p><button id="wd-close">Done</button></div><div id="rage"></div><div id="blinkui"><span id="blinktx">Eyes</span><div class="bar"><div class="fill" id="blinkfill"></div></div></div>
-<div id="hud"><div class="t" id="htime">2:00</div><div id="hstat">Get ready</div><div id="hgear"></div></div>
+<button id="micb" type="button" title="Mute / unmute your mic (M)">&#127908;</button><div id="hud"><div class="t" id="htime">2:00</div><div id="hstat">Get ready</div><div id="hgear"></div></div>
 <div id="banner"></div><div id="heart" aria-live="polite"><button id="hbtn" aria-label="Pump your heart"><span id="hring"></span><span id="hicon">&#10084;</span></button><div id="hlbl">Press H on the beat</div><div id="hbar"><i></i></div></div><div id="xhair" aria-hidden="true"></div>
 <div id="hint">WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu</div>
 <div id="touch"><div id="stick"><div id="knob"></div></div><button class="tb" id="tjump">Jump</button><button class="tb" id="tshoot">Shoot</button><button class="tb" id="tspirit">Dash</button><button class="tb" id="tstop">Tail</button><button class="tb" id="tcat">Cat</button><button class="tb" id="tblink">Blink</button><button class="tb" id="tmode">Start</button><button class="tb" id="twd">Wardrobe</button><button class="tb" id="tmenu" aria-label="Menu">&#9776;</button></div>
@@ -800,6 +801,9 @@ function bendObj(m,on){if(!m.userData.b0)m.userData.b0=[m.position.y,m.position.
   if(on){bendYZ(b0[0],b0[1],_bo);m.position.y=_bo[0];m.position.z=_bo[1];m.rotation.x=b0[2]+_bo[2];}else{m.position.y=b0[0];m.position.z=b0[1];m.rotation.x=b0[2];}}
 function setBent(b,on){if(b.bent===on)return;b.bent=on;b.headParts.forEach(m=>bendObj(m,on));if(b.stumps)for(const k in b.stumps)if(b.stumps[k].parent===b.body)bendObj(b.stumps[k],on);
   const p=b.skin.geometry.attributes.position;b.cur=on?bendArr(b.cut||b.base):(b.cut||b.base);p.array.set(b.cur);p.needsUpdate=true;b.skin.geometry.computeVertexNormals();b.skin.geometry.computeBoundingSphere();}
+// talking mouth: the lip line along the snout, and the hinge just in front of the eyes
+const JAW_HZ=-0.6,JAW_MAX=0.5,MOUTH_IN=new THREE.MeshStandardMaterial({color:0x3a0c14,roughness:0.6});
+function mouthY(z){const [w,h,yc]=prof(z);return yc+Math.sin(-0.42)*h*0.72;}
 function makeLizard(col,seed){
   const g=new THREE.Group(); const body=new THREE.Group(); g.add(body);
   const bm=printMat({map:skinTex(col,seed),emissive:0x000000,normalMap:LIZ_N,normalScale:new THREE.Vector2(0.16,0.16),roughness:0.82});
@@ -853,13 +857,23 @@ function makeLizard(col,seed){
   const crown=new THREE.Mesh(new THREE.TorusGeometry(0.22,0.05,8,20),crownM); crown.rotation.x=Math.PI/2; crown.position.y=1.08; crown.visible=false; g.add(crown);
   scene.add(g);if(HQ){skin.castShadow=true;}
   body.scale.setScalar(USC);body.rotation.x=UPX;body.position.y=UOY;
-  const L={g,body,bm,lm,crown,legs,feet,mv:0,air:0,tg,skin,base,headParts,eyes,nost,lost:0,cut:null,cur:base,bent:false,walk:0,tongue:2+rnd()*3,tail:[],head:null};
+  // a hinged lower jaw: the snout's lower lip swings down when this lizard talks, showing a dark mouth inside
+  const jw=[];for(let i=0;i<base.length;i+=3){const y=base[i+1],z=base[i+2];if(z>JAW_HZ||z<-0.795)continue;if(y<mouthY(z))jw.push(i,Math.min(1,(JAW_HZ-z)/0.05));}
+  const mroof=part(SGe,MOUTH_IN,body,[0,mouthY(-0.7)+0.004,-0.7],[0.05,0.008,0.075]);headParts.push(mroof);
+  const jp=new THREE.Group();jp.position.set(0,mouthY(JAW_HZ),JAW_HZ);body.add(jp);headParts.push(jp);const jr=new THREE.Group();jp.add(jr);
+  part(SGe,MOUTH_IN,jr,[0,-0.013,-0.095],[0.046,0.015,0.08]);part(SGe,tongM,jr,[0,-0.006,-0.08],[0.026,0.008,0.06]);
+  const L={g,body,bm,lm,crown,legs,feet,mv:0,air:0,tg,skin,base,headParts,eyes,nost,lost:0,cut:null,cur:base,bent:false,walk:0,tongue:2+rnd()*3,tail:[],head:null,jw,jr,mouthA:0,talkLvl:0};
   setBent(L,true);return L;
 }
 // side-to-side wiggle along the spine (stronger toward the tail)
 function wiggle(b,spd){
   const p=b.skin.geometry.attributes.position,B=b.cur||b.base,Z=b.base,amp=0.02+Math.min(spd,5)*0.01,ph=b.walk*0.5;
   for(let i=0;i<p.count;i++){const z=Z[i*3+2];const wgt=z<-0.3?0.5:z>0.35?1+(z-0.35)*1.4:0.25;p.array[i*3]=B[i*3]+Math.sin(ph-z*3.2)*amp*wgt;}
+  if(b.jw){const ok=!((b.lost|0)&(L_HEAD|L_JAW)),a=ok?(b.mouthA||0)*JAW_MAX:0;
+    if(a>0.002||b.jawWas){b.jawWas=a>0.002;const U=b.cut||b.base,hy=mouthY(JAW_HZ),hz=JAW_HZ,J=b.jw;
+      for(let k=0;k<J.length;k+=2){const i=J[k],t=a*J[k+1],c=Math.cos(t),sn=Math.sin(t),dy=U[i+1]-hy,dz=U[i+2]-hz;let y=hy+dy*c+dz*sn,zz=hz-dy*sn+dz*c;
+        if(b.bent){bendYZ(y,zz,_bo);y=_bo[0];zz=_bo[1];}p.array[i+1]=y;p.array[i+2]=zz;}}
+    if(b.jr){b.jr.rotation.x=-a;b.jr.visible=ok;}}
   p.needsUpdate=true;
 }
 function nameTag(text,col){
@@ -915,6 +929,7 @@ addEventListener('touchstart',()=>{isTouch=true;},{passive:true});
   $('#tmode').addEventListener('pointerdown',e=>{e.preventDefault();lobbyStart();});
   $('#twd').addEventListener('pointerdown',e=>{e.preventDefault();openWardrobe();});
   $('#tmenu').addEventListener('click',()=>{if(state==='desk')showMenu();});
+  $('#micb').addEventListener('click',()=>{if(MIC.st==='on')micMute(!MIC.mute);else{MIC.st='off';micStart();}});
   let lookId=null,lx=0,ly=0;
   cv.style.touchAction='none';
   cv.addEventListener('pointerdown',e=>{if(lobby&&state==='desk'&&e.button===0){const lk=document.pointerLockElement===cv;const nx=lk?0:e.clientX/innerWidth*2-1,ny=lk?0:-(e.clientY/innerHeight)*2+1;const k=kbPick(nx,ny);if(k){pcAteT=performance.now();kbPress(k);return;}const i=pcPick(nx,ny);if(i>=0){pcAteT=performance.now();pcUse(i);return;}}if(e.pointerType==='mouse'||lookId!==null)return;lookId=e.pointerId;lx=e.clientX;ly=e.clientY;});
@@ -1047,6 +1062,7 @@ function placeLizard(b,dt){
   b.body.rotation.x=UPX+(0.1*mv+0.12*run)*gnd+0.03*Math.cos(c*2)*mv*gnd-0.12*air;
   b.body.rotation.z=0.06*Math.sin(c)*mv*gnd+(b.bank||0);
   b.body.position.y=UOY+bob+breathe+0.02*air-0.08*(b.land||0)-(legs===0?LEGUP*0.8:legs===1?0.04:0);
+  {const lv=b.talkLvl||0,tt2=performance.now()/1000,flap=lv>0?lv*(0.55+0.45*Math.abs(Math.sin(tt2*(11+(b.flapS??=Math.random()*4))))):0;b.mouthA=(b.mouthA||0)+(flap-(b.mouthA||0))*Math.min(1,dt*20);}
   wiggle(b,spd);
   b.tongue-=dt;if(b.tongue<0){const k=-b.tongue/0.35;b.tg.scale.z=Math.max(0.001,Math.sin(Math.min(k,1)*Math.PI));if(k>=1){b.tongue=1.5+rnd()*3.5;b.tg.scale.z=0.001;}}
 }
@@ -1707,7 +1723,7 @@ const NOLIB="Couldn't load the multiplayer library from any source. Your network
 function p2pHost(code){return new Promise(async res=>{
   try{await loadPeerJS();}catch(e){res('nolib');return;}
   const fixed=!!code;if(!code)code=newLobbyCode();
-  const net=makeNet(true);const pr=new Peer(P2P+code);peerObj=pr;let done=false;const fin=v=>{if(!done){done=true;res(v);}};
+  const net=makeNet(true);const pr=new Peer(P2P+code);peerObj=pr;pr.on('call',voiceIncoming);let done=false;const fin=v=>{if(!done){done=true;res(v);}};
   pr.on('open',()=>{net.me='a-'+code;room=net;myPeer=net.me;p2pCode=code;PC.dirty=true;fin('ok');
     const iv=setInterval(()=>{if(peerObj!==pr){clearInterval(iv);return;}const l=[[net.me,net.mine],...net.others];for(const c of net.conns)if(c.open){try{c.send({t:'all',l});}catch(e){}}},66);});
   pr.on('connection',c=>{
@@ -1725,7 +1741,7 @@ function p2pHost(code){return new Promise(async res=>{
 // join a room by code. Resolves 'ok', 'full', 'none' or 'err'.
 function p2pJoin(code,wait){return new Promise(async res=>{
   try{await loadPeerJS();}catch(e){res('nolib');return;}
-  const net=makeNet(false);const pr=new Peer();peerObj=pr;let done=false;
+  const net=makeNet(false);const pr=new Peer();peerObj=pr;pr.on('call',voiceIncoming);let done=false;
   const fin=v=>{if(done)return;done=true;clearTimeout(to);if(v!=='ok'){try{pr.destroy();}catch(_){}if(peerObj===pr)peerObj=null;}res(v);};
   const to=setTimeout(()=>fin('none'),wait||12000);
   pr.on('open',id=>{
@@ -1779,7 +1795,7 @@ function netStep(dt){
     const nm=cleanName(pr.n);
     if(nm!==r.name){r.name=nm;if(r.tagSprite){r.g.remove(r.tagSprite);freeSprite(r.tagSprite);}r.tagSprite=nameTag(nm,hexs(r.col));r.g.add(r.tagSprite);}
     r.tpos.copy(pp);if(r.fresh){r.pos.copy(pp);r.fresh=false;}
-    r.mt=clamp(num(pr.mt)|0,0,5);r.tk=num(pr.tk)===1;r.rblink=num(pr.bk)===1;r.rrage=num(pr.rg)===1;
+    r.mt=clamp(num(pr.mt)|0,0,5);r.tk=num(pr.tk)>0;r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;r.rblink=num(pr.bk)===1;r.rrage=num(pr.rg)===1;
     {let pc=typeof pr.c==='number'&&isFinite(pr.c)?(pr.c|0)&0xffffff:colFor(p.peer);if(r.it&&r.mt===1)pc=RUST_SKIN;if(pc!==r.col)recolorLizard(r,pc);}
     if(Array.isArray(pr.cs))applyCos(r,[clamp(num(pr.cs[0])|0,0,HATS.length-1),clamp(num(pr.cs[1])|0,0,ACCS.length-1)]);
     r.yaw=num(pr.y);r.gun.visible=num(pr.am)>0;r.catM.visible=num(pr.ct)>0;
@@ -1836,7 +1852,7 @@ function netSend(dt){
   const pl=state!=='menu';
   const hw=P.hands.map(h=>h.world);
   const fy=camYaw();
-  room.presence({gm:matchMode,tk:TH.pool&&MIC.talk&&!P.it?1:0,play:pl&&!lobby,lb:lobby&&pl?1:0,cs:myCos,n:myName||null,p:pl?[r2(P.pos.x),r2(P.pos.y),r2(P.pos.z)]:null,
+  room.presence({gm:matchMode,tk:MIC.talk?Math.max(1,Math.min(9,Math.round(MIC.k*9))):0,mc:MIC.st==='on'?1:0,play:pl&&!lobby,lb:lobby&&pl?1:0,cs:myCos,n:myName||null,p:pl?[r2(P.pos.x),r2(P.pos.y),r2(P.pos.z)]:null,
     h:pl?[r2(hw[0].x),r2(hw[0].y),r2(hw[0].z),r2(hw[1].x),r2(hw[1].y),r2(hw[1].z)]:null,y:r2(fy),
     am:ammo,ct:cats,c:myCol,mt:P.it?(P.mt|0):0,bk:P.blink>0?1:0,rg:IDOL()&&idolRageT>0?1:0,ls:P.lost|0,rd:mapState.id,ev:myEv.filter(e=>performance.now()-e.t<1200).map(e=>e.a),
     g:pl&&amHost?hostState():null}).catch(()=>{});
@@ -2948,7 +2964,7 @@ function poolStep(dt){const tt=performance.now()/1000;
     if(w&&Math.random()<dt*2)ring(p.pos.x,p.pos.z,0.2,0.8,0.7);}
   const m=parts.find(p=>p.it);
   if(m&&(POOL.wake-=dt)<=0){POOL.wake=0.22;const hs=Math.hypot(m.vel.x,m.vel.z);if(hs>1)ring(m.pos.x,m.pos.z,0.6,1.8,0.9);}
-  loadScreech();if(state==='desk'&&!P.it&&alive(P))micStart();micStep(dt);talkStep(dt);
+  loadScreech();talkStep(dt);
   // ceiling lights: four real lights hop along to the panels nearest you; flickering panels stutter
   {const cz=rig.position.z;const near=POOL.panels.slice().sort((a,b)=>Math.abs(a.z-cz)-Math.abs(b.z-cz)).slice(0,4);
    for(const pn of POOL.panels){const off=pn.fl&&Math.sin(tt*0.9+pn.ph)>0.7&&Math.random()<0.5;pn.k=off?0.12:1;pn.m.material.color.setHex(off?0x1a2420:0xe8fff2);}
@@ -2997,12 +3013,41 @@ function setBlind(on){if(on===ECHO.blind)return;ECHO.blind=on;
   skyMat.visible=!on;sunDisc.visible=!on;sunGlow.visible=!on;if(on){ECHO.bg=scene.background;scene.background=new THREE.Color(0);hideSprites(true);}else{scene.background=ECHO.bg||null;hideSprites(false);}
   if(!on){setLook(stopT>0);ECHO.ghosts.forEach(g=>{g.life=0;g.m.visible=false;});ECHO.rings.forEach(r=>{r.life=0;r.m.visible=false;});$('#vig').style.opacity=0;}}
 // voices: your microphone level (in Don't Splash, as a lizard) is shared, so the octopus can hear you talking
-const MIC={st:'off',an:null,buf:null,lvl:0,talk:false,hold:0};
+const MIC={st:'off',an:null,buf:null,lvl:0,k:0,talk:false,hold:0,stream:null,mute:false};
 function micStart(){if(MIC.st!=='off')return;MIC.st='asking';
   try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||!ac){MIC.st='none';return;}
-    navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(s=>{const src=ac.createMediaStreamSource(s);MIC.an=ac.createAnalyser();MIC.an.fftSize=1024;MIC.buf=new Float32Array(MIC.an.fftSize);src.connect(MIC.an);MIC.st='on';}).catch(()=>{MIC.st='none';});}catch(e){MIC.st='none';}}
-function micStep(dt){if(MIC.st!=='on'){MIC.talk=false;return;}MIC.an.getFloatTimeDomainData(MIC.buf);let s=0;for(let i=0;i<MIC.buf.length;i++)s+=MIC.buf[i]*MIC.buf[i];
-  MIC.lvl=Math.sqrt(s/MIC.buf.length);if(MIC.lvl>0.035)MIC.hold=0.35;else MIC.hold-=dt;MIC.talk=MIC.hold>0;}
+    navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(s=>{MIC.stream=s;s.getAudioTracks().forEach(t=>t.enabled=!MIC.mute);const src=ac.createMediaStreamSource(s);MIC.an=ac.createAnalyser();MIC.an.fftSize=1024;MIC.buf=new Float32Array(MIC.an.fftSize);src.connect(MIC.an);MIC.st='on';}).catch(()=>{MIC.st='none';});}catch(e){MIC.st='none';}}
+function micStep(dt){if(MIC.st!=='on'||MIC.mute){MIC.talk=false;MIC.lvl=0;MIC.k=0;return;}MIC.an.getFloatTimeDomainData(MIC.buf);let s=0;for(let i=0;i<MIC.buf.length;i++)s+=MIC.buf[i]*MIC.buf[i];
+  MIC.lvl=Math.sqrt(s/MIC.buf.length);if(MIC.lvl>0.035)MIC.hold=0.35;else MIC.hold-=dt;MIC.talk=MIC.hold>0;MIC.k=MIC.talk?clamp((MIC.lvl-0.02)/0.12,0.15,1):0;}
+function micMute(on){MIC.mute=on;if(MIC.stream)MIC.stream.getAudioTracks().forEach(t=>t.enabled=!on);const b=$('#micb');if(b){b.textContent=on?'\u{1F507}':'\u{1F3A4}';b.classList.toggle('off',on);}banner(on?'Mic muted':'Mic on');}
+addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&state==='desk'&&document.activeElement.tagName!=='INPUT')micMute(!MIC.mute);});
+// ---------- voice chat ----------
+// Everyone's mic level goes out with their position, so mouths move for everybody. On the GitHub site and the Quest app
+// (peer-to-peer lobbies) you also hear the players near you: up to 8 voice links, louder the closer they are.
+const VOICE={calls:new Map(),t:0};
+const voicePid=k=>k.startsWith('a-')?P2P+k.slice(2):k.startsWith('c-')?k.slice(2):null;
+const voiceKey=pid=>pid.startsWith(P2P)?'a-'+pid.slice(P2P.length):'c-'+String(pid).replace(/[^A-Za-z0-9-]/g,'').slice(0,40);
+function voiceDrop(k){const v=VOICE.calls.get(k);if(!v)return;VOICE.calls.delete(k);try{v.call.close();}catch(e){}if(v.el){v.el.pause();v.el.srcObject=null;}}
+function voiceWire(k,call){const old=VOICE.calls.get(k);if(old&&old.call!==call)voiceDrop(k);const v={call,el:null,mine:!!MIC.stream};VOICE.calls.set(k,v);
+  call.on('stream',st=>{if(VOICE.calls.get(k)!==v)return;if(!v.el){v.el=new Audio();v.el.autoplay=true;v.el.playsInline=true;}v.el.srcObject=st;v.el.volume=0;v.el.play().catch(()=>{});});
+  const bye=()=>{if(VOICE.calls.get(k)===v){VOICE.calls.delete(k);if(v.el){v.el.pause();v.el.srcObject=null;}}};call.on('close',bye);call.on('error',bye);}
+function voiceIncoming(call){if(peerObj!==call.provider&&call.provider)return;try{if(MIC.stream)call.answer(MIC.stream);else call.answer();}catch(e){return;}voiceWire(voiceKey(call.peer),call);}
+function voiceNear(){const m=new Map();if(lobby){for(const [k,r] of lobbyPeers)m.set(k,r);}else for(const [k,r] of remotes)m.set(k,r);return m;}
+function voiceStep(dt){
+  if(state==='desk')micStart();micStep(dt);
+  if(selfLiz)selfLiz.talkLvl=MIC.k;
+  for(const b of bots)b.talkLvl=TH.pool&&b.active&&b.talking?0.7:0;
+  const p2p=!!(peerObj&&room&&!rawRoom&&!peerObj.destroyed&&myPeer);
+  if(!p2p||state!=='desk'){if(VOICE.calls.size)for(const k of [...VOICE.calls.keys()])voiceDrop(k);return;}
+  const near=voiceNear();
+  for(const [k,v] of [...VOICE.calls]){if(MIC.stream&&!v.mine){voiceDrop(k);continue;}const r=near.get(k);if(v.el){const d=r?r.pos.distanceTo(P.pos):99;v.el.volume=clamp(1-(d-4)/28,0,1);}}
+  if((VOICE.t-=dt)>0)return;VOICE.t=1;
+  const want=[...near].map(([k,r])=>[k,r,r.pos.distanceTo(P.pos)]).filter(e=>e[2]<30).sort((a,b)=>a[2]-b[2]).slice(0,8),wk=new Set(want.map(e=>e[0]));
+  for(const k of [...VOICE.calls.keys()]){const r=near.get(k);if(!r||(!wk.has(k)&&r.pos.distanceTo(P.pos)>36))voiceDrop(k);}
+  if(!MIC.stream)return;
+  for(const [k,r] of want){if(VOICE.calls.has(k))continue;if(r.mc&&!(myPeer<k))continue;const pid=voicePid(k);if(!pid)continue;
+    try{const c=peerObj.call(pid,MIC.stream);if(c)voiceWire(k,c);}catch(e){}}
+}
 // who is making noise right now: real players by their microphones, bots now and then mutter or whimper
 function talkStep(dt){const tt=performance.now()/1000;
   for(const p of [P,...bots.filter(b=>b.active),...remotes.values()]){if(p.it||!alive(p)||(p===P&&state==='menu')||poolDone(p))continue;
@@ -3475,7 +3520,7 @@ function lobbyNet(ps){const seen=new Set();
   for(const p of ps){if(p.sameTab||p.kind!=='viewer')continue;const pr=p.presence||{};if(pr.lb!==1)continue;const pp=vec(pr.p);if(!pp)continue;seen.add(p.peer);
     let r=lobbyPeers.get(p.peer);if(!r){r=makeLobbyPeer(p.peer);lobbyPeers.set(p.peer,r);}
     const nm=cleanName(pr.n);if(nm!==r.name){r.name=nm;if(r.tagSprite){r.g.remove(r.tagSprite);freeSprite(r.tagSprite);}r.tagSprite=nameTag(nm,'#ffffff');r.g.add(r.tagSprite);}
-    r.tpos.copy(pp);if(r.fresh){r.pos.copy(pp);r.fresh=false;}r.yaw=num(pr.y);if(Array.isArray(pr.cs))applyCos(r,[clamp(num(pr.cs[0])|0,0,HATS.length-1),clamp(num(pr.cs[1])|0,0,ACCS.length-1)]);if(typeof pr.c==='number'&&(pr.c&0xffffff)!==r.col)recolorLizard(r,pr.c&0xffffff);}
+    r.tpos.copy(pp);if(r.fresh){r.pos.copy(pp);r.fresh=false;}r.yaw=num(pr.y);r.talkLvl=clamp(num(pr.tk),0,9)/9;r.mc=num(pr.mc)===1;if(Array.isArray(pr.cs))applyCos(r,[clamp(num(pr.cs[0])|0,0,HATS.length-1),clamp(num(pr.cs[1])|0,0,ACCS.length-1)]);if(typeof pr.c==='number'&&(pr.c&0xffffff)!==r.col)recolorLizard(r,pr.c&0xffffff);}
   for(const [id,r] of lobbyPeers)if(!seen.has(id)){dropLobbyPeer(r);lobbyPeers.delete(id);}}
 function lobbyPeersStep(dt){const k=1-Math.exp(-12*dt);for(const r of lobbyPeers.values()){_t.copy(r.pos);r.pos.lerp(r.tpos,k);r.vel.lerp(_d.subVectors(r.pos,_t).divideScalar(Math.max(dt,1e-3)),0.3);r.onGround=Math.abs(r.vel.y)<1.2;r.g.visible=true;placeLizard(r,dt);}}
 // ---------- arms that join the hands to the body ----------
@@ -3572,6 +3617,7 @@ function xrStep(dt){if(!XR.on)return;
   if(press('LT',bt(L,0)))wantRush=true;              // dash, hook, cleaver, rev charge, jet...
   if(press('X',bt(L,4))){wantCat=true;catHand=0;}
   if(press('Y',bt(L,5)))wantBlink=true;
+  if(press('LS',bt(L,3)))micMute(!MIC.mute);     // click the left stick to mute or unmute your mic
   const near=lobby&&PC.mesh&&Math.hypot(P.pos.x-PC.mesh.position.x,P.pos.z-PC.mesh.position.z)<7;
   if(XR.laser){const i=xrSide('right');if(near&&i>=0){if(XR.laser.parent!==XR.ctrl[i])XR.ctrl[i].add(XR.laser);XR.laser.visible=true;}else XR.laser.visible=false;}
   if(press('RT',bt(R,0))){const r=near?xrPick():null;if(r&&r.key)kbPress(r.key);else if(r&&r.btn>=0)pcUse(r.btn);else if(!(r&&r.screen))wantFire=true;}
@@ -3580,7 +3626,7 @@ function xrStep(dt){if(!XR.on)return;
     if((XR.wT-=dt)<=0){XR.wT=0.3;const x=XR.wcv.getContext('2d');x.clearRect(0,0,512,256);x.fillStyle='rgba(20,10,6,0.82)';x.fillRect(0,0,512,256);x.fillStyle='#f2c891';x.font='bold 54px sans-serif';
       x.fillText($('#htime').textContent||'',20,62);x.font='26px sans-serif';x.fillStyle='#fff3d6';
       const wrap=(t,y)=>{let line='';for(const w of (t||'').split(' ')){if(x.measureText(line+w).width>470){x.fillText(line,20,y);y+=32;line='';}line+=w+' ';}x.fillText(line,20,y);return y+34;};
-      let y=wrap($('#hstat').textContent,104);x.fillStyle='#b8f27a';wrap($('#hgear').textContent,y);XR.wtex.needsUpdate=true;}}
+      let y=wrap($('#hstat').textContent,104);x.fillStyle='#b8f27a';y=wrap($('#hgear').textContent,y);x.fillStyle=MIC.mute?'#ff8a7a':'#9fe0ff';x.fillText(MIC.st!=='on'?'No mic':MIC.mute?'Mic OFF (click left stick)':MIC.talk?'Mic: talking':'Mic on',20,Math.min(y,244));XR.wtex.needsUpdate=true;}}
 }
 // your real hands drive your lizard's (or monster's) hands
 function xrHands(){if(!XR.on)return;
@@ -3604,7 +3650,7 @@ function frame(){
   if(state!=='menu')fingerStep(dt);
   backroomsStep();
   P.hands.forEach(h=>h.mesh.visible=state!=='menu'&&!dead&&!armGone(P.lost,h.side)&&!SAW()&&!(TH.pool&&P.it));fpArmsStep();
-  netStep(dt);
+  netStep(dt);voiceStep(dt);
   for(const p of parts)p.immune-=dt;
   const k=1-Math.exp(-12*dt);
   if(lobby&&state==='desk'){lobbyMonStep(dt);}
@@ -3637,7 +3683,7 @@ function frame(){
   for(const w of weeds){w.ph+=dt;if(stopT<=0)w.m.position.x+=w.v*dt;w.m.position.y=groundH(w.m.position.x,w.m.position.z)+0.35+Math.abs(Math.sin(w.ph*2.2))*0.4;if(stopT<=0)w.m.rotation.z-=w.v*dt/0.35;if(w.m.position.x>W-1){w.m.position.x=-W+1;w.m.position.z=(rnd()-0.5)*2*(W-2);}}
   netSend(dt);
   if(bannerT>0&&(bannerT-=dt)<=0){$('#banner').style.opacity=0;}
-  if((boardT-=dt)<=0){boardT=0.25;drawBoard();if(state==='desk')hud();}
+  if((boardT-=dt)<=0){boardT=0.25;drawBoard();if(state==='desk')hud();{const b=$('#micb'),on=state==='desk'&&!XR.on;b.style.display=on?'block':'none';b.classList.toggle('talk',MIC.talk);if(MIC.st==='none'&&!MIC.mute)b.textContent='\u{1F6AB}';}}
   mirrorStep(dt);pcStep(dt);
   if(!(TITLE.on&&state==='menu'))renderer.render(scene,camera);
 }
