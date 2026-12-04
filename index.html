@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796405418';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796405570';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -1247,6 +1247,7 @@ function placeLizard(b,dt){
   {const lv=b.talkLvl||0,tt2=performance.now()/1000,flap=lv>0?lv*(0.55+0.45*Math.abs(Math.sin(tt2*(11+(b.flapS??=Math.random()*4))))):0;b.mouthA=(b.mouthA||0)+(flap-(b.mouthA||0))*Math.min(1,dt*20);}
   if(b.hPitch)b.body.rotation.x+=clamp(b.hPitch,-0.8,0.6)*(b.vr?0.45:0.22);
   if(b.hRoll)b.body.rotation.z+=clamp(b.hRoll,-0.9,0.9)*0.5;
+  {const idle=Math.max(0,1-mv*3)*gnd*(b.vr||b.id==='self'?0:1),ls=b.flapS??(b.flapS=Math.random()*4);const look=(Math.sin(tt*0.41+ls*1.7)*0.7+Math.sin(tt*0.93+ls)*0.3)*0.32*idle;b.body.rotation.y+=(look-b.body.rotation.y)*Math.min(1,dt*4);}
   wiggle(b,spd);
   b.tongue-=dt;if(b.tongue<0){const k=-b.tongue/0.35;b.tg.scale.z=Math.max(0.001,Math.sin(Math.min(k,1)*Math.PI));if(k>=1){b.tongue=1.5+rnd()*3.5;b.tg.scale.z=0.001;}}
 }
@@ -1417,6 +1418,7 @@ function popPart(p,bit,was){
   addDebris(m,pos,out.clone().multiplyScalar(3.5).add(new V3(0,big?4.5:5.5,0)),big?60:45);const dd=debris[debris.length-1];dd.drip=gore;dd.part=true;
   if(gore&&cap&&bit!==L_EYEL&&bit!==L_EYER){m.updateMatrixWorld(true);addStrands(p,bit,dd,new V3(cap[0],cap[1],cap[2]));}
   crumbBurst(pos,col,gore?4:10);
+  if(gore&&bit!==L_EYEL&&bit!==L_EYER){if(ARTERY.length>24)ARTERY.shift();ARTERY.push({p,bit,t:0,life:big?7:4.5,next:0.3});}
   if(gore){bloodSpurt(pos,out,big?55:34);bloodSpurt(pos,UP,big?24:10);bloodSplat(pos.x,pos.z,big?0.9:0.6);bloodPool(p.pos.x,p.pos.z,big?1.4:0.7);boneShards(pos,big?6:3);if(bit===L_HEAD)spillGuts(p.pos,out,false);}
   camera.getWorldPosition(_cp);if(_cp.distanceTo(pos)<30)ripSound();
 }
@@ -1851,6 +1853,17 @@ const _m4=new THREE.Matrix4(),zeroM=new THREE.Matrix4().makeScale(0,0,0);for(let
 const drops={get length(){let n=0;for(let i=0;i<DROPN;i++)if(dS[i]>0)n++;return n;}};
 function clearDrops(){dS.fill(0);}
 function bloodDrop(pos,vel,size){const i=dHead;dHead=(dHead+1)%DROPN;dP[i*3]=pos.x;dP[i*3+1]=pos.y;dP[i*3+2]=pos.z;dV[i*3]=vel.x;dV[i*3+1]=vel.y;dV[i*3+2]=vel.z;dS[i]=size;}
+// gore round: torn-off parts keep pumping blood in jets with each heartbeat for a few seconds, and hurt lizards leave a trail of drips
+var ARTERY=[],_aw=new V3(),_ad=new V3();
+function arteryStep(dt){if(!gore){ARTERY.length=0;return;}camera.getWorldPosition(_cp);
+  for(let i=ARTERY.length-1;i>=0;i--){const a=ARTERY[i];a.t+=dt;if(a.t>a.life||!a.p||!a.p.pos){ARTERY.splice(i,1);continue;}if((a.next-=dt)>0)continue;
+    const k=1-a.t/a.life;a.next=0.38+0.35*(1-k);anchorW(a.p,a.bit,_aw);if(_aw.distanceTo(_cp)>45)continue;
+    _ad.subVectors(_aw,a.p.pos);_ad.y=0;if(_ad.lengthSq()<1e-4)_ad.set(rnd()-0.5,0,rnd()-0.5);_ad.normalize();_ad.y=0.9;
+    const n=Math.round(4+10*k);for(let j=0;j<n;j++){const sp=(2.2+rnd()*2.6)*(0.45+0.55*k);bloodDrop(_aw,_d.copy(_ad).multiplyScalar(sp).add(_t.set((rnd()-0.5)*0.6,rnd()*0.5,(rnd()-0.5)*0.6)),0.012+rnd()*0.02*k);}
+    if(rnd()<0.5)addSplat(_aw.x+_ad.x*(0.6+rnd()),_aw.z+_ad.z*(0.6+rnd()),0.12+0.2*k,bsplatM,false,60);}
+  for(const p of [P,...bots,...remotes.values()]){if(!p||!p.pos||p.it||!alive(p))continue;const sc=dmgScore(p.lost|0);if(sc<1){p._tr=null;continue;}
+    if(!p._tr){p._tr=p.pos.clone();continue;}const d=Math.hypot(p.pos.x-p._tr.x,p.pos.z-p._tr.z);if(d<Math.max(0.35,1.4-sc*0.25))continue;p._tr.copy(p.pos);
+    addSplat(p.pos.x+(rnd()-0.5)*0.3,p.pos.z+(rnd()-0.5)*0.3,0.06+Math.min(0.14,sc*0.03)+rnd()*0.05,bsplatM,false,45);}}
 function bloodSpurt(pos,dirv,n){if(!gore)return;n=Math.round(n*2.5);screenSplat(pos,n);for(let i=0;i<n;i++){const v=_d.set(rnd()-0.5,rnd()*0.6+0.2,rnd()-0.5).multiplyScalar(4);if(dirv)v.addScaledVector(dirv,3+rnd()*6);bloodDrop(pos,v,0.01+rnd()*0.024);}}
 const UPY=new V3(0,1,0),_dv=new V3(),_dp=new V3(),_ds=new V3(),_dq=new THREE.Quaternion();
 function dropsStep(dt){
@@ -2182,7 +2195,7 @@ for(let i=0;i<8;i++){const cat=i%4===3;const g=cat?catModel():blasterModel();g.s
   const ring=new THREE.Mesh(new THREE.TorusGeometry(0.45,0.03,6,24),new THREE.MeshBasicMaterial({color:cat?0xf59aa6:0xffd04a}));ring.rotation.x=Math.PI/2;scene.add(ring);
   pickups.push({g,ring,base:1,pos:new V3(),on:true,t:0,cat});}
 placePickups();
-function clearSplats(){splats.forEach(s=>scene.remove(s.m));splats.length=0;bsplats.forEach(s=>scene.remove(s.m));bsplats.length=0;clearDrops();shots.forEach(s=>scene.remove(s.m));shots.length=0;}
+function clearSplats(){ARTERY.length=0;splats.forEach(s=>scene.remove(s.m));splats.length=0;bsplats.forEach(s=>scene.remove(s.m));bsplats.length=0;clearDrops();shots.forEach(s=>scene.remove(s.m));shots.length=0;}
 const grants=new Map();let grantSeen=0,ammo=0,fireCD=0;
 const myGun=blasterModel();myGun.visible=false;{const g=myGun;g.userData.grip=true;const w=new THREE.Group();w.add(g);g.position.set(0,0.05,-0.02);fistAttach(P.hands[1],w);myGun.userData.wrap=w;}
 function hostPickups(dt){
@@ -3035,8 +3048,11 @@ function fpAnim(dt){
   if(hookKick>0)px+=0.03*hookKick/0.25;
   if(landT>0)px-=0.06*Math.sin(landT/0.3*Math.PI);
   if(P.it&&P.stun>0){rz+=Math.sin(t*5.5)*0.09;px+=Math.sin(t*3.9)*0.04;}
+  if(!XR.on){const fv=75+clamp((hs-4.2)/5,0,1)*(big?6:9);camFov+=(fv-camFov)*Math.min(1,dt*6);if(Math.abs(camera.fov-camFov)>0.05){camera.fov=camFov;camera.updateProjectionMatrix();}
+    const yw=camYaw(),lat=P.vel.x*Math.cos(yw)-P.vel.z*Math.sin(yw);camLean+=(clamp(-lat*0.005,-0.035,0.035)-camLean)*Math.min(1,dt*7);rz+=camLean;}
   camera.rotation.x+=px;camera.rotation.z+=rz;
 }
+let camFov=75,camLean=0;
 // ----- bleeding out and eye damage -----
 const BLEED_AT=3;
 function dmgScore(l){return (l&1?2:l&32?1:0)+(l&2?2:l&64?1:0)+(l&4?1.5:l&128?0.5:0)+(l&256?1:0)+(l&512?0.5:0)+(l&1024?0.5:0)+(l&8192?1.5:0)+(l&16384?1.5:0);}
@@ -4784,7 +4800,7 @@ function frame(){
   if(state!=='menu')fingerStep(dt);
   backroomsStep();
   P.hands.forEach(h=>h.mesh.visible=state!=='menu'&&!dead&&!armGone(P.lost,h.side)&&!SAW()&&!(TH.pool&&P.it));fpArmsStep();
-  snowStep(dt);xmasLights();boxStep(dt);gfxStep(dt);netStep(dt);vrMonGrabStep(dt);if(HATE()&&!lobby&&state==='desk'){if(!HTB.on)hateStart();hateAI(dt);}else if(HTB.on)HTB.on=false;voiceStep(dt);acctStep(dt);roleStep(dt);ownStep(dt);
+  snowStep(dt);xmasLights();boxStep(dt);gfxStep(dt);if(state!=='menu')arteryStep(dt);netStep(dt);vrMonGrabStep(dt);if(HATE()&&!lobby&&state==='desk'){if(!HTB.on)hateStart();hateAI(dt);}else if(HTB.on)HTB.on=false;voiceStep(dt);acctStep(dt);roleStep(dt);ownStep(dt);
   for(const p of parts)p.immune-=dt;
   const k=1-Math.exp(-12*dt);
   if(lobby&&state==='desk'){lobbyMonStep(dt);}
