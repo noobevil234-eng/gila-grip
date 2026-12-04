@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796409975';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796410282';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -1203,21 +1203,41 @@ function botStep(b,dt){if(TH.roul&&!lobby)return;if(b.hheld&&heldStep(b,dt))retu
 }
 // upright walk: legs step in turn, arms counter-swing, hips sway and the body bobs twice per stride.
 // b.mv blends smoothly between idle and running, b.air between standing and jumping.
+// ---------- ragdoll: a dead lizard topples the way it was hit, bounces, and its arms, legs and knees flop on springs ----------
+// limbs lag behind when the body moves, swing when the corpse is dragged or thrown, and settle limp on the ground
+function ragInit(b){const yw=b.g.rotation.y,vx=b.vel?b.vel.x:0,vz=b.vel?b.vel.z:0,sp=Math.hypot(vx,vz);
+  // which way to fall: along the hit (local forward/back or sideways), random when standing still
+  let fx=0,fz=0;if(sp>0.6){const lx=vx*Math.cos(yw)-vz*Math.sin(yw),lz=vx*Math.sin(yw)+vz*Math.cos(yw);fx=lz/sp;fz=lx/sp;}else{const a=rnd()*6.28;fx=Math.cos(a);fz=Math.sin(a);}
+  const R={th:0.12,w:1.2+Math.min(6,sp*0.9),ax:-fx,az:-fz,set:false,lp:b.pos.clone(),lv:new V3(),limbs:[]};
+  for(let i=0;i<8;i++)R.limbs.push({a:0,v:(rnd()-0.5)*6});b.rag=R;setBent(b,false);}
+function ragStep(b,dt){const R=b.rag||(ragInit(b),b.rag);dt=Math.min(dt,0.05);const f0=b.fall0,TH=1.42;
+  // topple: gravity pulls harder the further it leans; bounce off the ground and settle
+  if(!R.set){R.w+=9.5*Math.sin(R.th+0.15)*dt;R.th+=R.w*dt;if(R.th>=TH){R.th=TH;if(Math.abs(R.w)>1.2){R.w=-R.w*0.32;for(const L of R.limbs)L.v+=(rnd()-0.5)*R.w*4-R.w*2;}else{R.w=0;R.set=true;}}if(R.th<0){R.th=0;R.w=Math.abs(R.w)*0.3;}}
+  const u=R.th/TH,n=Math.hypot(R.ax,R.az)||1;
+  b.body.position.y=f0[0]+(-0.16-f0[0])*Math.sin(u*Math.PI/2);
+  const fw=R.ax/n,sd=R.az/n,xt=0.05+Math.max(0,-fw)*2.9;b.body.rotation.set(f0[1]+(xt-f0[1])*u,0,f0[2]+(sd*1.45-f0[2])*u);b.body.scale.setScalar(USC);
+  // corpse being moved: limbs swing against the acceleration
+  const v=_t.subVectors(b.pos,R.lp).multiplyScalar(1/Math.max(dt,1e-3));const acc=Math.min(60,v.distanceTo(R.lv)/Math.max(dt,1e-3));R.lp.copy(b.pos);R.lv.copy(v);
+  const kick=acc>4?acc*0.02:0,K=R.set?28:45,D=R.set?7:4.5;
+  // spring targets: limp and spread out once down, flung up while falling
+  const tg=[0.5*u-R.w*0.12,0.9*u+R.w*0.08,-0.6*u+R.w*0.1,0.5*u,1.2*u-R.w*0.1,0.5*u,0.35*u,0.7*u];
+  R.limbs.forEach((L,i)=>{L.v+=((tg[i]-L.a)*K-L.v*D)*dt+(kick?(rnd()-0.5)*kick:0);L.a+=L.v*dt;L.a=clamp(L.a,-2.2,2.2);});
+  const A=R.limbs;
+  b.legs.forEach((L,j)=>{const s=L.sx;L.hip.rotation.set(A[j*3]-0.2,s*0.5*u,-s*(ARM_DROP+(A[j*3+1]-ARM_DROP*u)));L.knee.rotation.set(-0.15-Math.abs(A[j*3+2])*0.8,0,0);});
+  b.feet.forEach((F,j)=>{const s=F.sx;F.hip.position.set(s*LHX,LHY,LHZ);F.hip.rotation.set(A[6+j]*1.4+0.2*u,0,s*(0.15+0.35*u)+s*A[j]*0.15);F.knee.rotation.x=0.2+Math.abs(A[6+j])*0.5;F.ank.rotation.x=0;});}
 function placeLizard(b,dt){
   b.g.position.copy(b.pos);b.crown.visible=false;
-  if(!alive(b)){if(!(b.fallT>=0)){b.fallT=0;b.fall0=[b.body.position.y,b.body.rotation.x,b.body.rotation.z];b.fallS=rnd()<0.5?-1:1;}b.fallT+=dt;
-    const crush=!!(b.lost&16),T=crush?0.14:0.55,u=Math.min(1,b.fallT/T);
-    // ease-in topple (gravity), then a small bounce on impact
-    const k=crush?1-Math.pow(1-u,3):u*u,bo=crush?0:(b.fallT>T?Math.max(0,Math.sin((b.fallT-T)*14)*Math.exp(-(b.fallT-T)*7))*0.06:0);
-    const f0=b.fall0;if(u<1&&!crush&&b.fallT<0.02)setBent(b,true);if(b.fallT>0.25||crush)setBent(b,false);
-    if(crush){b.body.position.y=f0[0]+(-0.3-f0[0])*k;b.body.rotation.set(f0[1]+(0-f0[1])*k,0,0);b.body.scale.set(USC*(1+0.35*k),USC*(1-0.82*k),USC*(1+0.15*k));}
-    else{b.body.position.y=f0[0]+(-0.16-f0[0])*k+bo;b.body.rotation.set(f0[1]+(0.05-f0[1])*k,0,f0[2]+(1.45*b.fallS-f0[2])*k);b.body.scale.setScalar(USC);}
-    b.legs.forEach(L=>{L.hip.rotation.set(0,L.sx*0.6*k,-L.sx*(ARM_DROP+(0.9-ARM_DROP)*k)+Math.sin(b.fallT*9)*0.15*(1-u));L.knee.rotation.set(-0.4*(1-k),0,0);});
-    b.feet.forEach(F=>{F.hip.position.set(F.sx*(LHX+(0.25-LHX)*k),LHY+(-0.22-LHY)*k,LHZ+(0.25-LHZ)*k);F.hip.rotation.set(1.3*k,0,F.sx*0.5*k);F.knee.rotation.x=0.3*k+0.6*(1-k);F.ank.rotation.x=0;});
-    if(!b.isR&&Math.hypot(b.vel.x,b.vel.z)>0.2)b.g.rotation.y=Math.atan2(-b.vel.x,-b.vel.z);else if(b.isR)b.g.rotation.y=b.yaw;
+  if(!alive(b)){if(!(b.fallT>=0)){b.fallT=0;b.fall0=[b.body.position.y,b.body.rotation.x,b.body.rotation.z];b.fallS=rnd()<0.5?-1:1;ragInit(b);}b.fallT+=dt;
+    const crush=!!(b.lost&16);
+    if(crush){const T=0.14,u=Math.min(1,b.fallT/T),k=1-Math.pow(1-u,3),f0=b.fall0;setBent(b,false);
+      b.body.position.y=f0[0]+(-0.3-f0[0])*k;b.body.rotation.set(f0[1]+(0-f0[1])*k,0,0);b.body.scale.set(USC*(1+0.35*k),USC*(1-0.82*k),USC*(1+0.15*k));
+      b.legs.forEach(L=>{L.hip.rotation.set(0,L.sx*0.6*k,-L.sx*(ARM_DROP+(0.9-ARM_DROP)*k));L.knee.rotation.set(0,0,0);});
+      b.feet.forEach(F=>{F.hip.position.set(F.sx*(LHX+(0.25-LHX)*k),LHY+(-0.22-LHY)*k,LHZ+(0.25-LHZ)*k);F.hip.rotation.set(1.3*k,0,F.sx*0.5*k);F.knee.rotation.x=0.3*k;F.ank.rotation.x=0;});}
+    else ragStep(b,dt);
+    if(b.isR)b.g.rotation.y=b.yaw;
     if(b.corpse){b.g.position.copy(b.corpse.pos);b.g.rotation.x=-b.corpse.tilt;}return;}
   if(b.corpse){b.corpse=null;b.g.rotation.x=0;}
-  b.fallT=-1;b.body.rotation.z=0;setBent(b,true);
+  b.rag=null;b.fallT=-1;b.body.rotation.z=0;setBent(b,true);
   const hs=b.vel.x*b.vel.x+b.vel.z*b.vel.z,spd=Math.sqrt(hs),e=1-Math.exp(-8*dt);
   if(b.eyes){const sy=isBlinking(b)?0.15:1;if(b.bkS!==sy){b.bkS=sy;for(const e of [...b.eyes[512],...b.eyes[1024]]){if(e.userData.sy===undefined)e.userData.sy=e.scale.y;e.scale.y=e.userData.sy*sy;}}}
   if(!b.isR&&b.stare){const it=parts.find(p=>p.it);if(it){let dy=Math.atan2(-(it.pos.x-b.pos.x),-(it.pos.z-b.pos.z))-b.g.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));b.g.rotation.y+=dy*Math.min(1,dt*8);}}
