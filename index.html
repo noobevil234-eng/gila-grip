@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796423549';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796423752';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -1141,7 +1141,7 @@ function playerStep(dt){
   if(P.dashT>0)P.dashT-=dt;if(P.kbT>0)P.kbT-=dt;
   if(gorillaOn()){jumpT=-1;lizGround=gorillaMove(dt,0.3,0.32);const hs=Math.hypot(P.vel.x,P.vel.z);lizWalk+=dt*(lizGround?hs*2.2:0);
     if(Math.abs(rig.position.x)>W+8||Math.abs(rig.position.z)>W+8||rig.position.y<-8){gorillaReset();spawn();}
-    for(const h of P.hands){if(armGone(P.lost|0,h.side)){h.world.set(0,-50,0);h.mesh.position.copy(h.world);continue;}h.world.copy(h.local).applyMatrix4(rig.matrixWorld);h.mesh.position.copy(h.world);}
+    if(XR.on)xrHandsSync();else for(const h of P.hands){if(armGone(P.lost|0,h.side)){h.world.set(0,-50,0);h.mesh.position.copy(h.world);continue;}h.world.copy(h.local).applyMatrix4(rig.matrixWorld);h.mesh.position.copy(h.world);}
     return;}
   if(RG())gorillaReset();
   const l=P.lost|0,legs=2-(l&L_LEGL?1:0)-(l&L_LEGR?1:0),legK=legs===2?1:legs===1?0.55:0.3;
@@ -1161,7 +1161,7 @@ function playerStep(dt){
   const hs=Math.hypot(P.vel.x,P.vel.z);lizWalk+=dt*(lizGround?hs*2.2:0);
   if(lizGround&&hs>1&&Math.floor(lizWalk/Math.PI)!==Math.floor((lizWalk-dt*hs*2.2)/Math.PI))tap(0.06+hs*0.015);
   if(TH.pool?rig.position.y<-6:(Math.abs(rig.position.x)>W+8||Math.abs(rig.position.z)>W+8||rig.position.y<-8))spawn();
-  for(const h of P.hands){if(armGone(l,h.side)){h.world.set(0,-50,0);h.mesh.position.copy(h.world);continue;}
+  if(XR.on)xrHandsSync();else for(const h of P.hands){if(armGone(l,h.side)){h.world.set(0,-50,0);h.mesh.position.copy(h.world);continue;}
     h.world.copy(h.local).applyMatrix4(rig.matrixWorld);h.mesh.position.copy(h.world);
     h.mesh.quaternion.copy(rig.quaternion).multiply(camera.quaternion).multiply(DESK_TILT);}
 }
@@ -1770,7 +1770,7 @@ function fingerStep(dt){
   }
 }
 function monsterHands(dt){
-  ripT-=dt;rig.updateMatrixWorld();
+  ripT-=dt;rig.updateMatrixWorld();if(XR.on){xrHandsSync();return;}
   const spd=Math.min(1,Math.hypot(P.vel.x,P.vel.z)/4);
   for(const h of P.hands){
     {
@@ -5347,6 +5347,9 @@ function xrStep(dt){if(!XR.on)return;
 }
 // your real hands drive your lizard's (or monster's) hands
 function xrHands(){if(!XR.on)return;
+  xrHandsSync();}
+// VR: your hands are wherever your controllers are (call again after the body moves, since the controllers ride along with it)
+function xrHandsSync(){rig.updateMatrixWorld(true);
   for(const h of P.hands){const i=xrSide(h.side<0?'left':'right');if(i<0)continue;if(armGone(P.lost|0,h.side)){h.world.set(0,-50,0);h.mesh.position.copy(h.world);continue;}
     const g=XR.grip[i];g.updateMatrixWorld();g.getWorldPosition(h.world);h.mesh.position.copy(h.world);g.getWorldQuaternion(h.mesh.quaternion);h.mesh.quaternion.multiply(XR_GRIP);}}
 function frame(){
