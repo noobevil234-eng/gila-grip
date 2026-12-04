@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796361759';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796362436';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -1306,7 +1306,7 @@ function applyRip(o,bit){
   else if(!v.isR&&amHost)ripApply(v,bit);
 }
 function loseMine(bit){
-  if(P.it||!alive(P))return;bit=firstAttached(P,bit);if(!bit)return;
+  if(P.it||!alive(P)||godOn())return;bit=firstAttached(P,bit);if(!bit)return;
   setLost(P,P.lost|addBits(bit),true);
   const ov=$(gore?'#blood':'#goo');ov.style.opacity=1;setTimeout(()=>ov.style.opacity=0,gore?900:350);
   if(bit===L_HEAD)die();else if(bit===L_HALF)die('The monster tore you in half! Spectating until the next round');else banner('The monster ripped off your '+PART_NAME[bit]+'!');
@@ -1473,7 +1473,7 @@ function sliceFx(p){if(!gore)return;bloodSplat(p.pos.x,p.pos.z,1.2);bloodSpurt(p
 const SHARD_G=new THREE.TetrahedronGeometry(0.03,0);
 function boneShards(pos,n){if(!gore)return;for(let i=0;i<n;i++){const m=new THREE.Mesh(SHARD_G,boneM);m.scale.set(0.6+rnd(),0.6+rnd()*2,0.6+rnd());addDebris(m,pos.clone().add(_bsv.set(rnd()-0.5,rnd()*0.3,rnd()-0.5).multiplyScalar(0.3)),new V3((rnd()-0.5)*7,2+rnd()*5,(rnd()-0.5)*7),40);}}
 const _bsv=new V3();
-function crushMine(){if(P.it||!alive(P))return;setLost(P,(P.lost|0)|L_HALF|L_HEAD,true);sliceFx(P);const ov=$(gore?'#blood':'#goo');ov.style.opacity=1;setTimeout(()=>ov.style.opacity=0,900);die('Sliced in half by the tail swing! Spectating until the next round');}
+function crushMine(){if(P.it||!alive(P)||godOn())return;setLost(P,(P.lost|0)|L_HALF|L_HEAD,true);sliceFx(P);const ov=$(gore?'#blood':'#goo');ov.style.opacity=1;setTimeout(()=>ov.style.opacity=0,900);die('Sliced in half by the tail swing! Spectating until the next round');}
 // ----- playing as the monster: normal walking, claws, tail swing -----
 let throwT=0,landT=0,airT=0,fpPh=0,ripCD=0,ripT=0,ripHand=1,monOnGround=false,monJump=false,monWalk=0;
 function findFree(cx,cz,spread,r){for(let i=0;i<30;i++){const x=cx+(Math.random()-0.5)*spread,z=cz+(Math.random()-0.5)*spread;const p=new V3(x,groundH(x,z)+r+0.05,z),q=p.clone();if(!resolve(q,r,new V3())||q.distanceTo(p)<0.01)return p;}return new V3(cx,groundH(cx,cz)+r+1,cz);}
@@ -2874,7 +2874,7 @@ function bleedOut(p,dt){
   if(!alive(p)||p.it||roundOver||state==='menu'&&p===P){p.bleedT=0;return;}
   const sc=dmgScore(p.lost|0);if(sc<BLEED_AT){p.bleedT=0;p.clot=0;return;}
   if(p===P&&(p.clot||0)>=sc){p.bleedT=0;return;}
-  const full=Math.max(8,28-(sc-BLEED_AT)*6);if(!(p.bleedT>0))p.bleedT=full;else p.bleedT=Math.min(p.bleedT,full);
+  if(p===P&&godOn()){p.bleedT=0;return;}const full=Math.max(8,28-(sc-BLEED_AT)*6);if(!(p.bleedT>0))p.bleedT=full;else p.bleedT=Math.min(p.bleedT,full);
   p.bleedT-=dt;if(p.bleedT>0)return;p.bleedT=0;
   if(p===P){setLost(P,(P.lost|0)|L_HEAD|L_BLED,true);die('You bled out! Spectating until the next round');}
   else{setLost(p,(p.lost|0)|L_HEAD|L_BLED,true);deathNote(p);}
@@ -3278,7 +3278,7 @@ function placeOcto(m,dt){const O=OCTO;if(!m||lobby){O.g.visible=false;return;}O.
   O.suck.instanceMatrix.needsUpdate=true;}
 // a grab: the victim is lifted out of the water, wrapped up and pulled apart. One grab kills.
 const GRAB_RIPS=[[0.5,L_ARML],[0.68,L_ARMR],[0.86,L_LEGL],[1.04,L_LEGR],[1.2,L_TAIL],[1.4,L_HEAD]];
-function octoGrabStart(o){let v=null,bd=2.4;for(const p of [P,...bots.filter(b=>b.active),...remotes.values()]){if(p.it||!alive(p)||p.grab||(p===P&&state==='menu'))continue;const d=Math.hypot(p.pos.x-o.x,p.pos.z-o.z);if(d<bd){bd=d;v=p;}}
+function octoGrabStart(o){let v=null,bd=2.4;for(const p of [...(godOn()?[]:[P]),...bots.filter(b=>b.active),...remotes.values()]){if(p.it||!alive(p)||p.grab||(p===P&&state==='menu'))continue;const d=Math.hypot(p.pos.x-o.x,p.pos.z-o.z);if(d<bd){bd=d;v=p;}}
   if(!v)return;v.grab={t:0,n:0};OCTO.grabV=v;splashFx(v.pos.x,v.pos.z,1.6);octoSound();}
 function octoGrab(by,v){octoGrabStart(v.pos);pushEv(11,v.pos,by.pos);}
 function grabStep(dt){const m=parts.find(p=>p.it);
@@ -3666,7 +3666,7 @@ function lobbyExit(){lobby=false;for(const r of lobbyPeers.values())dropLobbyPee
 function lobbyStart(mode){if(!lobby||!inSafe(P.pos))return;if(needLogin()){PC.tab=3;KB.mode='user';acctSay('Log in or sign up first');PC.dirty=true;return;}matchMode=mode===1?1:0;lobbyExit();
   const ps=room?room.peers():[];const others=ps.some(p=>!p.sameTab&&p.kind==='viewer'&&p.presence&&p.presence.play===true&&(p.presence.gm|0)===matchMode);
   inMatch=true;if(!others){newRound();}else banner('Joining the match...');setLost(P,0);}
-function lobbyCaught(m){if(lobbyImm>0)return;lobbyImm=2.5;bumpStat('caught');const o=P.pos.clone();
+function lobbyCaught(m){if(lobbyImm>0||godOn())return;lobbyImm=2.5;bumpStat('caught');const o=P.pos.clone();
   if(gore){bloodSpurt(o,null,40);bloodSplat(o.x,o.z,1.2);boneShards(o,5);const ov=$('#blood');ov.style.opacity=1;setTimeout(()=>ov.style.opacity=0,900);}ripSound();
   if(m.kind===4){m.sawT=0.55;sawSound(0.5);}else if(m.kind===0){MON.armT=0.4;MON.jawT=0.45;}else if(m.kind===2)FISH.slamT=0.8;
   banner('The '+m.name+' got you! Back to the safe zone',true);setTimeout(()=>{if(lobby)lobbySpawnP();},350);}
@@ -3910,10 +3910,11 @@ async function roleStep(dt){if(!sbOn()||(ROLE.t-=dt)>0||!ROLE.want.size)return;R
 // ---------- owner tools: kick hammer, ban hammer, fly, god mode (only for the account with the OWNER title) ----------
 // Kicks and bans go through the account server, which checks you really are the owner before doing anything.
 var OWN={kick:false,ban:false,fly:false,god:false,hitCD:0,ham:null,hamFor:'',lastId:null,pollT:3,ud:0};
+function godOn(){return !!(OWN&&OWN.god&&isOwner());}
 function isOwner(){return !!(ACC&&ACC.prof&&ACC.prof.role==='owner');}
 function ownLabel(k){return {kick:'Kick Hammer',ban:'Ban Hammer',fly:'Fly',god:'God mode'}[k]+': '+(OWN[k]?'ON':'OFF');}
 function ownToggle(k){if(!isOwner())return;OWN[k]=!OWN[k];if(OWN[k]&&k==='kick')OWN.ban=false;if(OWN[k]&&k==='ban')OWN.kick=false;
-  if(k==='fly'){P.vel.set(0,0,0);gorillaReset();}banner('★ '+ownLabel(k),true);tap(0.15);ownPaint();}
+  if(k==='fly'){P.vel.set(0,0,0);gorillaReset();}if(k==='god'&&OWN.god){P.bleedT=0;P.clot=0;P.grab=null;if(P.lost&&alive(P)){OWN.god=false;setLost(P,0);OWN.god=true;}}banner('★ '+ownLabel(k),true);tap(0.15);ownPaint();}
 function ownPaint(){const on=isOwner();const b=$('#ownb');if(b)b.style.display=on&&state==='desk'&&!XR.on?'block':'none';
   for(const k of ['kick','ban','fly','god']){const e=$('#own_'+k);if(e){e.textContent=ownLabel(k);e.classList.toggle('on',OWN[k]);}}
   if(!on){OWN.kick=OWN.ban=OWN.fly=OWN.god=false;}hammerShow();}
