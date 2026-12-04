@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796361426';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796361759';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -112,6 +112,10 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 #tlform input{display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:12px;border-radius:12px;border:3px solid #3d1a10;font:600 17px Rubik,system-ui,sans-serif}
 .tlb{display:flex;gap:8px}.tlb button{flex:1;padding:12px;border-radius:999px;border:3px solid #3d1a10;font:400 20px Bungee,Impact,sans-serif;cursor:pointer;background:#ff7a2f;color:#fff3d6}#tlsign{background:#2fbf6a!important}
 #tlmsg{margin:8px 0 0;font-size:13px;opacity:.85}#tlwho{margin:0;opacity:.85}#tlwho a{color:#ffb27a;cursor:pointer;text-decoration:underline}
+#ownb{position:fixed;right:76px;top:12px;width:52px;height:52px;border-radius:12px;border:2px solid #ffcf3a;background:rgba(43,18,11,.75);color:#ffcf3a;font-size:26px;display:none;z-index:6;cursor:pointer}
+#ownp{position:fixed;right:14px;top:72px;display:none;z-index:6;width:230px;padding:10px;border-radius:14px;background:rgba(20,10,4,.92);border:2px solid #ffcf3a;color:#fff3c0;font:600 14px Rubik,sans-serif}#ownp.open{display:block}
+#ownp b{display:block;color:#ffcf3a;margin-bottom:6px}#ownp button{display:block;width:100%;margin:4px 0;padding:8px;border-radius:10px;border:0;background:#3a2216;color:#fff3d6;font:600 14px Rubik,sans-serif;cursor:pointer}#ownp button.on{background:#a8471a}
+#ownp .ou{display:flex;gap:4px;margin-top:6px}#ownp .ou input{flex:1;min-width:0;padding:6px;border-radius:8px;border:0}#ownp .ou button{width:auto;margin:0}#ownp small{display:block;opacity:.7;margin-top:6px;font-weight:400}
 #tmenu{right:14px;top:12px;width:52px;height:52px;border-radius:12px;background:rgba(43,18,11,.6);color:#f2c891;font-size:22px}
 #rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:#2b120b;font:400 22px Bungee,sans-serif;color:#f2c891}
 @media(pointer:coarse) and (orientation:portrait){body.playing #rot{display:grid}}
@@ -122,7 +126,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 </head>
 <body>
 <div id="vig"></div><div id="goo"></div><div id="blood"></div><div id="eyeL" class="eyeh"></div><div id="eyeR" class="eyeh"></div><div id="blind"></div><div id="zaw"></div><div id="stone"></div><div id="bscreen"></div><div id="lids"></div><div id="wardrobe"><h2>Wardrobe</h2><p>Try on a look. It saves on this device and other players see it.</p><h3>Hats</h3><div class="wd" id="wd-hat"></div><h3>Accessories</h3><div class="wd" id="wd-acc"></div><h3>Colour</h3><div class="wd" id="wd-col"></div><p class="wdtip">Check the mirror on the east wall to see yourself.</p><button id="wd-close">Done</button></div><div id="rage"></div><div id="blinkui"><span id="blinktx">Eyes</span><div class="bar"><div class="fill" id="blinkfill"></div></div></div>
-<div id="wrongway">&#8635; WRONG WAY<small>The lizards are behind you. Turn around!</small></div><div id="hud"><div class="t" id="htime">2:00</div><div id="hstat">Get ready</div><div id="hgear"></div></div>
+<div id="wrongway">&#8635; WRONG WAY<small>The lizards are behind you. Turn around!</small></div><button id="ownb" type="button" title="Owner tools">&#9733;</button><div id="ownp"><b>&#9733; OWNER</b><button id="own_kick" type="button"></button><button id="own_ban" type="button"></button><button id="own_fly" type="button"></button><button id="own_god" type="button"></button><div class="ou"><input id="ownuser" maxlength="14" placeholder="Username"><button id="ownunban" type="button">Unban</button></div><small>Keys: K kick hammer · L ban hammer · V fly · O god mode. Fly: Space up, C down.</small></div><div id="hud"><div class="t" id="htime">2:00</div><div id="hstat">Get ready</div><div id="hgear"></div></div>
 <div id="banner"></div><div id="heart" aria-live="polite"><button id="hbtn" aria-label="Pump your heart"><span id="hring"></span><span id="hicon">&#10084;</span></button><div id="hlbl">Press H on the beat</div><div id="hbar"><i></i></div></div><div id="xhair" aria-hidden="true"></div>
 <div id="hint">WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu</div>
 <div id="touch"><div id="stick"><div id="knob"></div></div><button class="tb" id="tjump">Jump</button><button class="tb" id="tshoot">Shoot</button><button class="tb" id="tspirit">Dash</button><button class="tb" id="tstop">Tail</button><button class="tb" id="tgrab">Grab</button><button class="tb" id="tcat">Cat</button><button class="tb" id="tblink">Blink</button><button class="tb" id="tmode">Start</button><button class="tb" id="twd">Wardrobe</button><button class="tb" id="tmenu" aria-label="Menu">&#9776;</button></div>
@@ -955,13 +959,18 @@ addEventListener('touchstart',()=>{isTouch=true;},{passive:true});
   $('#aclogin').addEventListener('click',()=>acctLogin($('#acuser').value,$('#acpass').value));
   $('#acsign').addEventListener('click',()=>acctSignup($('#acuser').value,$('#acpass').value));
   $('#acout').addEventListener('click',acctLogout);
+  $('#ownb').addEventListener('click',()=>{$('#ownp').classList.toggle('open');try{document.exitPointerLock();}catch(e){}});
+  for(const k of ['kick','ban','fly','god'])$('#own_'+k).addEventListener('click',()=>ownToggle(k));
+  $('#ownuser').addEventListener('keydown',e=>e.stopPropagation());
+  $('#ownunban').addEventListener('click',()=>{const n=$('#ownuser').value.trim();if(!n)return;sbFetch('/rest/v1/rpc/unban_player',{method:'POST',body:{target:n}}).then(()=>banner('Unbanned '+n,true)).catch(e=>banner('Could not unban: '+e.message,true));});
+  addEventListener('keydown',e=>{if(state!=='desk'||e.repeat||!isOwner()||document.activeElement.tagName==='INPUT')return;const k={KeyK:'kick',KeyL:'ban',KeyV:'fly',KeyO:'god'}[e.code];if(k)ownToggle(k);});
   $('#tllogin').addEventListener('click',()=>acctLogin($('#tluser').value,$('#tlpass').value));
   $('#tlsign').addEventListener('click',()=>acctSignup($('#tluser').value,$('#tlpass').value));
   $('#tlpass').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')acctLogin($('#tluser').value,$('#tlpass').value);});
   $('#tluser').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#tlpass').focus();});
   $('#acpass').addEventListener('keydown',e=>{if(e.key==='Enter')acctLogin($('#acuser').value,$('#acpass').value);e.stopPropagation();});
   $('#acuser').addEventListener('keydown',e=>e.stopPropagation());
-  setTimeout(()=>{acctPaint();acctRefresh();},300);
+  setTimeout(()=>{acctPaint();acctRefresh().then(()=>{let m=null;try{m=sessionStorage.getItem('lz-kick');sessionStorage.removeItem('lz-kick');}catch(e){}if(m){acctSay(m);const w=$('#tlwho');if(w&&ACC.prof)w.prepend(m+' ');}});},300);
   $('#tgrab').addEventListener('pointerdown',e=>{e.preventDefault();GRAB.dk=!GRAB.dk;});
   $('#tblink').addEventListener('pointerdown',e=>{e.preventDefault();wantBlink=true;});
   $('#tmode').addEventListener('pointerdown',e=>{e.preventDefault();lobbyStart();});
@@ -994,6 +1003,7 @@ function desktopHands(dt){
 const _t=new V3(),_n=new V3(),delta=new V3(),prev=new V3(),head=new V3(),bodyC=new V3(),bp=new V3(),des=new V3();
 // lizards walk upright on their back legs: WASD or the stick moves, Shift runs, Space jumps
 function playerStep(dt){
+  if(OWN.fly&&isOwner()){flyStep(dt);return;}
   if(P.dashT>0)P.dashT-=dt;if(P.kbT>0)P.kbT-=dt;
   if(gorillaOn()){jumpT=-1;lizGround=gorillaMove(dt,0.3,0.32);const hs=Math.hypot(P.vel.x,P.vel.z);lizWalk+=dt*(lizGround?hs*2.2:0);
     if(Math.abs(rig.position.x)>W+8||Math.abs(rig.position.z)>W+8||rig.position.y<-8){gorillaReset();spawn();}
@@ -1155,7 +1165,7 @@ function applyCut(b){
   b.cut=(bz!=null||fz!=null)?C:null;const on=b.bent;b.bent=null;setBent(b,on);
 }
 function setLost(p,bits,fx){
-  bits|=0;const was=p.lost|0,nw=bits&~was;p.lost=bits;
+  bits|=0;if(p===P&&typeof OWN!=='undefined'&&OWN.god&&isOwner()&&(bits&~(p.lost|0)))bits=p.lost|0;const was=p.lost|0,nw=bits&~was;p.lost=bits;
   if(p.legs){const L=p.legs,headOn=!headGone(bits);
     L[0].hip.visible=!(bits&1);L[0].knee.visible=!(bits&32);L[1].hip.visible=!(bits&2);L[1].knee.visible=!(bits&64);
     if(p.feet){p.feet[0].hip.visible=!(bits&(8192|2048));p.feet[1].hip.visible=!(bits&(16384|2048));}
@@ -1301,7 +1311,7 @@ function loseMine(bit){
   const ov=$(gore?'#blood':'#goo');ov.style.opacity=1;setTimeout(()=>ov.style.opacity=0,gore?900:350);
   if(bit===L_HEAD)die();else if(bit===L_HALF)die('The monster tore you in half! Spectating until the next round');else banner('The monster ripped off your '+PART_NAME[bit]+'!');
 }
-function die(msg){
+function die(msg){if(OWN&&OWN.god&&isOwner()&&alive(P))return;
   P.vel.set(0,0,0);P.hands.forEach(h=>{h.world.set(0,-50,0);});ammo=0;
   banner(msg||'Your head came off! Spectating until the next round');chirp(true);
   pitch=-0.35;
@@ -1474,6 +1484,7 @@ function deskLook(dt){
   rig.rotation.y=yaw; if(!XR.on)camera.rotation.set(pitch,0,0);
 }
 function monsterStep(dt){
+  if(OWN.fly&&isOwner()){flyStep(dt);monsterHands(dt);return;}
   let run=false;
   {_t.set((keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,0,(keys.KeyS?1:0)-(keys.KeyW?1:0)+joy.y);
     run=!!(keys.ShiftLeft||keys.ShiftRight)||Math.hypot(joy.x,joy.y)>0.92;if(_t.lengthSq()>1)_t.normalize();_t.applyAxisAngle(UP,moveYaw());}
@@ -2125,7 +2136,7 @@ let tickT=0;
 function weaponStep(dt){
   fireCD-=dt;rushCD-=dt;stopCD-=dt;
   if(stopT>0){stopT-=dt;if((tickT-=dt)<=0){tickT=1;tap(0.08);}if(stopT<=0){stopT=0;stopOwner=null;timeTint(false);stopSound(false);if(state!=='menu')banner('Time moves again');}}
-  if(wantFire){wantFire=false;P.it?(TH.pool?octoTryGrab():tryRip(1)):tryFire();}
+  if(wantFire){wantFire=false;if((OWN.kick||OWN.ban)&&isOwner()){if(!XR.on&&OWN.hitCD<=0)hammerSwing();}else P.it?(TH.pool?octoTryGrab():tryRip(1)):tryFire();}
   if(wantRush){wantRush=false;if(TH.pool&&P.it)octoBurst();else P.it?(RG()?tryHook(0):FG()?tryKnife(1):SAW()?tryRev():IDOL()?tryRage():tryRip(0)):tryRush();}
   if(wantStop){wantStop=false;if(TH.pool&&P.it)octoScreech();else tryStop();}
   if(wantCat){wantCat=false;tryCat(catHand);}
@@ -3307,7 +3318,7 @@ function octoBotStep(b,dt){b.grabCD=(b.grabCD||0)-dt;const tt=performance.now()/
     if(tgt.wetT<0.8&&d<2.8){b.grabCD=6;octoGrab(b,tgt);}else if(dh<1.2&&d<3.5){b.swingV=tgt;b.swingT=1.0;tgt.dodgeRoll=Math.random();OCTO.arms.slice().sort(()=>Math.random()-0.5).slice(0,2).forEach(A=>{A.sl=0.95;A.hit=false;});}}}
 // you as the octopus: swim with WASD, Shift to go faster, Q for a jet burst, click or F to grab a wet lizard
 let octoCD=0,octoBurstT=0,octoBurstCD=0;
-function octoPlayerStep(dt){screechStep(dt);octoCD-=dt;octoBurstT-=dt;octoBurstCD-=dt;
+function octoPlayerStep(dt){if(OWN.fly&&isOwner()){flyStep(dt);return;}screechStep(dt);octoCD-=dt;octoBurstT-=dt;octoBurstCD-=dt;
   _t.set((keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,0,(keys.KeyS?1:0)-(keys.KeyW?1:0)+joy.y);const run=!!(keys.ShiftLeft||keys.ShiftRight)||Math.hypot(joy.x,joy.y)>0.92;
   if(_t.lengthSq()>1)_t.normalize();_t.applyAxisAngle(UP,moveYaw());const busy=OCTO.grabV&&OCTO.grabV.grab;
   ECHO.heardT=(ECHO.heardT||0)-dt;const sp=busy?0:octoBurstT>0?16:ECHO.heardT>0?14:run?9:6,k=1-Math.exp(-(ECHO.heardT>0?6:3.5)*dt);P.vel.x+=(_t.x*sp-P.vel.x)*k;P.vel.z+=(_t.z*sp-P.vel.z)*k;P.vel.y=0;
@@ -3802,7 +3813,8 @@ function acctMail(u){return u.toLowerCase()+'@'+ACCT_MAIL;}
 function acctSay(t){ACC.msg=t;if(VLOG.open&&VLOG.cv)setTimeout(vlogDraw,0);for(const id of ['#acmsg','#tlmsg']){const el=$(id);if(el)el.textContent=t;}PC.dirty=true;}
 function acctKeep(sess){ACC.sess=sess;ACC.sess.exp=Date.now()+((sess.expires_in||3600)-60)*1000;try{localStorage.setItem('lz-sess',sess.refresh_token);}catch(e){}}
 async function acctLoad(){const uid=ACC.sess&&ACC.sess.user&&ACC.sess.user.id;if(!uid)return;
-  const rows=await sbFetch('/rest/v1/profiles?id=eq.'+uid+'&select=username,stats,look,role');const pr=rows&&rows[0];if(!pr)throw new Error('No profile found for this account');
+  const rows=await sbFetch('/rest/v1/profiles?id=eq.'+uid+'&select=username,stats,look,role,banned');const pr=rows&&rows[0];if(!pr)throw new Error('No profile found for this account');
+  if(pr.banned){acctLogout();acctSay('This account is banned');return;}
   ACC.prof=pr;
   // your name is your username now
   myName=pr.username;nickEl.value=myName;nickEl.disabled=true;try{localStorage.setItem('gila-nick',myName);}catch(e){}
@@ -3815,7 +3827,7 @@ async function acctLogin(u,p){if(!sbOn())return acctSay('Accounts are not switch
   if(!acctOk(u))return acctSay('Usernames are 3 to 14 letters, numbers or _');if(!p)return acctSay('Type your password');
   ACC.busy=true;acctSay('Logging in…');
   try{const s=await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',anon:true,body:{email:acctMail(u),password:p}});acctKeep(s);await acctLoad();acctSay('Logged in as '+acctName());ACC.p='';for(const id of ['#acpass','#tlpass']){const pe=$(id);if(pe)pe.value='';}}
-  catch(e){acctSay(/invalid/i.test(e.message)?'Wrong username or password':'Could not log in: '+e.message);}ACC.busy=false;acctPaint();}
+  catch(e){acctSay(/banned/i.test(e.message)?'This account is banned':/invalid/i.test(e.message)?'Wrong username or password':'Could not log in: '+e.message);}ACC.busy=false;acctPaint();}
 async function acctSignup(u,p){if(!sbOn())return acctSay('Accounts are not switched on yet');if(ACC.busy)return;u=(u||'').trim();
   if(!acctOk(u))return acctSay('Usernames are 3 to 14 letters, numbers or _');if(!p||p.length<6)return acctSay('Passwords need at least 6 characters');
   ACC.busy=true;acctSay('Creating your account…');
@@ -3894,9 +3906,64 @@ async function roleStep(dt){if(!sbOn()||(ROLE.t-=dt)>0||!ROLE.want.size)return;R
   ks.forEach(k=>ROLE.map.set(k,'player'));if(!ks.length)return;
   try{const rows=await sbFetch('/rest/v1/profiles?username_lc=in.('+ks.join(',')+')&role=neq.player&select=username_lc,role',{anon:true});for(const r of rows||[])ROLE.map.set(r.username_lc,r.role);}
   catch(e){ks.forEach(k=>ROLE.map.delete(k));ROLE.t=15;}}
+
+// ---------- owner tools: kick hammer, ban hammer, fly, god mode (only for the account with the OWNER title) ----------
+// Kicks and bans go through the account server, which checks you really are the owner before doing anything.
+var OWN={kick:false,ban:false,fly:false,god:false,hitCD:0,ham:null,hamFor:'',lastId:null,pollT:3,ud:0};
+function isOwner(){return !!(ACC&&ACC.prof&&ACC.prof.role==='owner');}
+function ownLabel(k){return {kick:'Kick Hammer',ban:'Ban Hammer',fly:'Fly',god:'God mode'}[k]+': '+(OWN[k]?'ON':'OFF');}
+function ownToggle(k){if(!isOwner())return;OWN[k]=!OWN[k];if(OWN[k]&&k==='kick')OWN.ban=false;if(OWN[k]&&k==='ban')OWN.kick=false;
+  if(k==='fly'){P.vel.set(0,0,0);gorillaReset();}banner('★ '+ownLabel(k),true);tap(0.15);ownPaint();}
+function ownPaint(){const on=isOwner();const b=$('#ownb');if(b)b.style.display=on&&state==='desk'&&!XR.on?'block':'none';
+  for(const k of ['kick','ban','fly','god']){const e=$('#own_'+k);if(e){e.textContent=ownLabel(k);e.classList.toggle('on',OWN[k]);}}
+  if(!on){OWN.kick=OWN.ban=OWN.fly=OWN.god=false;}hammerShow();}
+// the hammer sits in your right hand: orange for kicks, red for bans
+function hammerShow(){const kind=OWN.kick?'kick':OWN.ban?'ban':'';const h=P.hands&&P.hands.find(q=>q.side>0);
+  if(OWN.ham&&(OWN.hamFor!==kind||!kind)){OWN.ham.parent&&OWN.ham.parent.remove(OWN.ham);OWN.ham=null;}
+  if(!kind||!h||OWN.ham)return;const g=new THREE.Group(),col=kind==='kick'?0xff9a2f:0xd0182a;
+  const wood=new THREE.MeshStandardMaterial({color:0x6b4423,roughness:0.7}),head=new THREE.MeshStandardMaterial({color:col,roughness:0.35,metalness:0.4,emissive:col,emissiveIntensity:0.25});
+  const hd=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.022,0.42,8),wood);hd.position.y=0.12;g.add(hd);
+  const top=new THREE.Mesh(new THREE.BoxGeometry(0.22,0.11,0.11),head);top.position.y=0.34;g.add(top);
+  const band=new THREE.Mesh(new THREE.TorusGeometry(0.06,0.012,6,14),new THREE.MeshStandardMaterial({color:0xffd23a,metalness:0.8,roughness:0.3}));band.rotation.y=Math.PI/2;band.position.y=0.34;g.add(band);
+  g.rotation.x=-0.9;g.position.set(0,0.02,-0.03);h.mesh.add(g);OWN.ham=g;OWN.hamFor=kind;}
+function hamHead(out){if(!OWN.ham)return null;OWN.ham.updateMatrixWorld(true);return out.set(0,0.34,0).applyMatrix4(OWN.ham.matrixWorld);}
+function ownTargets(){const a=[];if(lobby){for(const r of lobbyPeers.values())a.push(r);}else{for(const r of remotes.values())a.push(r);for(const b of bots)if(b.active)a.push(b);}return a;}
+function hammerHit(t){OWN.hitCD=0.8;const kind=OWN.kick?'kick':'ban';
+  if(XR.on){gtBuzz(1,1,80);}squish(1);tap(0.4);if(t.g)t.g.rotation.z=0.3;
+  if(!t.isR){banner('That is a bot. Bots cannot be '+(kind==='kick'?'kicked':'banned'),true);return;}
+  const nm=t.name||'';if(!/^[A-Za-z0-9_]{3,14}$/.test(nm)){banner(nm+' has no account',true);return;}
+  sbFetch('/rest/v1/rpc/'+(kind==='kick'?'kick_player':'ban_player'),{method:'POST',body:{target:nm}})
+    .then(()=>banner((kind==='kick'?'KICKED ':'BANNED ')+nm,true)).catch(e=>banner('Could not '+kind+' '+nm+': '+e.message,true));}
+function ownStep(dt){
+  OWN.hitCD-=dt;if((OWN.pollT-=dt)<=0){OWN.pollT=4;kickPoll();}
+  if(!isOwner()){if(OWN.kick||OWN.ban||OWN.fly||OWN.god)ownPaint();return;}
+  if((OWN.paintT=(OWN.paintT||0)-dt)<=0){OWN.paintT=0.5;ownPaint();}
+  if(!(OWN.kick||OWN.ban)||state!=='desk'||OWN.hitCD>0)return;
+  if(XR.on){const i=P.hands.findIndex(q=>q.side>0);const sp=i>=0?GRAB.hv[i].length():0;const hp=hamHead(_gq);if(!hp||sp<2.2)return;
+    for(const t of ownTargets()){if(!t.g||!t.g.visible)continue;_gr.copy(t.pos);_gr.y+=t.isR&&!t.g?0:0.55;if(_gr.distanceTo(hp)<0.65){hammerHit(t);return;}}}}
+// on a computer or phone: attacking with a hammer out swings it at whoever is right in front of you
+function hammerSwing(){strikeHand(P.hands.findIndex(q=>q.side>0));swishSound();OWN.hitCD=0.45;camera.getWorldPosition(_cp);headDir();
+  let best=null,bd=3.6;for(const t of ownTargets()){if(!t.g||!t.g.visible)continue;_gr.copy(t.pos);_gr.y+=0.55;const d=_gr.distanceTo(_cp);if(d>bd)continue;_gq.subVectors(_gr,_cp).normalize();if(_gq.dot(hd_)<0.8)continue;bd=d;best=t;}
+  if(best)hammerHit(best);}
+// fly: move where you look. Computer: WASD, Space up, C down, Shift fast. VR: left stick moves, right stick up/down. Phone: stick + Jump up.
+function flyStep(dt){const fast=!!(keys.ShiftLeft||keys.ShiftRight)||Math.hypot(joy.x,joy.y)>0.92,sp=fast?22:11;
+  camera.getWorldDirection(_gd);const fx=_gd.x,fy=_gd.y,fz=_gd.z;_gn2.set(-fz,0,fx).normalize();
+  const f=-((keys.KeyS?1:0)-(keys.KeyW?1:0)+joy.y),r=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,u=(keys.Space||jumpT>=0?1:0)-(keys.KeyC?1:0)+(XR.on?OWN.ud:0);jumpT=-1;
+  P.vel.set(fx*f*sp+_gn2.x*r*sp,fy*f*sp+u*sp*0.8,fz*f*sp+_gn2.z*r*sp);rig.position.addScaledVector(P.vel,dt);rig.updateMatrixWorld();
+  head.copy(camera.position).applyMatrix4(rig.matrixWorld);P.pos.set(head.x,rig.position.y+(P.it?0.45:0.32),head.z);P.vel.set(0,0,0);lizGround=true;monOnGround=true;
+  for(const h of P.hands){if(XR.on)continue;h.world.copy(h.local).applyMatrix4(rig.matrixWorld);h.mesh.position.copy(h.world);h.mesh.quaternion.copy(rig.quaternion).multiply(camera.quaternion).multiply(DESK_TILT);}}
+const _gn2=new V3();
+// being kicked or banned: checked every few seconds against the account server
+async function kickPoll(){if(!sbOn()||!ACC.sess||!ACC.prof||!ACC.sess.user)return;
+  // the first check only notes the newest old kick, so a past kick never kicks you again
+  try{const rows=await sbFetch('/rest/v1/kicks?target_id=eq.'+ACC.sess.user.id+'&select=id,kind&order=id.desc&limit=1');const top=rows&&rows[0];
+    if(OWN.lastId===null){OWN.lastId=top?top.id:0;return;}if(top&&top.id>OWN.lastId){OWN.lastId=top.id;kickedOut(top.kind);}}catch(e){}}
+function kickedOut(kind){const msg=kind==='ban'?'Your account has been banned by the owner.':'You were kicked from the game by the owner.';
+  try{sessionStorage.setItem('lz-kick',msg);}catch(e){}if(kind==='ban'){try{localStorage.removeItem('lz-sess');}catch(e){}}
+  try{const se=renderer.xr.getSession();if(se)se.end();}catch(e){}setTimeout(()=>location.reload(),300);}
 // ---------- the VR menu: a small panel that floats in front of you ----------
 const VRM={open:false,mesh:null,cv:null,tex:null,hov:-1,items:[]};
-function vrMenuItems(){return [['Resume','resume'],...(needLogin()?[['Log in / Sign up','login']]:[]),[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
+function vrMenuItems(){return [['Resume','resume'],...(isOwner()?['kick','ban','fly','god'].map(k=>['\u2605 '+ownLabel(k),'own:'+k]):[]),...(needLogin()?[['Log in / Sign up','login']]:[]),[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
 function vrMenuDraw(){const x=VRM.cv.getContext('2d'),W=512,H=VRM.cv.height;x.clearRect(0,0,W,H);x.fillStyle='rgba(30,14,8,0.92)';x.beginPath();x.roundRect?x.roundRect(0,0,W,H,28):x.rect(0,0,W,H);x.fill();
   x.strokeStyle='#f2c891';x.lineWidth=6;x.stroke();x.fillStyle='#f2c891';x.textAlign='center';x.font='bold 44px sans-serif';x.fillText('MENU',W/2,58);
   VRM.items.forEach((it,i)=>{const y=86+i*96;x.fillStyle=i===VRM.hov?'#ff7a2f':'#4a2416';x.fillRect(36,y,W-72,78);x.fillStyle='#fff3d6';x.font='bold 40px sans-serif';x.fillText(it[0],W/2,y+54);});VRM.tex.needsUpdate=true;}
@@ -3914,6 +3981,7 @@ function vrMenuClose(){VRM.open=false;if(VRM.mesh&&VRM.mesh.parent)VRM.mesh.pare
 function vrMenuPick(){const i=xrSide('right');if(i<0||!VRM.mesh)return -1;const c=XR.ctrl[i];c.updateMatrixWorld();VRM.mesh.updateMatrixWorld();_xo.setFromMatrixPosition(c.matrixWorld);_xd.set(0,0,-1).transformDirection(c.matrixWorld);pcRay.set(_xo,_xd);
   const h=pcRay.intersectObject(VRM.mesh)[0];if(!h||!h.uv)return -1;const py=(1-h.uv.y)*VRM.cv.height;const k=Math.floor((py-86)/96);return k>=0&&k<VRM.items.length&&py-86-k*96<78?k:-1;}
 function vrMenuUse(k){const a=VRM.items[k]&&VRM.items[k][1];
+  if(a&&a.startsWith('own:')){ownToggle(a.slice(4));VRM.items=vrMenuItems();vrMenuDraw();return;}
   if(a==='login'){vrMenuClose();vlogOpen();return;}
   if(a==='move'){lizGorilla=!lizGorilla;try{localStorage.setItem('lz-move',lizGorilla?'gorilla':'stick');}catch(e){}gorillaReset();VRM.items=vrMenuItems();vrMenuDraw();tap(0.15);return;}
   vrMenuClose();tap(0.15);
@@ -3929,7 +3997,7 @@ function xrStep(dt){if(!XR.on)return;
   const li=xrSide('left'),ri=xrSide('right'),L=li>=0?XR.gp[li]:null,R=ri>=0?XR.gp[ri]:null;
   const dz=v=>Math.abs(v)<0.15?0:v,ax=(g,k)=>g&&g.axes&&g.axes.length>k?g.axes[k]:0,bt=(g,k)=>!!(g&&g.buttons&&g.buttons[k]&&g.buttons[k].pressed);
   const press=(name,on)=>{const was=XR.prev[name];XR.prev[name]=on;return on&&!was;};
-  joy.x=dz(ax(L,2));joy.y=dz(ax(L,3));
+  joy.x=dz(ax(L,2));joy.y=dz(ax(L,3));OWN.ud=-dz(ax(R,3));
   // snap turn round your head
   const tx=ax(R,2);if(Math.abs(tx)>0.7&&XR.turnLatch<=0){XR.turnLatch=1;_xh.copy(camera.position).applyMatrix4(rig.matrixWorld);yaw-=Math.sign(tx)*Math.PI/6;rig.rotation.y=yaw;rig.updateMatrixWorld();
     _xo.copy(camera.position).applyMatrix4(rig.matrixWorld);rig.position.x+=_xh.x-_xo.x;rig.position.z+=_xh.z-_xo.z;}else if(Math.abs(tx)<0.3)XR.turnLatch=0;
@@ -3979,7 +4047,7 @@ function frame(){
   if(state!=='menu')fingerStep(dt);
   backroomsStep();
   P.hands.forEach(h=>h.mesh.visible=state!=='menu'&&!dead&&!armGone(P.lost,h.side)&&!SAW()&&!(TH.pool&&P.it));fpArmsStep();
-  netStep(dt);voiceStep(dt);acctStep(dt);roleStep(dt);
+  netStep(dt);voiceStep(dt);acctStep(dt);roleStep(dt);ownStep(dt);
   for(const p of parts)p.immune-=dt;
   const k=1-Math.exp(-12*dt);
   if(lobby&&state==='desk'){lobbyMonStep(dt);}
