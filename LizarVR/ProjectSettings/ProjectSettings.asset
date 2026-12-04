@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!129 &1
+PlayerSettings:
+  m_ObjectHideFlags: 0
+  companyName: Lizar
+  productName: Lizar
+  defaultScreenOrientation: 3
+  m_ActiveColorSpace: 1
+  activeInputHandler: 2
+  applicationIdentifier:
+    Android: com.lizar.vr
+  AndroidMinSdkVersion: 32
+  AndroidTargetArchitectures: 2
+  scriptingBackend:
+    Android: 1
