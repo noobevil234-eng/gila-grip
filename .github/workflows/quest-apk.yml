@@ -43,6 +43,9 @@ jobs:
           mkdir -p ~/.bubblewrap
           printf '{"jdkPath":"%s","androidSdkPath":"%s"}' "$JAVA_HOME" "$ANDROID_HOME" > ~/.bubblewrap/config.json
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          # Bubblewrap only accepts an SDK folder that has "tools" or "bin" in it; GitHub's SDK only has cmdline-tools
+          [ -e "$ANDROID_HOME/tools" ] || sudo ln -s "$ANDROID_HOME/cmdline-tools/latest" "$ANDROID_HOME/tools"
+          ls "$ANDROID_HOME" "$ANDROID_HOME/tools/bin"
           cat ~/.bubblewrap/config.json
       # the same signing key every run, so a new build installs over the old one
       - name: Restore signing key
