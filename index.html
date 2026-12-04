@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796360291';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796360525';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -104,6 +104,8 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 #banner.big{font-size:clamp(40px,10vw,96px);color:#ffd04a;top:30%;letter-spacing:2px}
 #wrongway{position:fixed;left:50%;top:30%;transform:translateX(-50%);display:none;z-index:7;pointer-events:none;background:rgba(120,0,10,.85);color:#fff3d6;font:400 clamp(26px,6vw,44px) Bungee,Impact,sans-serif;padding:10px 26px;border-radius:14px;text-align:center;animation:wwb .5s steps(2) infinite}
 #wrongway small{display:block;font:600 16px Rubik,sans-serif;margin-top:4px}@keyframes wwb{50%{opacity:.55}}
+#acct{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(43,18,11,.35)}#acct[data-st=off]{display:none}#acct[data-st=in] .acout,#acct[data-st=out] .acin{display:none}
+#acct .acout{display:flex;flex-wrap:wrap;gap:6px}#acct input{flex:1 1 120px;min-width:0;padding:8px;border-radius:8px;border:2px solid #3d1a10;font:600 15px Rubik,sans-serif}#acct button{padding:8px 14px}#acmsg{margin:6px 0 0;font-size:13px;opacity:.85}
 #tmenu{right:14px;top:12px;width:52px;height:52px;border-radius:12px;background:rgba(43,18,11,.6);color:#f2c891;font-size:22px}
 #rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:#2b120b;font:400 22px Bungee,sans-serif;color:#f2c891}
 @media(pointer:coarse) and (orientation:portrait){body.playing #rot{display:grid}}
@@ -129,11 +131,17 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
       <div><b>Ripping</b><p>The monster tears off arms, tails and heads. Lose a leg and you hop, lose both and you crawl. Lose too much and you start bleeding out: press H (or tap the heart) on the beat, and 10 good beats in a row stops the bleeding. Lose your head and you watch until the next round.</p></div>
       <div><b>Fight back</b><p>Floating goo blasters give 8 knockback shots. Clay cat grenades (G or phone Cat) yowl and stun the monster for 5 seconds. Q (phone Dash) lunges you forward with your sun spirit, knocking back anyone in front. <span id="monhelp">Watch out for the monster's tail swing: it sweeps sideways and slices anyone it hits in half.</span></p></div>
     </div>
-    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 50 (Dec 3): lobby computer for Be the Monster and cosmetics; low-poly warehouse lobby with a hangout, wardrobe with hats and accessories, mirror, leaderboard and parkour; new warehouse lobby with roaming monsters and a safe zone, Idol rage lasts 30 seconds, Merrymaker masks repainted, human hands, better chainsaw swing; new chainsaw monster the Merrymaker, Hollow Idol rage meter, Hollow Idol wings, tears and blinking (2 second blinks), max gore (way more blood, guts, bone shards, blood on screen), the Hollow Idol is now the fastest thing in the game, heartbeat mini-game, smoother models and blood, multiplayer backup sources, smaller Rustgrip claw, robotic Rustgrip, new cleaver and throw, bigger Fish Golem</p>
+    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 60 (Dec 3): accounts (username + password), Gorilla Tag movement in VR, VR menu, voice chat with talking mouths, pick up and throw guts and bodies. Earlier, version 50: lobby computer for Be the Monster and cosmetics; low-poly warehouse lobby with a hangout, wardrobe with hats and accessories, mirror, leaderboard and parkour; new warehouse lobby with roaming monsters and a safe zone, Idol rage lasts 30 seconds, Merrymaker masks repainted, human hands, better chainsaw swing; new chainsaw monster the Merrymaker, Hollow Idol rage meter, Hollow Idol wings, tears and blinking (2 second blinks), max gore (way more blood, guts, bone shards, blood on screen), the Hollow Idol is now the fastest thing in the game, heartbeat mini-game, smoother models and blood, multiplayer backup sources, smaller Rustgrip claw, robotic Rustgrip, new cleaver and throw, bigger Fish Golem</p>
     <p id="net">Connecting to multiplayer…</p>
     <div id="p2p" hidden>
       <div class="prow"><button id="phost" class="alt">Host a game</button><input id="pcode" maxlength="5" placeholder="Code" autocomplete="off" aria-label="Room code"><button id="pjoin" class="alt">Join</button></div>
       <p id="pstat">Host to get a room code, or type a friend's code and join. Then press Play.</p>
+    </div>
+    <div id="acct" data-st="off">
+      <div class="acin"><b>Logged in as <span id="acwho"></span></b> <button id="acout" class="alt" type="button">Log out</button></div>
+      <div class="acout"><input id="acuser" maxlength="14" placeholder="Username" autocomplete="username" aria-label="Username"><input id="acpass" type="password" maxlength="72" placeholder="Password" autocomplete="current-password" aria-label="Password">
+        <button id="aclogin" type="button">Log in</button><button id="acsign" class="alt" type="button">Sign up</button></div>
+      <p id="acmsg">Log in to keep your name, stats and look on every device.</p>
     </div>
     <label class="nk">Your lizard name <input id="nick" maxlength="14" placeholder="Lizard" autocomplete="off"></label>
     <div class="nk" id="maprow">Map <select id="mapsel" aria-label="Map"></select></div>
@@ -931,6 +939,12 @@ addEventListener('touchstart',()=>{isTouch=true;},{passive:true});
   $('#tspirit').addEventListener('pointerdown',e=>{e.preventDefault();wantRush=true;});
   $('#tstop').addEventListener('pointerdown',e=>{e.preventDefault();wantStop=true;});
   $('#tcat').addEventListener('pointerdown',e=>{e.preventDefault();wantCat=true;catHand=0;});
+  $('#aclogin').addEventListener('click',()=>acctLogin($('#acuser').value,$('#acpass').value));
+  $('#acsign').addEventListener('click',()=>acctSignup($('#acuser').value,$('#acpass').value));
+  $('#acout').addEventListener('click',acctLogout);
+  $('#acpass').addEventListener('keydown',e=>{if(e.key==='Enter')acctLogin($('#acuser').value,$('#acpass').value);e.stopPropagation();});
+  $('#acuser').addEventListener('keydown',e=>e.stopPropagation());
+  setTimeout(()=>{acctPaint();acctRefresh();},300);
   $('#tgrab').addEventListener('pointerdown',e=>{e.preventDefault();GRAB.dk=!GRAB.dk;});
   $('#tblink').addEventListener('pointerdown',e=>{e.preventDefault();wantBlink=true;});
   $('#tmode').addEventListener('pointerdown',e=>{e.preventDefault();lobbyStart();});
@@ -1754,7 +1768,7 @@ const vec=a=>Array.isArray(a)&&a.length>=3?new V3(clamp(num(a[0]),-40,40),clamp(
 const cleanName=n=>String(typeof n==='string'?n:'').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,14)||'Lizard';
 let myName=(()=>{try{return localStorage.getItem('gila-nick')||'';}catch(e){return '';}})();
 const nickEl=$('#nick');nickEl.value=myName;
-nickEl.addEventListener('input',()=>{myName=cleanName(nickEl.value);if(!nickEl.value.trim())myName='';try{localStorage.setItem('gila-nick',myName);}catch(e){}});
+nickEl.addEventListener('input',()=>{myName=cleanName(nickEl.value);if(!nickEl.value.trim())myName='';try{localStorage.setItem('gila-nick',myName);}catch(e){}clearTimeout(nickEl._t);nickEl._t=setTimeout(()=>guestNameCheck(),900);});
 const pname=()=>myName||'You';
 // lizard colour: picked in the menu, saved on this device, shared with other players
 const SWATCH=[0x7fd3ff,0xb8f27a,0xd7a6ff,0xfff07a,0x7affd9,0xffa6d9,0xff7a2f,0xff4d4d,0x4d7dff,0x3cc76a,0xf2f2f2,0x333333];
@@ -1762,7 +1776,7 @@ let myCol=(()=>{try{const v=parseInt(localStorage.getItem('gila-col'),10);return
 const myColor=()=>myCol!=null?myCol:colFor(P.id||'me');
 function recolorLizard(L,col){L.col=col;const old=L.bm.map;L.bm.map=skinTex(col,(col%97)+11);L.bm.needsUpdate=true;if(old)old.dispose();L.lm.color.set(col).multiplyScalar(0.88);
   if(L.tagSprite){L.g.remove(L.tagSprite);freeSprite(L.tagSprite);L.tagSprite=nameTag(L.name||'Lizard',hexs(col));L.g.add(L.tagSprite);}}
-function setMyCol(c){myCol=c&0xffffff;try{localStorage.setItem('gila-col',String(myCol));}catch(e){}paintSwatches();}
+function setMyCol(c){myCol=c&0xffffff;try{localStorage.setItem('gila-col',String(myCol));}catch(e){}paintSwatches();if(typeof acctDirty==='function')acctDirty();}
 function paintSwatches(){const w=$('#swatches');if(!w.childElementCount)SWATCH.forEach(c=>{const b=document.createElement('button');b.type='button';b.style.background=hexs(c);b.setAttribute('aria-label','Colour '+hexs(c));b.dataset.c=c;b.onclick=()=>setMyCol(c);w.appendChild(b);});
   [...w.children].forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.c===myColor())));$('#colpick').value=hexs(myColor());}
 $('#colpick').addEventListener('input',e=>setMyCol(parseInt(e.target.value.slice(1),16)));
@@ -3398,7 +3412,7 @@ paintSwatches();
 // ----- cosmetics: hats and accessories you try on in the wardrobe; saved on this device and shown to everyone else -----
 const HATS=['None','Cowboy hat','Top hat','Beanie','Party hat','Gold crown','Propeller cap','Hard hat'],ACCS=['None','Sunglasses','Bow tie','Scarf','Bandana','Monocle'];
 let myCos=(()=>{try{const v=JSON.parse(localStorage.getItem('gila-cos')||'[0,0]');return [clamp(v[0]|0,0,HATS.length-1),clamp(v[1]|0,0,ACCS.length-1)];}catch(e){return [0,0];}})();
-function saveCos(){try{localStorage.setItem('gila-cos',JSON.stringify(myCos));}catch(e){}}
+function saveCos(quiet){try{localStorage.setItem('gila-cos',JSON.stringify(myCos));}catch(e){}if(!quiet)acctDirty();}
 const cosM={brown:printMat({color:0x7a4a26,roughness:0.8}),black:printMat({color:0x18181c,roughness:0.5}),red:printMat({color:0xc0302a,roughness:0.6}),gold:new THREE.MeshStandardMaterial({color:0xffc83a,roughness:0.3,metalness:0.8}),
   knit:printMat({color:0x2f7ac0,roughness:1}),white:printMat({color:0xf4f2ea,roughness:0.6}),yellow:printMat({color:0xf2c318,roughness:0.45}),glass:new THREE.MeshStandardMaterial({color:0x101014,roughness:0.1,metalness:0.6}),
   pink:printMat({color:0xf07ab0,roughness:0.7}),green:printMat({color:0x3fb860,roughness:0.7})};
@@ -3471,7 +3485,7 @@ function mirrorStep(dt){if(!lobby||state!=='desk'||!mirrorMesh||!mirrorMesh.pare
   mirrorMesh.visible=false;const was=renderer.getRenderTarget(),xe=renderer.xr.enabled;renderer.xr.enabled=false;renderer.setRenderTarget(mirrorRT);renderer.render(scene,mirrorCam);renderer.xr.enabled=xe;renderer.setRenderTarget(was);mirrorMesh.visible=true;}
 // stats and the leaderboard
 let myStats=(()=>{try{return Object.assign({surv:0,kills:0,monWins:0,summits:0,caught:0},JSON.parse(localStorage.getItem('gila-stats')||'{}'));}catch(e){return {surv:0,kills:0,monWins:0,summits:0,caught:0};}})();
-function bumpStat(k,n){myStats[k]=(myStats[k]||0)+(n||1);try{localStorage.setItem('gila-stats',JSON.stringify(myStats));}catch(e){}}
+function bumpStat(k,n){myStats[k]=(myStats[k]||0)+(n||1);try{localStorage.setItem('gila-stats',JSON.stringify(myStats));}catch(e){}acctDirty();}
 let lbTex=null,lbTexT=0;
 function drawLeaderboard(){if(!lbTex)return;const c=lbTex.image,x=c.getContext('2d');x.fillStyle='#14181c';x.fillRect(0,0,c.width,c.height);x.strokeStyle='#e8c22a';x.lineWidth=6;x.strokeRect(6,6,c.width-12,c.height-12);
   x.fillStyle='#e8c22a';x.font='bold 34px sans-serif';x.fillText('LEADERBOARD',24,50);x.fillStyle='#cfd6dc';x.font='22px sans-serif';
@@ -3494,8 +3508,7 @@ function pcDraw(){if(!PC.cv){PC.cv=document.createElement('canvas');PC.cv.width=
     x.fillStyle=on?'#1f6a40':hv?'#33414c':'#232b32';x.fillRect(bx,by,bw,bh);x.strokeStyle=on?'#7dffb0':hv?'#e8c22a':'#46525c';x.lineWidth=hv||on?5:3;x.strokeRect(bx+2,by+2,bw-4,bh-4);
     if(col!=null){x.fillStyle=hexs(col);x.fillRect(bx+10,by+10,bw-20,bh-20);}else{x.fillStyle='#eafff0';x.textAlign='center';x.textBaseline='middle';x.fillText(label,bx+bw/2,by+bh/2+2);x.textAlign='left';x.textBaseline='alphabetic';}};
   x.fillStyle='#0d1216';x.fillRect(0,0,W,H);x.fillStyle='#16202a';x.fillRect(0,0,W,84);
-  x.font='bold 34px sans-serif';btn('tab0',24,14,300,58,'BE THE MONSTER',PC.tab===0);btn('tab1',340,14,260,58,'COSMETICS',PC.tab===1);btn('tab2',616,14,224,58,'KEYBOARD',PC.tab===2);
-  x.fillStyle='#5f8a72';x.font='20px sans-serif';x.fillText('LIZAR OS',W-150,50);
+  x.font='bold 34px sans-serif';btn('tab0',24,14,300,58,'BE THE MONSTER',PC.tab===0);btn('tab1',340,14,260,58,'COSMETICS',PC.tab===1);btn('tab2',616,14,224,58,'KEYBOARD',PC.tab===2);btn('tab3',852,14,152,58,'ACCOUNT',PC.tab===3);
   if(PC.tab===0){x.fillStyle='#7dffb0';x.font='bold 40px sans-serif';x.fillText('Pick a game mode',60,138);
     x.font='bold 46px sans-serif';btn('play',60,160,904,130,'▶  BE THE MONSTER',false);
     x.fillStyle='#b8c4cc';x.font='24px sans-serif';x.fillText('One player (or bot) becomes a monster and hunts the rest. Pick it in the menu (Esc).',60,322);
@@ -3503,6 +3516,7 @@ function pcDraw(){if(!PC.cv){PC.cv=document.createElement('canvas');PC.cv.width=
     x.fillStyle='#b8c4cc';x.font='24px sans-serif';x.fillText('Hop across floating junk to the end of a huge pool. Some floats sink.',60,522);
     x.fillText('Touch the water and the octopus comes to grab you. One grab and you are done.',60,556);}
   else if(PC.tab===2)kbDraw(x,btn,W);
+  else if(PC.tab===3)acctDraw(x,btn,W);
   else{x.font='bold 26px sans-serif';x.fillStyle='#ffd27a';x.fillText('HATS',40,124);x.fillText('ACCESSORIES',40,330);x.fillText('COLOUR',40,476);x.font='bold 22px sans-serif';
     HATS.forEach((n,i)=>btn('hat'+i,40+(i%4)*240,138+Math.floor(i/4)*76,226,64,n,myCos[0]===i));
     ACCS.forEach((n,i)=>btn('acc'+i,40+(i%3)*320,344+Math.floor(i/3)*58,306,48,n,myCos[1]===i));
@@ -3512,6 +3526,18 @@ function pcDraw(){if(!PC.cv){PC.cv=document.createElement('canvas');PC.cv.width=
 // on-screen keyboard: type your name or a lobby code, then press ENTER
 const KB={mode:'name',text:'',msg:'',msgT:0,keys:[],lower:false};
 function kbOpen(){KB.mode==='name'?KB.text=myName||'':KB.text=myLobby||p2pCode||'';}
+function acctDraw(x,btn,W){x.fillStyle='#7dffb0';x.font='bold 40px sans-serif';x.fillText('Account',60,138);
+  x.font='22px sans-serif';x.fillStyle=ACC.msg?'#ffd27a':'#8aa0ae';x.fillText(!sbOn()?'Accounts are being set up. Check back soon!':ACC.msg||'Keep your name, stats and look on every device.',250,134);
+  if(!sbOn())return;
+  if(ACC.prof){x.font='bold 46px sans-serif';x.fillStyle='#eafff0';x.fillText('Logged in as '+ACC.prof.username,60,240);
+    x.font='24px sans-serif';x.fillStyle='#b8c4cc';x.fillText('Your name, stats, colour, hat and accessory are saved to your account.',60,292);
+    x.font='bold 34px sans-serif';btn('acLO',60,340,300,80,'LOG OUT',false);return;}
+  const caret=(performance.now()/500|0)%2?'_':' ';
+  const field=(id,y,label,val,on,ph)=>{x.font='bold 24px sans-serif';x.fillStyle='#ffd27a';x.fillText(label,60,y-10);btn(id,60,y,904,70,'',on);x.font='bold 36px monospace';x.fillStyle=val?'#eafff0':'#46525c';x.textAlign='left';x.fillText(val?val+(on?caret:''):ph,80,y+48);};
+  field('acU',196,'USERNAME',ACC.u,KB.mode==='user','Tap here, then type on the desk keyboard');
+  field('acP',316,'PASSWORD','•'.repeat(ACC.p.length),KB.mode==='pass','Tap here, then type');
+  x.font='bold 34px sans-serif';btn('acLI',60,420,280,84,'LOG IN',false);btn('acSU',360,420,280,84,'SIGN UP',false);btn('acCL',660,420,304,84,'CLEAR',false);
+  x.font='20px sans-serif';x.fillStyle='#5f8a72';x.fillText('ENTER on the keyboard moves to the password, then logs in. SHIFT types lower-case.',60,560);}
 function kbDraw(x,btn,W){
   x.font='bold 26px sans-serif';btn('kmN',40,96,170,52,'NAME',KB.mode==='name');btn('kmL',222,96,230,52,'LOBBY CODE',KB.mode==='lobby');
   x.font='22px sans-serif';x.fillStyle=KB.msgT>0?'#ffd27a':'#8aa0ae';
@@ -3547,7 +3573,7 @@ function buildKeyboard(){KB.keys=[];const p=0.082,top=0.79,cx=SAFE.x,z0=SAFE.z+3
       m.rotation.y=Math.PI;m.position.set(cx-(u+w*p/2),top+0.011,z);addW(m,true,false);m.updateMatrixWorld();
       m.userData={id,y0:top+0.011,press:0,touch:false,mat:top_};KB.keys.push(m);u+=w*p;});});}
 function kbPick(ndcX,ndcY){if(!KB.keys||!KB.keys.length)return null;_pcv.set(ndcX,ndcY);pcRay.setFromCamera(_pcv,camera);const h=pcRay.intersectObjects(KB.keys)[0];return h&&h.distance<4.5?h.object:null;}
-function kbPress(k){if(!k)return;k.userData.press=0.16;tickSound();if(PC.tab!==2){PC.tab=2;kbOpen();}let id=k.userData.id;if(id.startsWith('k:')&&KB.lower&&KB.mode==='name')id='k:'+id.slice(2).toLowerCase();kbKey(id);PC.dirty=true;}
+function kbPress(k){if(!k)return;k.userData.press=0.16;tickSound();if(PC.tab!==2&&!(PC.tab===3&&(KB.mode==='user'||KB.mode==='pass'))){PC.tab=2;if(KB.mode==='user'||KB.mode==='pass')KB.mode='name';kbOpen();}let id=k.userData.id;if(id.startsWith('k:')&&KB.lower&&KB.mode!=='lobby')id='k:'+id.slice(2).toLowerCase();kbKey(id);PC.dirty=true;}
 let kbHover=null;
 function kbStep(dt){if(!KB.keys||!KB.keys.length)return;const hv=isTouch||!lobby?null:kbPick(0,0);kbHover=hv;
   const hands=(P.hands||[]).map(h=>h.world).filter(Boolean);
@@ -3557,14 +3583,22 @@ function kbStep(dt){if(!KB.keys||!KB.keys.length)return;const hv=isTouch||!lobby
     if(t&&!u.touch&&lobby)kbPress(k);u.touch=t;
     if(u.press>0)u.press-=dt;const d=u.press>0?0.009:0;k.position.y+=(u.y0-d-k.position.y)*Math.min(1,dt*40);
     u.mat.emissive.setHex(u.press>0?0x1f6a40:k===hv?0x33414c:0x000000);}}
-function kbKey(id){const max=KB.mode==='name'?14:5;
+function kbKey(id){
+  if(KB.mode==='user'||KB.mode==='pass'){const f=KB.mode==='user'?'u':'p',mx=KB.mode==='user'?14:40;
+    if(id.startsWith('k:')){if(ACC[f].length<mx)ACC[f]+=id.slice(2);}else if(id==='kDEL')ACC[f]=ACC[f].slice(0,-1);else if(id==='kCLR')ACC[f]='';else if(id==='kSH')KB.lower=!KB.lower;
+    else if(id==='kSP'&&f==='u'){if(ACC.u.length<mx)ACC.u+='_';}
+    else if(id==='kENT'){if(f==='u')KB.mode='pass';else acctLogin(ACC.u,ACC.p);}
+    else if(id==='kmN'||id==='kmL'){KB.mode=id==='kmN'?'name':'lobby';PC.tab=2;kbOpen();}
+    PC.dirty=true;return;}
+  const max=KB.mode==='name'?14:5;
   if(id==='kmN'){KB.mode='name';kbOpen();}else if(id==='kmL'){KB.mode='lobby';kbOpen();}
   else if(id.startsWith('k:')){if(KB.text.length<max)KB.text+=id.slice(2);}
   else if(id==='kSP'){if(KB.mode==='name'&&KB.text.length<max&&KB.text&&!KB.text.endsWith(' '))KB.text+=' ';}
   else if(id==='kDEL')KB.text=KB.text.slice(0,-1);else if(id==='kCLR')KB.text='';
   else if(id==='kRND')kbGoLobby(null);else if(id==='kSH')KB.lower=!KB.lower;
   else if(id==='kENT'){
-    if(KB.mode==='name'){myName=cleanName(KB.text);if(!KB.text.trim())myName='';nickEl.value=myName;try{localStorage.setItem('gila-nick',myName);}catch(e){}kbSay(myName?'Name saved: '+myName:'Name cleared');}
+    if(KB.mode==='name'&&ACC.prof){kbSay('You are logged in as '+ACC.prof.username+'. Log out to change name');KB.text=myName;}
+    else if(KB.mode==='name'){myName=cleanName(KB.text);setTimeout(guestNameCheck,0);if(!KB.text.trim())myName='';nickEl.value=myName;try{localStorage.setItem('gila-nick',myName);}catch(e){}kbSay(myName?'Name saved: '+myName:'Name cleared');}
     else{const c=KB.text.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==5)kbSay('Lobby codes are 5 letters or numbers');else kbGoLobby(c);}}}
 function kbSay(t){KB.msg=t;KB.msgT=3;PC.dirty=true;}
 function kbGoLobby(code){
@@ -3575,12 +3609,12 @@ function kbGoLobby(code){
 function pcPick(ndcX,ndcY){if(!PC.mesh)return -1;_pcv.set(ndcX,ndcY);pcRay.setFromCamera(_pcv,camera);const h=pcRay.intersectObject(PC.mesh)[0];if(!h||h.distance>4.5||!h.uv)return -1;
   const px=h.uv.x*PC.w,py=(1-h.uv.y)*PC.h;return PC.btns.findIndex(b=>px>=b.x&&px<=b.x+b.w&&py>=b.y&&py<=b.y+b.h);}
 function pcUse(i){const b=PC.btns[i];if(!b)return false;const id=b.id;tickSound();
-  if(id==='tab0')PC.tab=0;else if(id==='tab1')PC.tab=1;else if(id==='tab2'){if(PC.tab!==2)kbOpen();PC.tab=2;}else if(id==='play'){lobbyStart(0);}else if(id==='splash'){lobbyStart(1);}
+  if(id==='tab0')PC.tab=0;else if(id==='tab1')PC.tab=1;else if(id==='tab3'){PC.tab=3;if(KB.mode!=='user'&&KB.mode!=='pass')KB.mode='user';}else if(id==='acU'){KB.mode='user';}else if(id==='acP'){KB.mode='pass';}else if(id==='acLI'){acctLogin(ACC.u,ACC.p);}else if(id==='acSU'){acctSignup(ACC.u,ACC.p);}else if(id==='acLO'){acctLogout();}else if(id==='acCL'){ACC.u='';ACC.p='';}else if(id==='tab2'){if(PC.tab!==2)kbOpen();PC.tab=2;}else if(id==='play'){lobbyStart(0);}else if(id==='splash'){lobbyStart(1);}
   else if(id[0]==='k')kbKey(id);
   else if(id.startsWith('hat')){myCos[0]=+id.slice(3);saveCos();}else if(id.startsWith('acc')){myCos[1]=+id.slice(3);saveCos();}else if(id.startsWith('col'))setMyCol(SWATCH[+id.slice(3)]);
   PC.dirty=true;return true;}
 function tickSound(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=880;g.gain.setValueAtTime(0.06,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.06);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+0.07);}
-function pcStep(dt){if(!lobby||state!=='desk'||!PC.mesh)return;kbStep(dt);if(KB.msgT>0){KB.msgT-=dt;if(KB.msgT<=0)PC.dirty=true;}if(PC.tab===2){PC.kbT=(PC.kbT||0)+dt;if(PC.kbT>0.25){PC.kbT=0;PC.dirty=true;}}const hv=isTouch?-1:pcPick(0,0);if(hv!==PC.hover){PC.hover=hv;PC.dirty=true;}if(PC.dirty)pcDraw();
+function pcStep(dt){if(!lobby||state!=='desk'||!PC.mesh)return;kbStep(dt);if(KB.msgT>0){KB.msgT-=dt;if(KB.msgT<=0)PC.dirty=true;}if(PC.tab===2||PC.tab===3){PC.kbT=(PC.kbT||0)+dt;if(PC.kbT>0.25){PC.kbT=0;PC.dirty=true;}}const hv=isTouch?-1:pcPick(0,0);if(hv!==PC.hover){PC.hover=hv;PC.dirty=true;}if(PC.dirty)pcDraw();
   const near=Math.hypot(P.pos.x-PC.mesh.position.x,P.pos.z-PC.mesh.position.z)<4.5;$('#xhair').style.display=near&&!isTouch?'block':$('#xhair').style.display;}
 // ----- lobby: walk around the warehouse with other players while the monsters prowl; the safe room's kiosk starts a match -----
 let lobby=false,lobbyImm=0,lobbyKioskT=0;const lobbyPeers=new Map();
@@ -3727,6 +3761,62 @@ function xrEnd(){XR.on=false;joy.x=joy.y=0;rig.scale.setScalar(1);sunL.castShado
 function xrSide(h){return XR.hand.indexOf(h);}
 // a ray from the right controller: keys on the desk keyboard, then buttons on the lobby computer's screen
 
+
+// ---------- accounts: username + password (Supabase) ----------
+// An account keeps your name (nobody else can use it), your stats and your look on every device.
+// Passwords never touch this game's code beyond being sent to Supabase over HTTPS; Supabase stores them hashed.
+var SB={url:'',key:''};                       // Supabase project URL and publishable (anon) key go here
+var ACCT_MAIL='players.lizar.game';
+var ACC={sess:null,prof:null,busy:false,msg:'',u:'',p:'',saveT:0,dirty:false};
+function sbOn(){return !!(SB&&SB.url&&SB.key);}
+function acctName(){return ACC&&ACC.prof&&ACC.prof.username;}
+async function sbFetch(path,opt){opt=opt||{};const h=Object.assign({apikey:SB.key,'Content-Type':'application/json'},opt.headers||{});
+  if(ACC.sess&&!opt.anon)h.Authorization='Bearer '+ACC.sess.access_token;
+  const r=await fetch(SB.url.replace(/\/$/,'')+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null;}catch(e){}
+  if(!r.ok){const m=(j&&(j.msg||j.error_description||j.message||j.error))||('error '+r.status);const e=new Error(m);e.status=r.status;throw e;}return j;}
+function acctOk(u){return /^[A-Za-z0-9_]{3,14}$/.test(u);}
+function acctMail(u){return u.toLowerCase()+'@'+ACCT_MAIL;}
+function acctSay(t){ACC.msg=t;const el=$('#acmsg');if(el)el.textContent=t;PC.dirty=true;}
+function acctKeep(sess){ACC.sess=sess;ACC.sess.exp=Date.now()+((sess.expires_in||3600)-60)*1000;try{localStorage.setItem('lz-sess',sess.refresh_token);}catch(e){}}
+async function acctLoad(){const uid=ACC.sess&&ACC.sess.user&&ACC.sess.user.id;if(!uid)return;
+  const rows=await sbFetch('/rest/v1/profiles?id=eq.'+uid+'&select=username,stats,look');const pr=rows&&rows[0];if(!pr)throw new Error('No profile found for this account');
+  ACC.prof=pr;
+  // your name is your username now
+  myName=pr.username;nickEl.value=myName;nickEl.disabled=true;try{localStorage.setItem('gila-nick',myName);}catch(e){}
+  // stats: keep the higher of what this device and the account have, then save
+  const st=pr.stats||{};let up=false;for(const k of Object.keys(myStats)){const a=myStats[k]|0,b=st[k]|0;if(b>a)myStats[k]=b;if(a>b)up=true;}try{localStorage.setItem('gila-stats',JSON.stringify(myStats));}catch(e){}
+  // look: the account's colour and cosmetics win, if it has any
+  const lk=pr.look||{};if(typeof lk.col==='number')setMyCol(lk.col);else up=true;if(Array.isArray(lk.cos)){myCos=[clamp(lk.cos[0]|0,0,HATS.length-1),clamp(lk.cos[1]|0,0,ACCS.length-1)];saveCos(true);}else up=true;
+  if(up)acctDirty();acctPaint();}
+async function acctLogin(u,p){if(!sbOn())return acctSay('Accounts are not switched on yet');if(ACC.busy)return;u=(u||'').trim();
+  if(!acctOk(u))return acctSay('Usernames are 3 to 14 letters, numbers or _');if(!p)return acctSay('Type your password');
+  ACC.busy=true;acctSay('Logging in…');
+  try{const s=await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',anon:true,body:{email:acctMail(u),password:p}});acctKeep(s);await acctLoad();acctSay('Logged in as '+acctName());ACC.p='';const pe=$('#acpass');if(pe)pe.value='';}
+  catch(e){acctSay(/invalid/i.test(e.message)?'Wrong username or password':'Could not log in: '+e.message);}ACC.busy=false;acctPaint();}
+async function acctSignup(u,p){if(!sbOn())return acctSay('Accounts are not switched on yet');if(ACC.busy)return;u=(u||'').trim();
+  if(!acctOk(u))return acctSay('Usernames are 3 to 14 letters, numbers or _');if(!p||p.length<6)return acctSay('Passwords need at least 6 characters');
+  ACC.busy=true;acctSay('Creating your account…');
+  try{const t=await sbFetch('/rest/v1/profiles?username_lc=eq.'+encodeURIComponent(u.toLowerCase())+'&select=id',{anon:true});if(t&&t.length){ACC.busy=false;return acctSay('That username is taken');}
+    const s=await sbFetch('/auth/v1/signup',{method:'POST',anon:true,body:{email:acctMail(u),password:p,data:{username:u}}});
+    if(!s||!s.access_token){ACC.busy=false;return acctSay('Account made, but email confirmation is on. Turn off "Confirm email" in Supabase.');}
+    acctKeep(s);await acctLoad();acctDirty();acctSay('Welcome, '+acctName()+'! Your account is ready');ACC.p='';const pe=$('#acpass');if(pe)pe.value='';}
+  catch(e){acctSay(/already|registered|exists|duplicate|saving new user/i.test(e.message)?'That username is taken':'Could not sign up: '+e.message);}ACC.busy=false;acctPaint();}
+function acctLogout(){if(ACC.sess)sbFetch('/auth/v1/logout',{method:'POST'}).catch(()=>{});ACC.sess=null;ACC.prof=null;try{localStorage.removeItem('lz-sess');}catch(e){}nickEl.disabled=false;acctSay('Logged out. Playing as a guest');acctPaint();}
+async function acctRefresh(){let rt=ACC.sess&&ACC.sess.refresh_token;if(!rt){try{rt=localStorage.getItem('lz-sess');}catch(e){}}if(!rt||!sbOn())return;
+  try{const s=await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',anon:true,body:{refresh_token:rt}});acctKeep(s);if(!ACC.prof)await acctLoad();}
+  catch(e){if(e.status===400||e.status===401){ACC.sess=null;ACC.prof=null;try{localStorage.removeItem('lz-sess');}catch(_){}nickEl.disabled=false;acctPaint();}}}
+function acctDirty(){if(ACC&&ACC.prof){ACC.dirty=true;ACC.saveT=3;}}
+async function acctSave(){if(!ACC.sess||!ACC.prof)return;ACC.dirty=false;
+  try{await sbFetch('/rest/v1/profiles?id=eq.'+ACC.sess.user.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:{stats:myStats,look:{col:myCol,cos:myCos},updated_at:new Date().toISOString()}});}catch(e){ACC.dirty=true;ACC.saveT=20;}}
+function acctStep(dt){if(!sbOn())return;if(ACC.sess&&Date.now()>ACC.sess.exp&&!ACC.busy){ACC.sess.exp=Date.now()+30000;acctRefresh();}
+  if(ACC.dirty&&(ACC.saveT-=dt)<=0)acctSave();}
+// guests can't use a name that belongs to an account
+let nameChk=0;
+async function guestNameCheck(){if(!sbOn()||ACC.prof||!myName)return;const my=++nameChk,n=myName;
+  try{const t=await sbFetch('/rest/v1/profiles?username_lc=eq.'+encodeURIComponent(n.toLowerCase())+'&select=id',{anon:true});
+    if(my===nameChk&&t&&t.length&&!ACC.prof&&myName===n){myName='';nickEl.value='';try{localStorage.setItem('gila-nick','');}catch(e){}acctSay('"'+n+'" belongs to an account. Log in to use it, or pick another name');kbSay('"'+n+'" belongs to an account');}}catch(e){}}
+function acctPaint(){const box=$('#acct');if(!box)return;box.dataset.st=!sbOn()?'off':ACC.prof?'in':'out';const who=$('#acwho');if(who)who.textContent=ACC.prof?ACC.prof.username:'';PC.dirty=true;}
 // ---------- the VR menu: a small panel that floats in front of you ----------
 const VRM={open:false,mesh:null,cv:null,tex:null,hov:-1,items:[]};
 function vrMenuItems(){return [['Resume','resume'],[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
@@ -3810,7 +3900,7 @@ function frame(){
   if(state!=='menu')fingerStep(dt);
   backroomsStep();
   P.hands.forEach(h=>h.mesh.visible=state!=='menu'&&!dead&&!armGone(P.lost,h.side)&&!SAW()&&!(TH.pool&&P.it));fpArmsStep();
-  netStep(dt);voiceStep(dt);
+  netStep(dt);voiceStep(dt);acctStep(dt);
   for(const p of parts)p.immune-=dt;
   const k=1-Math.exp(-12*dt);
   if(lobby&&state==='desk'){lobbyMonStep(dt);}
