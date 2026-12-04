@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796420898';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796421112';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -4968,7 +4968,12 @@ function creepyHand(mat){const g=new THREE.Group(),M=SRR;const palm=new THREE.Me
   const wrap=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.085,0.1,14),M.sackD);wrap.rotation.x=Math.PI/2;wrap.position.z=0.12;g.add(wrap);
   for(let k=0;k<3;k++){const t=new THREE.Mesh(new THREE.TorusGeometry(0.08,0.007,5,16),M.thread);t.position.z=0.09+k*0.025;t.rotation.y=0.15*(k-1);g.add(t);}
   g.userData.fingers=fingers;return g;}
-function curlHand(h,grip,t,seed){if(!h||!h.userData.fingers)return;h.userData.fingers.forEach((f,i)=>{const tw=0.12*Math.sin(t*(3+i*0.7)+seed+i*1.3)*(Math.sin(t*0.9+i)>0.6?1:0.25);f.segs.forEach((s,k)=>{s.rotation.x=-(grip*(f.thumb?0.5:0.75+k*0.15))-tw;});});}
+function curlHand(h,grip,t,seed,twk){if(!h||!h.userData.fingers)return;twk=twk==null?1:twk;h.userData.fingers.forEach((f,i)=>{const tw=twk*0.12*Math.sin(t*(3+i*0.7)+seed+i*1.3)*(Math.sin(t*0.9+i)>0.6?1:0.25);f.segs.forEach((s,k)=>{s.rotation.x=-(grip*(f.thumb?0.5:0.75+k*0.15))-tw;});});}
+// where the curled fingers close: the middle of the finger loops, in the holder's space
+function gripCenter(hand,holder,grip){curlHand(hand,grip,0,0,0);let root=holder;while(root.parent)root=root.parent;root.updateMatrixWorld(true);const c=new V3(),p=new V3();let n=0;
+  for(const f of hand.userData.fingers){if(f.thumb)continue;for(const sg of f.segs){c.add(sg.getWorldPosition(p));n++;}const last=f.segs[f.segs.length-1];c.add(last.localToWorld(p.set(0,0,-0.1)));n++;}
+  c.multiplyScalar(1/n);return holder.worldToLocal(c);}
+function seatTool(tool,holder,center,gripLocal){tool.updateMatrix();const off=gripLocal.clone().applyQuaternion(tool.quaternion);tool.position.copy(center).sub(off);}
 function rrMitten(mat){const g=new THREE.Group();const palm=new THREE.Mesh(new THREE.SphereGeometry(0.14,20,16),mat);palm.scale.set(1,0.8,1.15);g.add(palm);
   const th=new THREE.Mesh(new THREE.SphereGeometry(0.065,14,12),mat);th.scale.set(1,1,1.3);th.position.set(0.1,0.03,-0.06);g.add(th);
   const cuff=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.12,0.07,18),SRR.sackD);cuff.rotation.x=Math.PI/2;cuff.position.z=0.15;g.add(cuff);rrStitch(g,[new V3(-0.1,0.02,0.15),new V3(0,0.11,0.15),new V3(0.1,0.02,0.15)],0.03);return g;}
@@ -5021,14 +5026,15 @@ function buildStitcherRR(){const g=new THREE.Group(),M=SRR,u={rr:true};
      else{const s=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.3,6),M.steel);it.add(s);const h=new THREE.Mesh(new THREE.SphereGeometry(0.04,12,10),mats[k%5]);h.position.y=0.15;it.add(h);it.rotation.z=0.6;}
      it.userData.a=a;}}
   // floating mitten hands holding the needle and the scissors
-  const hands=[-1,1].map(s=>{const h=new THREE.Group();h.scale.setScalar(1.5);h.position.set(s*0.75,1.55,0.35);root.add(h);const mt=creepyHand(M.sack);mt.rotation.y=Math.PI;if(s<0)mt.scale.x=-1;h.add(mt);return {g:h,s,mt};});u.hands=hands;
-  {const nd=new THREE.Group();nd.position.set(0,-0.02,0.05);nd.rotation.set(0.25,Math.PI,0);hands[0].g.add(nd);const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.016,1.0,16),M.steel);sh.rotation.x=-Math.PI/2;sh.position.z=-0.5;nd.add(sh);
+  const hands=[-1,1].map(s=>{const h=new THREE.Group();h.scale.setScalar(1.5);h.position.set(s*0.75,1.55,0.35);root.add(h);const mt=creepyHand(M.sack);mt.rotation.set(0,s>0?Math.PI/2:-Math.PI/2,0);if(s<0)mt.scale.x=-1;mt.position.set(-s*0.02,0.1,0);h.add(mt);return {g:h,s,mt};});u.hands=hands;
+  {const nd=new THREE.Group();nd.position.set(0.17,-0.01,0.08);nd.rotation.set(0.1,Math.PI,0);hands[0].g.add(nd);const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.035,0.016,1.0,16),M.steel);sh.rotation.x=-Math.PI/2;sh.position.z=-0.5;nd.add(sh);
    const tp=new THREE.Mesh(new THREE.ConeGeometry(0.016,0.16,14),M.steel);tp.rotation.x=-Math.PI/2;tp.position.z=-1.08;nd.add(tp);const ey=new THREE.Mesh(new THREE.TorusGeometry(0.035,0.012,8,18),M.steel);ey.scale.y=1.8;ey.rotation.y=Math.PI/2;ey.position.z=0.06;nd.add(ey);
    const th=wireTube([new V3(0,0,0.06),new V3(0.05,-0.15,0.15),new V3(0.02,-0.4,0.12),new V3(-0.04,-0.6,0.0)],0.012,M.red,20);nd.add(th);u.needle=nd;}
-  {const sc=new THREE.Group();sc.position.set(0,-0.02,0.05);sc.rotation.set(0.2,Math.PI,0);hands[1].g.add(sc);u.blades=[];for(const s of [-1,1]){const b=new THREE.Group();b.position.z=-0.12;sc.add(b);const bl=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.018,0.75),M.steel);bl.geometry.translate(s*0.018,0,-0.37);
+  {const sc=new THREE.Group();sc.position.set(-0.17,-0.01,0.12);sc.rotation.set(0.1,Math.PI,Math.PI/2);hands[1].g.add(sc);u.blades=[];for(const s of [-1,1]){const b=new THREE.Group();b.position.z=-0.12;sc.add(b);const bl=new THREE.Mesh(new THREE.BoxGeometry(0.07,0.018,0.75),M.steel);bl.geometry.translate(s*0.018,0,-0.37);
      const pa=bl.geometry.attributes.position;for(let i=0;i<pa.count;i++){const z=pa.getZ(i);if(z<-0.5)pa.setX(i,pa.getX(i)*(1+(z+0.5)*3.6));}bl.geometry.computeVertexNormals();b.add(bl);
      const ring=new THREE.Mesh(new THREE.TorusGeometry(0.07,0.02,10,22),M.red);ring.rotation.x=Math.PI/2;ring.position.set(s*0.07,0,0.1);b.add(ring);u.blades.push(b);}
    const pv=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.03,0.05,14),M.gold);pv.position.z=-0.12;sc.add(pv);u.sc=sc;}
+  seatTool(u.needle,hands[0].g,gripCenter(hands[0].mt,hands[0].g,1.22),new V3(0,0,-0.12));seatTool(u.sc,hands[1].g,gripCenter(hands[1].mt,hands[1].g,1.22),new V3(0,0,0.0));
   u.wires=eyeWires(g,body,{black:M.thread,red:M.sackD,blue:M.thread,yellow:M.sack,dark:M.sackD,steel:M.steel},{n:MAXQ?14:10,noEnds:true,len:1.25,thick:0.8,anc:(i,a)=>new V3(Math.cos(a)*0.28,-0.42+0.12*Math.sin(i*1.9),Math.sin(a)*0.22-0.12)});
   u.fluff=[];u.fluffT=0;u.tears=[new V3(0.48,0.05,0.05),new V3(-0.35,-0.3,-0.2),new V3(0.1,-0.5,-0.25)];
   for(const t of u.tears){const tg=new THREE.Group();tg.position.copy(t);tg.lookAt(t.clone().multiplyScalar(3));body.add(tg);const h=new THREE.Mesh(new THREE.CircleGeometry(0.07,12),M.dark);h.position.z=0.01;tg.add(h);for(let k=0;k<3;k++){const f=new THREE.Mesh(new THREE.SphereGeometry(0.045,10,8),M.white);f.position.set((k-1)*0.03,Math.sin(k)*0.02,0.03);tg.add(f);}}
@@ -5049,7 +5055,7 @@ function animStitcherRR(g,dt,t,moving,attack){const u=g.userData,sp=moving?1:0,w
   R.g.position.set(0.85,1.5+0.06*Math.sin(t*2.2+1)+0.05*Math.sin(w+Math.PI)*sp,0.35+0.25*Math.sin(w)*sp+(attack?0.5:0));R.g.rotation.set(-0.1,-0.15,-0.1*Math.sin(t*1.5));
   const sn=attack?Math.abs(Math.sin(t*9)):(t%3.1<0.5?Math.abs(Math.sin(t*12)):0.12);u.blades[0].rotation.y=0.45*sn;u.blades[1].rotation.y=-0.45*sn;
   u.shadow.scale.setScalar(1-0.08*Math.sin(t*2));
-  eyeWiresStep(g,u,dt);u.hands.forEach((H,k)=>curlHand(H.mt,attack?1.1:0.85,t,k*2));if(u.rags)u.rags.forEach((r,k)=>{r.rotation.x=0.1+0.3*Math.sin(t*3+k*1.7)*(moving?1:0.35)+(moving?0.35:0);});
+  eyeWiresStep(g,u,dt);u.hands.forEach((H,k)=>curlHand(H.mt,attack?1.32:1.22,t,k*2,0.35));if(u.rags)u.rags.forEach((r,k)=>{r.rotation.x=0.1+0.3*Math.sin(t*3+k*1.7)*(moving?1:0.35)+(moving?0.35:0);});
   // stuffing: tufts pop out of the tears and fall, bounce and settle, then fade
   u.fluffT-=dt;const par=g.parent;if(par&&u.fluffT<=0){u.fluffT=(moving?0.25:0.7)*(0.6+Math.random()*0.8);const tr=u.tears[Math.floor(Math.random()*u.tears.length)],p=tr.clone();u.body.localToWorld(p);const f=new THREE.Mesh(STF_G,SRR.white);f.scale.setScalar(0.6+Math.random()*0.8);f.position.copy(p);par.add(f);
     const dir=tr.clone().normalize().applyQuaternion(g.quaternion);u.fluff.push({m:f,v:dir.multiplyScalar(0.8+Math.random()).add(_t.set((Math.random()-0.5)*0.5,0.4,(Math.random()-0.5)*0.5)),t:0,spin:(Math.random()-0.5)*6});if(u.fluff.length>40){const o=u.fluff.shift();o.m.parent&&o.m.parent.remove(o.m);}}
@@ -5076,17 +5082,17 @@ function placeStitch(m,dt){if(!m||m===P){if(STV.g)STV.g.visible=false;return;}
 const SFP={g:[],built:false};
 function stitchFpStep(dt){const on=STITCH()&&alive(P)&&state==='desk';if(!on&&!SFP.built)return;
   if(!SFP.built){SFP.built=true;const M=STITCH_MAT;
-    {const g=new THREE.Group();{const mt=creepyHand(SRR.sack);mt.scale.setScalar(0.85);mt.position.z=0.06;g.add(mt);g.userData.hand=mt;}
+    {const g=new THREE.Group();{const mt=creepyHand(SRR.sack);mt.scale.set(-0.85,0.85,0.85);mt.rotation.y=-Math.PI/2;mt.position.set(-0.16,0.085,0.05);g.add(mt);g.userData.hand=mt;}
      const nd=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.008,0.75,12),M.steel);nd.rotation.x=-Math.PI/2;nd.position.z=-0.36;g.add(nd);const tp=new THREE.Mesh(new THREE.ConeGeometry(0.008,0.12,10),M.steel);tp.rotation.x=-Math.PI/2;tp.position.z=-0.79;g.add(tp);
-     const th=wireTube([new V3(0,0,0.02),new V3(0.04,-0.08,0.08),new V3(0.02,-0.22,0.12),new V3(-0.03,-0.38,0.1)],0.006,M.red,16);g.add(th);g.userData.th=th;g.visible=false;scene.add(g);SFP.g.push(g);}
-    {const g=new THREE.Group();{const mt=creepyHand(SRR.sack);mt.scale.setScalar(0.85);mt.position.z=0.06;g.add(mt);g.userData.hand=mt;}
+     const th=wireTube([new V3(0,0,0.02),new V3(0.04,-0.08,0.08),new V3(0.02,-0.22,0.12),new V3(-0.03,-0.38,0.1)],0.006,M.red,16);g.add(th);g.userData.th=th;{const mt=g.userData.hand,c=gripCenter(mt,g,1.22);mt.position.add(new V3(0,0,-0.06).sub(c));}g.visible=false;scene.add(g);SFP.g.push(g);}
+    {const g=new THREE.Group();{const mt=creepyHand(SRR.sack);mt.scale.setScalar(0.85);mt.rotation.y=Math.PI/2;mt.position.set(0.16,0.085,0.05);g.add(mt);g.userData.hand=mt;}
      const bl=[];for(const s of [-1,1]){const b=new THREE.Group();g.add(b);const m=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.012,0.5),M.steel);m.geometry.translate(s*0.008,0,-0.25);const pa=m.geometry.attributes.position;for(let i=0;i<pa.count;i++){const z=pa.getZ(i);if(z<-0.35)pa.setX(i,pa.getX(i)*(1+(z+0.35)*5));}m.geometry.computeVertexNormals();b.add(m);bl.push(b);}
-     const pv=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.04,10),M.gold);g.add(pv);g.userData.bl=bl;g.visible=false;scene.add(g);SFP.g.push(g);}}
+     const pv=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.04,10),M.gold);g.add(pv);g.userData.bl=bl;{const mt=g.userData.hand,c=gripCenter(mt,g,1.22);mt.position.add(new V3(0,0,-0.06).sub(c));}g.visible=false;scene.add(g);SFP.g.push(g);}}
   const tt=performance.now()/1000;
   for(let i=0;i<2;i++){const h=P.hands[i],G=SFP.g[h&&h.side<0?0:1];if(!h)continue;G.visible=on&&!armGone(P.lost,h.side);if(!G.visible)continue;
     G.position.copy(h.mesh.position);G.quaternion.copy(h.mesh.quaternion);const st=Math.max(0,h.strikeT||0),hit=st>0?Math.sin(Math.min(1,st/0.38)*Math.PI):0;
     if(!XR.on){camera.getWorldQuaternion(_cq);G.quaternion.copy(_cq);G.position.add(_t.set(-h.side*0.02,0.12,-0.05).applyQuaternion(_cq));G.rotateX(0.12+hit*-0.25);G.rotateY(h.side*0.12);}
-    curlHand(G.userData.hand,hit>0?1.15:0.85,tt,i*2);
+    curlHand(G.userData.hand,hit>0?1.32:1.22,tt,i*2,0.35);
     if(h.side<0){const stab=stabAnim>0?Math.sin((1-stabAnim/0.4)*Math.PI):0;G.translateZ(-stab*0.45);G.rotateZ(0.1*Math.sin(tt*1.3));G.userData.th.rotation.z=0.2*Math.sin(tt*2);}
     else{const sn=hit>0?Math.abs(Math.sin(tt*30)):0.12+0.05*Math.sin(tt*2);G.userData.bl[0].rotation.y=sn*0.45;G.userData.bl[1].rotation.y=-sn*0.45;}}}
 let stabAnim=0;
