@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796359872';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796359995';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -102,6 +102,8 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 #goo{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 55%,rgba(255,122,47,0),rgba(255,122,47,.55));opacity:0;transition:opacity .4s}
 #zaw{position:fixed;inset:0;pointer-events:none;background:rgba(70,80,150,.28);-webkit-backdrop-filter:grayscale(.85) contrast(1.1);backdrop-filter:grayscale(.85) contrast(1.1);opacity:0;transition:opacity .25s}
 #banner.big{font-size:clamp(40px,10vw,96px);color:#ffd04a;top:30%;letter-spacing:2px}
+#wrongway{position:fixed;left:50%;top:30%;transform:translateX(-50%);display:none;z-index:7;pointer-events:none;background:rgba(120,0,10,.85);color:#fff3d6;font:400 clamp(26px,6vw,44px) Bungee,Impact,sans-serif;padding:10px 26px;border-radius:14px;text-align:center;animation:wwb .5s steps(2) infinite}
+#wrongway small{display:block;font:600 16px Rubik,sans-serif;margin-top:4px}@keyframes wwb{50%{opacity:.55}}
 #tmenu{right:14px;top:12px;width:52px;height:52px;border-radius:12px;background:rgba(43,18,11,.6);color:#f2c891;font-size:22px}
 #rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:#2b120b;font:400 22px Bungee,sans-serif;color:#f2c891}
 @media(pointer:coarse) and (orientation:portrait){body.playing #rot{display:grid}}
@@ -112,7 +114,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 </head>
 <body>
 <div id="vig"></div><div id="goo"></div><div id="blood"></div><div id="eyeL" class="eyeh"></div><div id="eyeR" class="eyeh"></div><div id="blind"></div><div id="zaw"></div><div id="stone"></div><div id="bscreen"></div><div id="lids"></div><div id="wardrobe"><h2>Wardrobe</h2><p>Try on a look. It saves on this device and other players see it.</p><h3>Hats</h3><div class="wd" id="wd-hat"></div><h3>Accessories</h3><div class="wd" id="wd-acc"></div><h3>Colour</h3><div class="wd" id="wd-col"></div><p class="wdtip">Check the mirror on the east wall to see yourself.</p><button id="wd-close">Done</button></div><div id="rage"></div><div id="blinkui"><span id="blinktx">Eyes</span><div class="bar"><div class="fill" id="blinkfill"></div></div></div>
-<div id="hud"><div class="t" id="htime">2:00</div><div id="hstat">Get ready</div><div id="hgear"></div></div>
+<div id="wrongway">&#8635; WRONG WAY<small>The lizards are behind you. Turn around!</small></div><div id="hud"><div class="t" id="htime">2:00</div><div id="hstat">Get ready</div><div id="hgear"></div></div>
 <div id="banner"></div><div id="heart" aria-live="polite"><button id="hbtn" aria-label="Pump your heart"><span id="hring"></span><span id="hicon">&#10084;</span></button><div id="hlbl">Press H on the beat</div><div id="hbar"><i></i></div></div><div id="xhair" aria-hidden="true"></div>
 <div id="hint">WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu</div>
 <div id="touch"><div id="stick"><div id="knob"></div></div><button class="tb" id="tjump">Jump</button><button class="tb" id="tshoot">Shoot</button><button class="tb" id="tspirit">Dash</button><button class="tb" id="tstop">Tail</button><button class="tb" id="tgrab">Grab</button><button class="tb" id="tcat">Cat</button><button class="tb" id="tblink">Blink</button><button class="tb" id="tmode">Start</button><button class="tb" id="twd">Wardrobe</button><button class="tb" id="tmenu" aria-label="Menu">&#9776;</button></div>
@@ -3277,7 +3279,19 @@ function octoPlayerStep(dt){screechStep(dt);octoCD-=dt;octoBurstT-=dt;octoBurstC
   if(_t.lengthSq()>1)_t.normalize();_t.applyAxisAngle(UP,moveYaw());const busy=OCTO.grabV&&OCTO.grabV.grab;
   ECHO.heardT=(ECHO.heardT||0)-dt;const sp=busy?0:octoBurstT>0?16:ECHO.heardT>0?14:run?9:6,k=1-Math.exp(-(ECHO.heardT>0?6:3.5)*dt);P.vel.x+=(_t.x*sp-P.vel.x)*k;P.vel.z+=(_t.z*sp-P.vel.z)*k;P.vel.y=0;
   P.pos.x=clamp(P.pos.x+P.vel.x*dt,-POOL.w/2+0.7,POOL.w/2-0.7);P.pos.z=clamp(P.pos.z+P.vel.z*dt,POOL.z1+0.8,POOL.z0-0.8);P.pos.y=-0.35;
-  rig.position.set(P.pos.x,-0.55,P.pos.z);P.hands.forEach(h=>{h.world.set(0,-50,0);h.mesh.position.copy(h.world);});}
+  rig.position.set(P.pos.x,-0.55,P.pos.z);P.hands.forEach(h=>{h.world.set(0,-50,0);h.mesh.position.copy(h.world);});wrongWayStep(dt);}
+// the blind octopus can't see which way it's going: swimming back toward the start (away from the lizards and the exit) sets off a warning
+const WRONG={t:0,on:false,beep:0,spr:null};
+function wrongWayStep(dt){const back=P.vel.z>1.5&&P.pos.z<POOL.z0-3;WRONG.t=back?Math.min(WRONG.t+dt,2):Math.max(WRONG.t-dt*2,0);
+  const on=WRONG.t>0.45;WRONG.on=on;
+  if(on&&(WRONG.beep-=dt)<=0){WRONG.beep=1.1;if(ac){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='square';o.frequency.setValueAtTime(330,t);o.frequency.setValueAtTime(247,t+0.12);g.gain.setValueAtTime(0.06,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.3);o.connect(g).connect(ac.destination);o.start();o.stop(t+0.32);}
+    if(XR.on){gtBuzz(0,0.6,120);gtBuzz(1,0.6,120);}}
+  if(!on)WRONG.beep=0;wrongWayShow(on);}
+function wrongWayShow(on){const el=$('#wrongway');if(el)el.style.display=on&&!XR.on?'block':'none';
+  if(on&&XR.on&&!WRONG.spr){const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='rgba(120,0,10,0.85)';x.fillRect(0,0,512,128);x.fillStyle='#fff3d6';x.textAlign='center';
+    x.font='bold 46px sans-serif';x.fillText('\u21BB WRONG WAY',256,56);x.font='26px sans-serif';x.fillText('The lizards are behind you. Turn around!',256,100);
+    WRONG.spr=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),fog:false,depthTest:false,transparent:true}));WRONG.spr.renderOrder=999;WRONG.spr.scale.set(0.5,0.125,1);WRONG.spr.position.set(0,-0.12,-0.8);camera.add(WRONG.spr);}
+  if(WRONG.spr)WRONG.spr.visible=on&&XR.on&&Math.sin(performance.now()/160)>-0.6;}
 function octoTryGrab(){if(octoCD>0||(OCTO.grabV&&OCTO.grabV.grab)||roundOver)return;let v=null,bd=3.2;
   echoPulse(P.pos.x-Math.sin(yaw)*1.6,P.pos.z-Math.cos(yaw)*1.6,3.5,'swing');
   for(const p of parts){if(p.it||!alive(p)||p.grab||poolDone(p))continue;const d=Math.hypot(p.pos.x-P.pos.x,p.pos.z-P.pos.z);if(d<bd){bd=d;v=p;}}
@@ -3784,7 +3798,7 @@ function frame(){
     headEase(r,dt);r.g.visible=!r.it||rg;if(!r.it||rg){placeLizard(r,dt);if(rg)r.g.position.y+=0.32*1.1;}r.hm.color.setHex(r.col||0xe9c79a).multiplyScalar(0.88);const vrMon=r.it&&!rg&&r.vr&&!(TH.pool&&!lobby);if(vrMon){r.hm.color.setHex(r.mt===2?FISH_SKIN:r.mt===3?0xb8ab96:r.mt===4?0xcfc0ad:0x2fa7b8);}r.hands.forEach((h,i)=>{h.scale.setScalar(vrMon?2.2:1);h.visible=((!r.it||rg)&&alive(r)&&!armGone(r.lost|0,i?1:-1))||vrMon;const tip=h.visible&&!vrMon?armIK(r,i,r.handPos[i]):null;if(tip)h.position.copy(tip);else h.position.lerp(r.handPos[i],k*1.5>1?1:k*1.5);});
   }
   weaponStep(dt);
-  if(TH.pool&&!lobby)poolStep(dt);else poolOff();
+  if(TH.pool&&!lobby)poolStep(dt);else poolOff();if(!(state==='desk'&&TH.pool&&!lobby&&P.it&&!P.grab)&&WRONG.on){WRONG.on=false;WRONG.t=0;wrongWayShow(false);}
   if(shakeT>0){shakeT-=dt;if(state==='desk')camera.rotation.z=Math.sin(shakeT*90)*0.03*shakeT/0.35;}else if(state==='desk')camera.rotation.z=0;
   if(state==='desk'&&alive(P))fpAnim(dt);xrHands();
   bloodyT-=dt;{const k=gore&&bloodyT>0?Math.min(1,bloodyT/3)*0.75:0;if(!P.it)handMat.color.setHex(lizHandCol());if(P.it){handMat.color.setHex(MONHAND()).lerp(_bc.setHex(0x8a0a12),k*0.5);handClawM.color.setHex(RG()?RUST_METAL:0xf3ead2).lerp(_bc.setHex(0x9a0e16),k);}MON.bone.color.setHex(0xf3ead2).lerp(_bc.setHex(0x9a0e16),k);}
