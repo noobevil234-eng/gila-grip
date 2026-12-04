@@ -13,23 +13,28 @@
   "navigationDividerColorDark": "#000000",
   "backgroundColor": "#000000",
   "enableNotifications": false,
-  "startUrl": "/gila-grip/",
-  "iconUrl": "https://noobevil234-eng.github.io/gila-grip/icon-512.png",
-  "maskableIconUrl": "https://noobevil234-eng.github.io/gila-grip/icon-512.png",
+  "startUrl": "/",
+  "iconUrl": "https://noobevil234-eng.github.io/icon-512.png",
+  "maskableIconUrl": "https://noobevil234-eng.github.io/icon-512.png",
   "splashScreenFadeOutDuration": 300,
-  "signingKey": { "path": "./android.keystore", "alias": "android" },
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "android"
+  },
   "appVersionName": "1",
   "appVersionCode": 1,
   "shortcuts": [],
   "generatorApp": "bubblewrap-cli",
-  "webManifestUrl": "https://noobevil234-eng.github.io/gila-grip/manifest.webmanifest",
+  "webManifestUrl": "https://noobevil234-eng.github.io/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
-  "alphaDependencies": { "enabled": false },
+  "alphaDependencies": {
+    "enabled": false
+  },
   "enableSiteSettingsShortcut": true,
   "isChromeOSOnly": false,
   "isMetaQuest": true,
-  "horizonOSAppMode": "2D",
-  "fullScopeUrl": "https://noobevil234-eng.github.io/gila-grip/",
+  "horizonOSAppMode": "immersive",
+  "fullScopeUrl": "https://noobevil234-eng.github.io/",
   "minSdkVersion": 23
 }

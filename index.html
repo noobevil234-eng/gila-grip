@@ -6,8 +6,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lizar</title>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
-<script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh */
-(function(){var B='1796358075';try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){u.searchParams.set('v',j.b);location.replace(u.toString());}}}).catch(function(){});}catch(e){}})();</script>
+<script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
+   LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
+window.LZ_VER=new Promise(function(done){var B='1796358775';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -3581,12 +3582,13 @@ vrBtn.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%)
 document.body.appendChild(vrBtn);
 // On a Quest where this page can't start VR itself (the installed Quest app runs as a flat window), the button
 // opens the game in the Quest Browser instead, where Enter VR works.
-const SITE_URL='https://noobevil234-eng.github.io/gila-grip/';
+const SITE_URL='https://noobevil234-eng.github.io/';
 const ON_QUEST=/OculusBrowser|Quest|Horizon/i.test(navigator.userAgent),IN_APP=matchMedia('(display-mode: standalone)').matches||typeof window.getDigitalGoodsService==='function';
 let vrHandoff=false;
 function vrOffer(ok){if(ok){vrBtn.style.display='block';
     // inside an immersive Quest app: go straight into VR, the app icon tap counts as the click
-    if(typeof window.getDigitalGoodsService==='function')setTimeout(()=>vrBtn.onclick(),600);return;}
+    // (waits for the newest-version check first, so a reload can't throw you out of VR)
+    if(ON_QUEST&&IN_APP)Promise.resolve(window.LZ_VER).then(()=>setTimeout(()=>{if(!XR.on)vrBtn.onclick();},400));return;}
   if(ON_QUEST&&IN_APP&&!/claude\.ai|claudeusercontent/.test(location.host)){vrHandoff=true;vrBtn.textContent='Play in VR';vrBtn.style.display='block';}}
 try{if(navigator.xr&&navigator.xr.isSessionSupported)Promise.resolve(navigator.xr.isSessionSupported('immersive-vr')).then(vrOffer).catch(()=>vrOffer(false));else vrOffer(false);}catch(e){vrOffer(false);}
 vrBtn.onclick=async()=>{

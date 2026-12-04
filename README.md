@@ -2,7 +2,7 @@
 
 A lizard monster-hunt game in one HTML file. Play on desktop (WASD + mouse) or phone (on-screen stick).
 
-Play: https://noobevil234-eng.github.io/gila-grip/
+Play: https://noobevil234-eng.github.io/
 
 - Random public lobbies of up to 30 players (type a 5-letter code on the lobby computer's keyboard to meet friends).
 - **VR on Meta Quest:** open this page in the Quest Browser and tap **Enter VR** at the top. Left stick moves, right stick turns, A jumps, triggers attack, B is the special move.

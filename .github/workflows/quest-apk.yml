@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'quest-apk/**', '.github/workflows/quest-apk.yml']
+    paths: ['quest-apk/**', '.github/workflows/quest-apk.yml']
 permissions:
   contents: write
 jobs:
@@ -26,7 +26,7 @@ jobs:
       - name: Check the website (the app loads the game from it)
         run: |
           for i in $(seq 1 20); do
-            if curl -sfI https://noobevil234-eng.github.io/gila-grip/ > /dev/null; then echo "site is live"; exit 0; fi
+            if curl -sfI https://noobevil234-eng.github.io/ > /dev/null; then echo "site is live"; exit 0; fi
             echo "waiting for the site..."; sleep 15
           done
           echo "::warning::The website isn't up yet. The app is built anyway, but it needs the site to be on (Settings > Pages)."
@@ -59,6 +59,19 @@ jobs:
           if [ ! -f android.keystore ]; then
             keytool -genkeypair -keystore android.keystore -alias android -keyalg RSA -keysize 2048 -validity 10000 \
               -storepass "$BUBBLEWRAP_KEYSTORE_PASSWORD" -keypass "$BUBBLEWRAP_KEY_PASSWORD" -dname "CN=Lizar, O=Lizar, C=US"
+          fi
+      # Quest only launches a VR app if the website vouches for it: publish the key's fingerprint at /.well-known/assetlinks.json
+      - name: Publish the app's Digital Asset Link
+        run: |
+          FP=$(keytool -list -v -keystore quest-apk/android.keystore -alias android -storepass "$BUBBLEWRAP_KEYSTORE_PASSWORD" | grep -m1 'SHA256:' | awk '{print $2}')
+          PKG=$(jq -r .packageId quest-apk/twa-manifest.json)
+          echo "Fingerprint: $FP"
+          mkdir -p .well-known
+          printf '[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"%s","sha256_cert_fingerprints":["%s"]}}]\n' "$PKG" "$FP" > .well-known/assetlinks.json
+          cat .well-known/assetlinks.json
+          if [ -n "$(git status --porcelain .well-known)" ]; then
+            git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .well-known/assetlinks.json && git commit -m "Publish the Quest app's asset link" && git push
           fi
       - name: Version number
         working-directory: quest-apk
