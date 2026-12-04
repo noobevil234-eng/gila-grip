@@ -3,6 +3,9 @@
 name: Build Quest APK
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html', 'quest-apk/**', '.github/workflows/quest-apk.yml']
 permissions:
   contents: write
 jobs:
@@ -20,6 +23,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Wait for the website to be updated (GitHub Pages)
+        run: |
+          for i in $(seq 1 40); do
+            if curl -sfI https://noobevil234-eng.github.io/gila-grip/icon-512.png > /dev/null; then echo "site is live"; exit 0; fi
+            echo "waiting for the site..."; sleep 15
+          done
+          echo "the site never showed the app icon"; exit 1
       - name: Install Meta Quest Bubblewrap
         run: npm install --global @meta-quest/bubblewrap-cli
       - name: Point Bubblewrap at the JDK and Android SDK
