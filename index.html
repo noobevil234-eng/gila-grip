@@ -17,6 +17,13 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif}
 canvas{display:block}
+#title{position:fixed;inset:0;z-index:40;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:70px 16px max(6vh,24px)}
+#title .tlogo{font:400 clamp(56px,13vw,124px)/1 Bungee,Impact,sans-serif;color:#f2c891;-webkit-text-stroke:3px #3d1a10;text-shadow:0 6px 0 #3d1a10,0 12px 26px rgba(0,0,0,.45);letter-spacing:.02em}
+#title .tbot{display:flex;flex-direction:column;align-items:center;gap:12px}
+#tplay{pointer-events:auto;font:400 clamp(30px,6.5vw,46px) Bungee,Impact,sans-serif;padding:14px 58px;border-radius:999px;border:4px solid #3d1a10;background:#ff7a2f;color:#fff3d6;box-shadow:0 8px 0 #3d1a10,0 16px 30px rgba(0,0,0,.45);cursor:pointer;animation:tpulse 1.6s ease-in-out infinite}
+#tplay:active{transform:translateY(4px);box-shadow:0 4px 0 #3d1a10}
+@keyframes tpulse{50%{transform:scale(1.05)}}
+#tset{pointer-events:auto;background:rgba(43,18,11,.55);border:0;border-radius:12px;padding:8px 16px;color:#fff3d6;font:600 16px system-ui,sans-serif;cursor:pointer}
 #menu{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:radial-gradient(ellipse at center,rgba(43,18,11,.35),rgba(43,18,11,.8))}
 .sign{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;background:#3d1a10;border:3px solid #7a3a22;border-radius:18px;padding:clamp(18px,4vw,32px);box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 2px 0 rgba(255,210,160,.15)}
 h1{font:400 clamp(36px,8vw,52px)/1.05 Bungee,Impact,sans-serif;margin:0 0 6px;color:var(--sand);text-wrap:balance}
@@ -103,7 +110,8 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 <div id="hint">WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu</div>
 <div id="touch"><div id="stick"><div id="knob"></div></div><button class="tb" id="tjump">Jump</button><button class="tb" id="tshoot">Shoot</button><button class="tb" id="tspirit">Dash</button><button class="tb" id="tstop">Tail</button><button class="tb" id="tcat">Cat</button><button class="tb" id="tblink">Blink</button><button class="tb" id="tmode">Start</button><button class="tb" id="twd">Wardrobe</button><button class="tb" id="tmenu" aria-label="Menu">&#9776;</button></div>
 <div id="rot">Turn your phone sideways to play</div>
-<div id="menu">
+<div id="title"><div class="tlogo">LIZAR</div><div class="tbot"><button id="tplay" type="button">&#9654; PLAY</button><button id="tset" type="button">Settings</button></div></div>
+<div id="menu" style="display:none">
   <div class="sign">
     <h1>Lizar</h1>
     <p class="sub">You're a desert lizard that walks around on its back legs like a person. Each round one player becomes the monster, a towering clay raptor that walks, runs and rips. Everyone else runs for it and tries to keep their head until the timer runs out.</p>
@@ -3261,6 +3269,15 @@ function applyCos(L,cos){if(!L||!L.body)return;const key=cos[0]+','+cos[1];if(L.
 function cosStep(dt){const t=performance.now()/1000;for(const L of [selfLiz,...bots,...remotes.values(),...lobbyPeers.values()]){const s=L&&L.hatM&&L.hatM.userData.spin;if(s)s.rotation.y=t*12;}}
 // your own body, visible only in the mirror (layer 1)
 const selfLiz=(()=>{const L=makeLizard(0x2fbf6a,31);L.g.traverse(o=>o.layers.set(1));Object.assign(L,{id:'self',isR:true,isP:false,pos:new V3(),vel:new V3(),yaw:0,onGround:true,lost:0});L.g.visible=false;return L;})();
+const TITLE=(()=>{const L=makeLizard(myColor(),17);Object.assign(L,{id:'title',isR:true,isP:false,pos:new V3(),vel:new V3(),yaw:0,onGround:true,lost:0,name:''});L.g.visible=false;return {on:true,L,col:-1,t:0};})();
+function titleHide(){TITLE.on=false;TITLE.L.g.visible=false;$('#title').style.display='none';}
+$('#tplay').onclick=()=>{titleHide();$('#bdesk').click();};
+$('#tset').onclick=()=>{titleHide();$('#menu').style.display='grid';};
+function titleStep(dt){const L=TITLE.L;if(!TITLE.on||state!=='menu'){L.g.visible=false;return;}
+  if(TITLE.col!==myColor()){TITLE.col=myColor();recolorLizard(L,TITLE.col);}applyCos(L,myCos);
+  TITLE.t+=dt;const fx=-Math.sin(menuYaw),fz=-Math.cos(menuYaw),x=rig.position.x+fx*3.1,z=rig.position.z+fz*3.1;
+  rig.position.y=(TH.pool?0.4:groundH(rig.position.x,rig.position.z))+1.15;camera.rotation.set(-0.06,0,0);
+  L.pos.set(x,(TH.pool?0.4:groundH(x,z))+0.32,z);L.vel.set(0,0,0);L.onGround=true;L.yaw=menuYaw+Math.PI+0.35*Math.sin(TITLE.t*0.6);L.g.visible=true;placeLizard(L,dt);}
 function selfLizStep(dt){const on=lobby&&state==='desk';selfLiz.g.visible=on;if(!on)return;if(selfLiz.col!==myColor())recolorLizard(selfLiz,myColor());applyCos(selfLiz,myCos);selfLiz.g.traverse(o=>o.layers.set(1));
   selfLiz.pos.set(P.pos.x,P.pos.y-0.45,P.pos.z);selfLiz.vel.copy(P.vel);selfLiz.onGround=Math.abs(P.vel.y)<1;selfLiz.yaw=camYaw();placeLizard(selfLiz,dt);P.hands.forEach((h,i)=>{if(h.mesh.visible)armIK(selfLiz,i,h.world);});}
 // the mirror: a second camera looks out of the glass and its picture is flipped like a reflection
@@ -3502,7 +3519,7 @@ document.body.appendChild(vrBtn);
 try{if(navigator.xr&&navigator.xr.isSessionSupported)Promise.resolve(navigator.xr.isSessionSupported('immersive-vr')).then(ok=>{if(ok)vrBtn.style.display='block';}).catch(()=>{});}catch(e){}
 vrBtn.onclick=async()=>{
   if(XR.on){const se=renderer.xr.getSession();if(se)se.end();return;}
-  audioOn();if(state==='menu')$('#bdesk').click();
+  audioOn();if(state==='menu'){titleHide();$('#bdesk').click();}
   try{const se=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(se);xrStart(se);}
   catch(e){vrBtn.textContent="VR didn't start: "+((e&&e.message)||'not allowed here').slice(0,60);setTimeout(()=>vrBtn.textContent='Enter VR',4000);}
 };
@@ -3553,7 +3570,7 @@ function frame(){
   const dt=Math.min(clock.getDelta(),0.05);xrStep(dt);
   const frz=meFrozen(),dead=state!=='menu'&&!alive(P);
   if(state==='desk'&&!frz&&!dead&&!P.grab){if(P.it&&!RG())deskLook(dt);else desktopHands(dt);}
-  if(state==='menu'){menuYaw+=dt*0.06;const mx=Math.sin(menuYaw)*24,mz=Math.cos(menuYaw)*24;rig.position.set(mx,TH.pool?3.5:groundH(mx,mz)+2.6,mz);rig.rotation.y=menuYaw;camera.rotation.set(-0.12,0,0);P.pos.set(0,-50,0);}
+  if(state==='menu'){menuYaw+=dt*0.06;const mx=Math.sin(menuYaw)*24,mz=Math.cos(menuYaw)*24;rig.position.set(mx,TH.pool?3.5:groundH(mx,mz)+2.6,mz);rig.rotation.y=menuYaw;camera.rotation.set(-0.12,0,0);P.pos.set(0,-50,0);titleStep(dt);}
   else if(dead)spectateStep(dt);
   else if(!frz&&TH.pool&&!lobby&&(P.it||P.grab)){if(P.it&&!P.grab)octoPlayerStep(dt);}
   else if(!frz){if(P.it&&!RG())monsterStep(dt);else if(RG()){P.stun-=dt;if(P.stun<=0)playerStep(dt);if(!roundOver)monRoundCheck();}else playerStep(dt);}
