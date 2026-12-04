@@ -97,7 +97,6 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 #goo{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 55%,rgba(255,122,47,0),rgba(255,122,47,.55));opacity:0;transition:opacity .4s}
 #zaw{position:fixed;inset:0;pointer-events:none;background:rgba(70,80,150,.28);-webkit-backdrop-filter:grayscale(.85) contrast(1.1);backdrop-filter:grayscale(.85) contrast(1.1);opacity:0;transition:opacity .25s}
 #banner.big{font-size:clamp(40px,10vw,96px);color:#ffd04a;top:30%;letter-spacing:2px}
-#micb{position:fixed;right:76px;top:12px;width:52px;height:52px;border-radius:12px;border:0;background:rgba(43,18,11,.6);color:#fff;font-size:24px;display:none;z-index:5;cursor:pointer}#micb.off{background:rgba(160,30,30,.75)}#micb.talk{box-shadow:0 0 0 3px #7fe08a}
 #tmenu{right:14px;top:12px;width:52px;height:52px;border-radius:12px;background:rgba(43,18,11,.6);color:#f2c891;font-size:22px}
 #rot{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:#2b120b;font:400 22px Bungee,sans-serif;color:#f2c891}
 @media(pointer:coarse) and (orientation:portrait){body.playing #rot{display:grid}}
@@ -108,7 +107,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
 </head>
 <body>
 <div id="vig"></div><div id="goo"></div><div id="blood"></div><div id="eyeL" class="eyeh"></div><div id="eyeR" class="eyeh"></div><div id="blind"></div><div id="zaw"></div><div id="stone"></div><div id="bscreen"></div><div id="lids"></div><div id="wardrobe"><h2>Wardrobe</h2><p>Try on a look. It saves on this device and other players see it.</p><h3>Hats</h3><div class="wd" id="wd-hat"></div><h3>Accessories</h3><div class="wd" id="wd-acc"></div><h3>Colour</h3><div class="wd" id="wd-col"></div><p class="wdtip">Check the mirror on the east wall to see yourself.</p><button id="wd-close">Done</button></div><div id="rage"></div><div id="blinkui"><span id="blinktx">Eyes</span><div class="bar"><div class="fill" id="blinkfill"></div></div></div>
-<button id="micb" type="button" title="Mute / unmute your mic (M)">&#127908;</button><div id="hud"><div class="t" id="htime">2:00</div><div id="hstat">Get ready</div><div id="hgear"></div></div>
+<div id="hud"><div class="t" id="htime">2:00</div><div id="hstat">Get ready</div><div id="hgear"></div></div>
 <div id="banner"></div><div id="heart" aria-live="polite"><button id="hbtn" aria-label="Pump your heart"><span id="hring"></span><span id="hicon">&#10084;</span></button><div id="hlbl">Press H on the beat</div><div id="hbar"><i></i></div></div><div id="xhair" aria-hidden="true"></div>
 <div id="hint">WASD walk · Shift run · Space jump · Click/F shoot · G throw cat · Q dash · Esc menu</div>
 <div id="touch"><div id="stick"><div id="knob"></div></div><button class="tb" id="tjump">Jump</button><button class="tb" id="tshoot">Shoot</button><button class="tb" id="tspirit">Dash</button><button class="tb" id="tstop">Tail</button><button class="tb" id="tcat">Cat</button><button class="tb" id="tblink">Blink</button><button class="tb" id="tmode">Start</button><button class="tb" id="twd">Wardrobe</button><button class="tb" id="tmenu" aria-label="Menu">&#9776;</button></div>
@@ -929,7 +928,6 @@ addEventListener('touchstart',()=>{isTouch=true;},{passive:true});
   $('#tmode').addEventListener('pointerdown',e=>{e.preventDefault();lobbyStart();});
   $('#twd').addEventListener('pointerdown',e=>{e.preventDefault();openWardrobe();});
   $('#tmenu').addEventListener('click',()=>{if(state==='desk')showMenu();});
-  $('#micb').addEventListener('click',()=>{if(MIC.st==='on')micMute(!MIC.mute);else{MIC.st='off';micStart();}});
   let lookId=null,lx=0,ly=0;
   cv.style.touchAction='none';
   cv.addEventListener('pointerdown',e=>{if(lobby&&state==='desk'&&e.button===0){const lk=document.pointerLockElement===cv;const nx=lk?0:e.clientX/innerWidth*2-1,ny=lk?0:-(e.clientY/innerHeight)*2+1;const k=kbPick(nx,ny);if(k){pcAteT=performance.now();kbPress(k);return;}const i=pcPick(nx,ny);if(i>=0){pcAteT=performance.now();pcUse(i);return;}}if(e.pointerType==='mouse'||lookId!==null)return;lookId=e.pointerId;lx=e.clientX;ly=e.clientY;});
@@ -3019,11 +3017,9 @@ function micStart(){if(MIC.st!=='off')return;MIC.st='asking';
     navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}}).then(s=>{MIC.stream=s;s.getAudioTracks().forEach(t=>t.enabled=!MIC.mute);const src=ac.createMediaStreamSource(s);MIC.an=ac.createAnalyser();MIC.an.fftSize=1024;MIC.buf=new Float32Array(MIC.an.fftSize);src.connect(MIC.an);MIC.st='on';}).catch(()=>{MIC.st='none';});}catch(e){MIC.st='none';}}
 function micStep(dt){if(MIC.st!=='on'||MIC.mute){MIC.talk=false;MIC.lvl=0;MIC.k=0;return;}MIC.an.getFloatTimeDomainData(MIC.buf);let s=0;for(let i=0;i<MIC.buf.length;i++)s+=MIC.buf[i]*MIC.buf[i];
   MIC.lvl=Math.sqrt(s/MIC.buf.length);if(MIC.lvl>0.035)MIC.hold=0.35;else MIC.hold-=dt;MIC.talk=MIC.hold>0;MIC.k=MIC.talk?clamp((MIC.lvl-0.02)/0.12,0.15,1):0;}
-function micMute(on){MIC.mute=on;if(MIC.stream)MIC.stream.getAudioTracks().forEach(t=>t.enabled=!on);const b=$('#micb');if(b){b.textContent=on?'\u{1F507}':'\u{1F3A4}';b.classList.toggle('off',on);}banner(on?'Mic muted':'Mic on');}
-addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&state==='desk'&&document.activeElement.tagName!=='INPUT')micMute(!MIC.mute);});
 // ---------- voice chat ----------
 // Everyone's mic level goes out with their position, so mouths move for everybody. On the GitHub site and the Quest app
-// (peer-to-peer lobbies) you also hear the players near you: up to 8 voice links, louder the closer they are.
+// (peer-to-peer lobbies) you also hear players near you: loud up close, fading out by 20 m, up to 8 at once.
 const VOICE={calls:new Map(),t:0};
 const voicePid=k=>k.startsWith('a-')?P2P+k.slice(2):k.startsWith('c-')?k.slice(2):null;
 const voiceKey=pid=>pid.startsWith(P2P)?'a-'+pid.slice(P2P.length):'c-'+String(pid).replace(/[^A-Za-z0-9-]/g,'').slice(0,40);
@@ -3040,10 +3036,10 @@ function voiceStep(dt){
   const p2p=!!(peerObj&&room&&!rawRoom&&!peerObj.destroyed&&myPeer);
   if(!p2p||state!=='desk'){if(VOICE.calls.size)for(const k of [...VOICE.calls.keys()])voiceDrop(k);return;}
   const near=voiceNear();
-  for(const [k,v] of [...VOICE.calls]){if(MIC.stream&&!v.mine){voiceDrop(k);continue;}const r=near.get(k);if(v.el){const d=r?r.pos.distanceTo(P.pos):99;v.el.volume=clamp(1-(d-4)/28,0,1);}}
+  for(const [k,v] of [...VOICE.calls]){if(MIC.stream&&!v.mine){voiceDrop(k);continue;}const r=near.get(k);if(v.el){const d=r?r.pos.distanceTo(P.pos):99;const q=clamp(1-(d-2)/18,0,1);v.el.volume=q*q;}}
   if((VOICE.t-=dt)>0)return;VOICE.t=1;
-  const want=[...near].map(([k,r])=>[k,r,r.pos.distanceTo(P.pos)]).filter(e=>e[2]<30).sort((a,b)=>a[2]-b[2]).slice(0,8),wk=new Set(want.map(e=>e[0]));
-  for(const k of [...VOICE.calls.keys()]){const r=near.get(k);if(!r||(!wk.has(k)&&r.pos.distanceTo(P.pos)>36))voiceDrop(k);}
+  const want=[...near].map(([k,r])=>[k,r,r.pos.distanceTo(P.pos)]).filter(e=>e[2]<22).sort((a,b)=>a[2]-b[2]).slice(0,8),wk=new Set(want.map(e=>e[0]));
+  for(const k of [...VOICE.calls.keys()]){const r=near.get(k);if(!r||(!wk.has(k)&&r.pos.distanceTo(P.pos)>26))voiceDrop(k);}
   if(!MIC.stream)return;
   for(const [k,r] of want){if(VOICE.calls.has(k))continue;if(r.mc&&!(myPeer<k))continue;const pid=voicePid(k);if(!pid)continue;
     try{const c=peerObj.call(pid,MIC.stream);if(c)voiceWire(k,c);}catch(e){}}
@@ -3617,7 +3613,6 @@ function xrStep(dt){if(!XR.on)return;
   if(press('LT',bt(L,0)))wantRush=true;              // dash, hook, cleaver, rev charge, jet...
   if(press('X',bt(L,4))){wantCat=true;catHand=0;}
   if(press('Y',bt(L,5)))wantBlink=true;
-  if(press('LS',bt(L,3)))micMute(!MIC.mute);     // click the left stick to mute or unmute your mic
   const near=lobby&&PC.mesh&&Math.hypot(P.pos.x-PC.mesh.position.x,P.pos.z-PC.mesh.position.z)<7;
   if(XR.laser){const i=xrSide('right');if(near&&i>=0){if(XR.laser.parent!==XR.ctrl[i])XR.ctrl[i].add(XR.laser);XR.laser.visible=true;}else XR.laser.visible=false;}
   if(press('RT',bt(R,0))){const r=near?xrPick():null;if(r&&r.key)kbPress(r.key);else if(r&&r.btn>=0)pcUse(r.btn);else if(!(r&&r.screen))wantFire=true;}
@@ -3626,7 +3621,7 @@ function xrStep(dt){if(!XR.on)return;
     if((XR.wT-=dt)<=0){XR.wT=0.3;const x=XR.wcv.getContext('2d');x.clearRect(0,0,512,256);x.fillStyle='rgba(20,10,6,0.82)';x.fillRect(0,0,512,256);x.fillStyle='#f2c891';x.font='bold 54px sans-serif';
       x.fillText($('#htime').textContent||'',20,62);x.font='26px sans-serif';x.fillStyle='#fff3d6';
       const wrap=(t,y)=>{let line='';for(const w of (t||'').split(' ')){if(x.measureText(line+w).width>470){x.fillText(line,20,y);y+=32;line='';}line+=w+' ';}x.fillText(line,20,y);return y+34;};
-      let y=wrap($('#hstat').textContent,104);x.fillStyle='#b8f27a';y=wrap($('#hgear').textContent,y);x.fillStyle=MIC.mute?'#ff8a7a':'#9fe0ff';x.fillText(MIC.st!=='on'?'No mic':MIC.mute?'Mic OFF (click left stick)':MIC.talk?'Mic: talking':'Mic on',20,Math.min(y,244));XR.wtex.needsUpdate=true;}}
+      let y=wrap($('#hstat').textContent,104);x.fillStyle='#b8f27a';y=wrap($('#hgear').textContent,y);x.fillStyle='#9fe0ff';x.fillText(MIC.st!=='on'?'No mic':MIC.talk?'Mic: talking':'Mic on',20,Math.min(y,244));XR.wtex.needsUpdate=true;}}
 }
 // your real hands drive your lizard's (or monster's) hands
 function xrHands(){if(!XR.on)return;
@@ -3683,7 +3678,7 @@ function frame(){
   for(const w of weeds){w.ph+=dt;if(stopT<=0)w.m.position.x+=w.v*dt;w.m.position.y=groundH(w.m.position.x,w.m.position.z)+0.35+Math.abs(Math.sin(w.ph*2.2))*0.4;if(stopT<=0)w.m.rotation.z-=w.v*dt/0.35;if(w.m.position.x>W-1){w.m.position.x=-W+1;w.m.position.z=(rnd()-0.5)*2*(W-2);}}
   netSend(dt);
   if(bannerT>0&&(bannerT-=dt)<=0){$('#banner').style.opacity=0;}
-  if((boardT-=dt)<=0){boardT=0.25;drawBoard();if(state==='desk')hud();{const b=$('#micb'),on=state==='desk'&&!XR.on;b.style.display=on?'block':'none';b.classList.toggle('talk',MIC.talk);if(MIC.st==='none'&&!MIC.mute)b.textContent='\u{1F6AB}';}}
+  if((boardT-=dt)<=0){boardT=0.25;drawBoard();if(state==='desk')hud();}
   mirrorStep(dt);pcStep(dt);
   if(!(TITLE.on&&state==='menu'))renderer.render(scene,camera);
 }
