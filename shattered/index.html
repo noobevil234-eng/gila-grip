@@ -480,7 +480,31 @@ function dropStep(dt){for(let i=DROPS.length-1;i>=0;i--){const D=DROPS[i];D.v.y-
 let swingT=0,swingCD=0;
 function swing(){if(swingCD>0)return;swingCD=0.45;swingT=0.3;swish();const head=playerHead(_hp),f=lookDir();
   for(const E of ENEMIES){if(E.dead)continue;const c=E.pos.clone();c.y+=1.2;const to=c.sub(head);const d=to.length();if(d<1.9&&to.normalize().dot(f)>0.5){hurtEnemy(E,20);vrHaptic(XR.right,0.9,80);}}}
-function hurt(n){if(P.dead||state!=='play')return;n*=1-0.35*Math.min(DRUG.k,1);P.hp-=n;P.hurtT=0.6;hurtFlash(1);hitSnd();vrHaptic(XR.left,1,150);vrHaptic(XR.right,1,150);if(P.hp<=0)die();}
+function hurt(n){if(P.dead||state!=='play')return;n*=1-0.35*Math.min(DRUG.k,1);P.hp-=n;P.hurtT=0.6;hurtFlash(1);hitSnd();vrHaptic(XR.left,1,150);vrHaptic(XR.right,1,150);
+  if(n>=4){addScratch(Math.random()<0.5?0:1);if(n>=12&&Math.random()<0.6)addScratch(Math.random()<0.5?0:1);}if(P.hp<=0)die();}
+// ---------- claw scratches on your forearms from Twitcher hits ----------
+// A swipe leaves 3-4 ragged diagonal gouges with a bruise around them and a drip of blood. They fade as you heal.
+const SCR_RED=new THREE.MeshStandardMaterial({color:0x7a0d0b,roughness:0.35,flatShading:true}),SCR_DARK=new THREE.MeshStandardMaterial({color:0x420605,roughness:0.5,flatShading:true});
+const SCRATCHES=[];
+function addScratch(i){const h=XR.hands[i];if(!h||!h.userData.armG)return;const G=h.userData.armG,u=h.userData,len=u.armLen-0.13;
+  const g=new THREE.Group();const z=0.05+Math.random()*(len-0.1);
+  // which face of the forearm block: the top (back of the arm) or the outer side, the parts you see in VR
+  const top=Math.random()<0.6,side=-u.s;
+  if(top){g.position.set(0,0.0285*(1+0.14*z/len),z);}else{g.position.set(side*0.0255*(1+0.18*z/len),0,z);g.rotation.z=-side*Math.PI/2;}
+  const ang=(0.22+Math.random()*0.28)*(Math.random()<0.5?1:-1),n=3+(Math.random()<0.4?1:0),L=0.04+Math.random()*0.025;   // claw rakes run mostly along the arm, and stay on the arm
+  const bruise=new THREE.Mesh(new THREE.PlaneGeometry(0.036,L*0.95),new THREE.MeshStandardMaterial({color:0x5a3c46,roughness:1,transparent:true,opacity:0.32,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));bruise.rotation.x=-Math.PI/2;bruise.rotation.z=ang;bruise.position.y=0.0004;g.add(bruise);
+  for(let k=0;k<n;k++){const off=(k-(n-1)/2)*0.0065+(Math.random()-0.5)*0.0015;let px=off,pz=-L/2;const segs=3;
+    for(let q=0;q<segs;q++){const sl=L/segs*(0.8+Math.random()*0.4),a2=ang+(Math.random()-0.5)*0.25,w=0.003*(q===1?1.2:0.8)*(0.8+Math.random()*0.4);
+      const m=new THREE.Mesh(box(w,0.0012,sl),k%2?SCR_DARK:SCR_RED);const cx=px+Math.sin(a2)*sl/2,cz=pz+Math.cos(a2)*sl/2;m.position.set(cx,0.0008,cz);m.rotation.y=a2;g.add(m);px+=Math.sin(a2)*sl;pz+=Math.cos(a2)*sl;}}
+  if(!top||Math.random()<0.5){const d=new THREE.Mesh(box(0.0025,0.001,0.012+Math.random()*0.012),SCR_RED);d.position.set(0.004,0.0009,0.01);g.add(d);}
+  G.add(g);const rec={g,i,t:performance.now()};SCRATCHES.push(rec);
+  // keep a sensible number per arm
+  const mine=SCRATCHES.filter(r=>r.i===i);if(mine.length>7){const o=mine[0];o.g.parent&&o.g.parent.remove(o.g);SCRATCHES.splice(SCRATCHES.indexOf(o),1);}}
+// healing (morphine, time) fades the oldest scratches away: roughly one scratch per 12 missing health stays
+function scratchStep(dt){const keep=Math.ceil(Math.max(0,100-P.hp)/12);let extra=SCRATCHES.length-keep;
+  for(const r of SCRATCHES.slice()){if(extra<=0)break;r.fade=(r.fade||1)-dt/3;r.g.traverse(o=>{if(o.isMesh){if(!o.userData.cm){o.material=o.material.clone();o.material.transparent=true;o.userData.cm=1;}o.material.opacity=Math.max(0,r.fade)*(o.material.depthWrite===false?0.32:1);}});
+    if(r.fade<=0){r.g.parent&&r.g.parent.remove(r.g);SCRATCHES.splice(SCRATCHES.indexOf(r),1);}extra--;}}
+function clearScratches(){for(const r of SCRATCHES)r.g.parent&&r.g.parent.remove(r.g);SCRATCHES.length=0;}
 function hurtFlash(k){const el=$('#hurt');el.style.background=k<0?'radial-gradient(ellipse at center,rgba(200,200,255,0) 30%,rgba(200,210,255,.5) 100%)':'';el.style.opacity=1;setTimeout(()=>el.style.opacity=k<0?0:Math.max(0,(100-P.hp)/160),180);}
 
 // ---------- input ----------
@@ -844,7 +868,7 @@ function loadGame(s){P.pos.set(...s.pos);P.hp=s.hp;P.battery=s.bat;P.flags=Objec
   let free=0;for(const m of s.mine){const p=pickup(m.id,0,0,0,m.id,null,m.id==='note'?{lines:NOTE_LINES}:m.id==='photo'?{lines:PHOTO_LINES}:null);loadSy(p,m);p.taken=true;if(m.chest){p.chest=true;continue;}let k=m.slot>=0&&!SLOTS[m.slot].prop?m.slot:-1;if(k<0){while(free<6&&SLOTS[free].prop)free++;k=free<6?free:-1;}if(k>=0){p.slot=k;SLOTS[k].prop=p;}}
   PHONE.held=!!s.phone;if(PHONE.held)PHONE.glow.intensity=0.22;
   s.dead.forEach((d,i)=>{if(d&&ENEMIES[i]){ENEMIES[i].dead=true;ENEMIES[i].deadT=5;}});if(s.open){KEYPAD.door.locked=false;kpDraw('OPEN');}}
-function restart(){unSway();DRUG.k=0;DRUG.hold=0;if(!XR_ON()){location.reload();return;}const s=save0();
+function restart(){unSway();clearScratches();DRUG.k=0;DRUG.hold=0;if(!XR_ON()){location.reload();return;}const s=save0();
   if(s){P.pos.set(...s.pos);P.hp=s.hp;P.battery=Math.max(s.bat,P.battery);}else{P.pos.set(1.1,L4,2.8);P.hp=100;}
   P.hp=Math.max(P.hp,60);P.vel.set(0,0,0);P.dead=false;P.hurtT=0;
   for(const E of ENEMIES){if(E.dead)continue;E.pos.copy(E.patrol[0]);E.state='patrol';E.aware=0;E.hp=60;E.atk=0;E.path=null;}
@@ -909,7 +933,7 @@ function playStep(dt){let mx=0,my=0;
     PHONE.spot.intensity=P.light&&PHONE.open>0.6?(2.4*(P.battery<10?(rnd()<0.1?0.2:0.8):1)):0;}
   phoneStep(dt);
   if((uiT-=dt)<=0){uiT=0.25;drawPhone();$('#stat').innerHTML=(PHONE.held?'BATTERY '+Math.round(P.battery)+'%<br>':'')+'HEALTH '+Math.max(0,Math.round(P.hp))+(P.run?'<br>RUNNING':'');}
-  drugStep(dt);for(const E of ENEMIES)enemyStep(E,dt*worldScale());for(let i=NOISES.length-1;i>=0;i--){NOISES[i].t-=dt;if(NOISES[i].t<=0)NOISES.splice(i,1);}
+  drugStep(dt);scratchStep(dt);for(const E of ENEMIES)enemyStep(E,dt*worldScale());for(let i=NOISES.length-1;i>=0;i--){NOISES[i].t-=dt;if(NOISES[i].t<=0)NOISES.splice(i,1);}
   storyStep();
   // fear: heartbeat when hurt or something is close
   let near=99;for(const E of ENEMIES)if(!E.dead&&E.state==='chase')near=Math.min(near,E.pos.distanceTo(P.pos));dread=Math.max(dread*Math.exp(-dt*0.25),near<10?1-near/10:0);
