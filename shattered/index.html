@@ -555,8 +555,20 @@ function makeHand(s){const root=new THREE.Group(),g=new THREE.Group();root.add(g
   const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(0.047,0.053,0.18,18,4),SLEEVE);sleeve.position.copy(b).addScaledVector(dir,0.03);sleeve.quaternion.setFromUnitVectors(new V3(0,1,0),dir);root.add(sleeve);
   const cuff=new THREE.Mesh(new THREE.TorusGeometry(0.047,0.008,8,20),SLEEVE);cuff.position.copy(b).addScaledVector(dir,-0.058);cuff.quaternion.setFromUnitVectors(new V3(0,0,1),dir);root.add(cuff);
   const tip=new THREE.Object3D();tip.position.z=-lens[0]*0.26;fingers[0].segs[2].add(tip);
-  root.userData={fingers,thumb,s,grip:0,trig:0,tip,point:0};return root;}
-function handPose(i,dt){const h=XR.hands[i];if(!h)return;const u=h.userData,gp=XR.src[i]&&XR.src[i].gamepad;
+  // everything from the wrist back goes in one group pointing along the arm, so it can be shortened when it would clip
+  const armG=new THREE.Group();armG.position.copy(a);armG.quaternion.setFromUnitVectors(new V3(0,0,1),dir);root.add(armG);root.updateMatrixWorld(true);armG.updateMatrixWorld(true);
+  for(const o of [arm,ulna,tendon,vein,sleeve,cuff])armG.attach(o);
+  root.userData={fingers,thumb,s,grip:0,trig:0,tip,point:0,armG,sleeve,cuff,armLen:len+0.12,fit:1};return root;}
+// Shorten the forearm (from the elbow end) whenever it would go into your head or through a wall, so it never fills your view or pokes out the other side
+function armFit(i,dt){const h=XR.hands[i];if(!h||!h.userData.armG)return;const u=h.userData,G=u.armG;h.updateMatrixWorld(true);
+  const w0=G.getWorldPosition(new V3()),axis=new V3(0,0,1).applyQuaternion(G.getWorldQuaternion(new THREE.Quaternion())),head=camera.getWorldPosition(new V3());
+  let f=1;const R=0.2;
+  for(let k=1;k<=10;k++){const t=k/10,p=w0.clone().addScaledVector(axis,u.armLen*t);
+    if(p.distanceTo(head)<R){f=Math.max(0.15,(k-1)/10);break;}
+    const q=p.clone();if(typeof solidPush==='function'&&solidPush(q,0.03)){f=Math.max(0.15,(k-1)/10);break;}}
+  u.fit+=(f-u.fit)*Math.min(1,dt*(f<u.fit?30:6));   // shrink fast, grow back smoothly
+  G.scale.set(1,1,u.fit);const showSleeve=u.fit>0.8;u.sleeve.visible=showSleeve;u.cuff.visible=showSleeve;}
+function handPose(i,dt){const h=XR.hands[i];if(!h)return;armFit(i,dt);const u=h.userData,gp=XR.src[i]&&XR.src[i].gamepad;
   let gv=gp&&gp.buttons[1]?gp.buttons[1].value:0,tv=gp&&gp.buttons[0]?gp.buttons[0].value:0;if(XR.held&&XR.held[i])gv=1;
   const k=1-Math.exp(-dt*18);u.grip+=(gv-u.grip)*k;u.trig+=(tv-u.trig)*k;
   // reach toward the keypad or a button with an empty hand and it makes a pointing finger
