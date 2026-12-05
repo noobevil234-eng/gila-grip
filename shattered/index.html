@@ -39,7 +39,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 <canvas id="c"></canvas><div id="vig"></div><div id="hurt"></div>
 <div id="title"><h1>SHATTERED STATIC</h1><div class="sub">CHAPTER 1 · THE APARTMENT BLOCK</div>
 <button class="btn" id="bvr" style="display:none">ENTER VR</button><button class="btn" id="bcont" style="display:none">CONTINUE IN VR (LAST TAPE)</button><div id="novr" style="display:none;max-width:460px;line-height:1.6;margin:10px 0">This game is VR only.<br>Open this page in the <b>Meta Quest browser</b> (or the Shattered Static app) on your headset.</div>
-<div style="max-width:520px;font-size:13px;line-height:1.7;opacity:.75;margin-top:14px;text-align:left">GRIP: grab items, doors and handles · let go to drop or throw<br>Let go near your hips, chest, shoulders or belt to keep an item there<br>TRIGGER: use what you hold (phone torch, morphine into your arm or neck, battery onto phone)<br>Swing the knife to cut · poke buttons and the keypad with your finger<br>Put a tape in the recorder to save · left wrist watch: health, battery, memories<br>Left stick: move (click to run) · right stick: turn (click: snap/smooth)<br>B: torch · Y: last text message</div>
+<div style="max-width:520px;font-size:13px;line-height:1.7;opacity:.75;margin-top:14px;text-align:left">GRIP: grab items, doors and handles · let go to drop or throw<br>Let go near your hips, chest, shoulders or belt to keep an item there<br>TRIGGER: use what you hold (phone torch, flick the syringe cap off, battery onto phone)<br>Morphine: jab the needle into your other forearm, then hold the thumbstick down to push the plunger<br>Swing the knife to cut · poke buttons and the keypad with your finger<br>Put a tape in the recorder to save · left wrist watch: health, battery, memories<br>Left stick: move (click to run) · right stick: turn (click: snap/smooth)<br>B: torch · Y: last text message</div>
 <div id="note">This game contains horror, violence, blood and themes about mental health. If it brings up hard feelings, take a break and talk to someone you trust.<br><br>
 Left stick: move (click it to run) · Right stick: turn<br>Grip: grab / use / open doors · Left trigger: phone torch<br>Right trigger: use item · Swing your hand to stab · B: switch item · A: close notes</div></div>
 <div id="hud"></div><div id="cross"></div><div id="prompt"></div><div id="sms"></div><div id="stat"></div><div id="inv"></div>
@@ -419,14 +419,34 @@ function paperTex(lines,photo){return cvTex(256,320,(x,w,h)=>{x.fillStyle='#d9d1
   x.fillStyle='#1a1a2a';x.font=(photo?'bold 18px':'bold 22px')+' "Courier New",monospace';let y=photo?h-56:44;for(const l of lines){for(const ln of wrap(l,photo?20:17)){x.fillText(ln,18,y);y+=26;}y+=6;}});}
 function propMesh(id,o){let m;
   if(id==='knife'){m=new THREE.Group();const b=new THREE.Mesh(box(0.024,0.02,0.11),MAT.dark);m.add(b);const bl=new THREE.Mesh(box(0.004,0.024,0.12),MAT.metal);bl.position.z=-0.115;m.add(bl);}
-  else if(id==='morphine'){m=new THREE.Group();const c=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.11,12),new THREE.MeshStandardMaterial({color:0xdde8ee,transparent:true,opacity:.75}));c.rotation.x=Math.PI/2;m.add(c);
-    const liq=new THREE.Mesh(new THREE.CylinderGeometry(0.009,0.009,0.07,10),new THREE.MeshStandardMaterial({color:0xd8c880,emissive:0x302810}));liq.rotation.x=Math.PI/2;liq.position.z=-0.01;m.add(liq);
-    const pl=new THREE.Mesh(new THREE.CylinderGeometry(0.004,0.004,0.06,6),MAT.white);pl.rotation.x=Math.PI/2;pl.position.z=0.08;m.add(pl);const n=new THREE.Mesh(new THREE.CylinderGeometry(0.0015,0.0015,0.045,6),MAT.metal);n.rotation.x=Math.PI/2;n.position.z=-0.078;m.add(n);}
+  else if(id==='morphine')m=makeSyringe();
   else if(id==='battery'){m=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.05,12),new THREE.MeshStandardMaterial({color:0xc8a020,metalness:.5,roughness:.4}));m.geometry.rotateX(Math.PI/2);}
   else if(id==='tape'){m=new THREE.Group();m.add(new THREE.Mesh(box(0.1,0.065,0.014),new THREE.MeshStandardMaterial({color:0x1c1c1c})));const lab=new THREE.Mesh(new THREE.PlaneGeometry(0.08,0.03),MAT.paper);lab.position.set(0,0.012,0.0075);m.add(lab);}
   else if(id==='note'||id==='photo'){m=new THREE.Mesh(box(id==='note'?0.13:0.11,id==='note'?0.16:0.13,0.002),[MAT.paper,MAT.paper,MAT.paper,MAT.paper,new THREE.MeshStandardMaterial({map:paperTex(o.lines,id==='photo'),roughness:1}),MAT.paper]);}
   else if(id==='phone')m=PHONE.g;
+  else if(id==='cap')m=new THREE.Group();
   m.traverse&&m.traverse(c=>{if(c.isMesh)c.castShadow=!COARSE;});return m;}
+// the morphine syringe: needle points along -z. Plunger, dose and orange needle cap are kept in userData.
+const SYR={glass:new THREE.MeshStandardMaterial({color:0xe8f2f6,transparent:true,opacity:0.32,roughness:0.08,metalness:0.1,depthWrite:false}),
+  dose:new THREE.MeshStandardMaterial({color:0xd8b860,emissive:0x2a1c06,transparent:true,opacity:0.85,roughness:0.3}),
+  rubber:new THREE.MeshStandardMaterial({color:0x111111,roughness:0.8}),plastic:new THREE.MeshStandardMaterial({color:0xf2f2ee,roughness:0.5}),
+  cap:new THREE.MeshStandardMaterial({color:0xff6a10,roughness:0.6}),ink:new THREE.MeshBasicMaterial({color:0x222222})};
+const SY_LEN=0.075; // barrel length; plunger travels this far
+function makeSyringe(){const m=new THREE.Group(),cyl=(r,l,mat,seg)=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,seg||14),mat);c.rotation.x=Math.PI/2;return c;};
+  const barrel=cyl(0.0105,SY_LEN,SYR.glass,18);m.add(barrel);
+  for(let k=1;k<8;k++){const t=new THREE.Mesh(box(0.0004,0.004-(k%2)*0.0015,0.0008),SYR.ink);t.position.set(0,0.0104,-SY_LEN/2+k*SY_LEN/8);m.add(t);}  // dose marks
+  const flange=new THREE.Mesh(box(0.042,0.004,0.004),SYR.plastic);flange.position.z=SY_LEN/2;m.add(flange);
+  const tipCone=new THREE.Mesh(new THREE.CylinderGeometry(0.003,0.0105,0.012,14),SYR.plastic);tipCone.rotation.x=-Math.PI/2;tipCone.position.z=-SY_LEN/2-0.006;m.add(tipCone);
+  const hub=cyl(0.0035,0.008,SYR.plastic);hub.position.z=-SY_LEN/2-0.015;m.add(hub);
+  const needle=cyl(0.0007,0.04,MAT.metal,6);needle.position.z=-SY_LEN/2-0.039;m.add(needle);
+  const liq=cyl(0.0095,1,SYR.dose,16);m.add(liq);
+  const pl=new THREE.Group();m.add(pl);const stop=cyl(0.0098,0.006,SYR.rubber,16);pl.add(stop);
+  const rod=new THREE.Mesh(box(0.004,0.004,SY_LEN+0.01),SYR.plastic);rod.position.z=SY_LEN/2+0.006;pl.add(rod);const rod2=rod.clone();rod2.rotation.z=Math.PI/2;pl.add(rod2);
+  const thumb=cyl(0.011,0.003,SYR.plastic,16);thumb.position.z=SY_LEN+0.012;pl.add(thumb);
+  const cap=cyl(0.0042,0.045,SYR.cap,10);cap.position.z=-SY_LEN/2-0.036;m.add(cap);
+  m.userData={liq,pl,cap,dose:1,capOn:true};setSyrDose(m,1);return m;}
+const SY_TIP=-SY_LEN/2-0.059; // needle tip, local z
+function setSyrDose(m,d){const u=m.userData;u.dose=d;const back=-SY_LEN/2+SY_LEN*d;u.pl.position.z=back;u.liq.visible=d>0.01;u.liq.scale.y=Math.max(0.001,SY_LEN*d-0.006);u.liq.position.z=(-SY_LEN/2+back)/2-0.003;}
 function pickup(id,x,y,z,label,extra,o){const m=propMesh(id,o||{});m.position.set(x,y,z);if(id==='note'||id==='photo')m.rotation.set(-Math.PI/2,0,(rnd()-0.5)*0.6);scene.add(m);
   const p={id,m,label,extra,hand:-1,slot:-1,vel:new V3(),rest:true,taken:false};PROPS.push(p);return p;}
 const owned=id=>PROPS.some(p=>p.id===id&&(p.hand>=0||p.slot>=0));
@@ -450,13 +470,33 @@ function propsStep(dt){
     const c=p.m.position.clone();collide(c,0.04,0.3);if(c.distanceTo(p.m.position)>1e-4){p.m.position.x=c.x;p.m.position.z=c.z;p.vel.x*=-0.3;p.vel.z*=-0.3;}
     const g=groundAt(p.m.position.x,p.m.position.z,p.m.position.y+0.05);if(g>-50&&p.m.position.y<g+0.02){p.m.position.y=g+0.02;if(Math.abs(p.vel.y)>1.5){noise(p.m.position,6);tone(now(),300+rnd()*300,0.06,0.15,'triangle');}p.vel.y*=-0.25;p.vel.x*=0.6;p.vel.z*=0.6;if(p.vel.length()<0.3){p.rest=true;p.spin=null;p.m.rotation.x=p.id==='note'||p.id==='photo'?-Math.PI/2:0;p.m.rotation.z=0;}}
     if(p.m.position.y<-20){p.m.position.copy(P.pos).add(new V3(0,0.5,0));}}}
+// flick the orange cap off the needle (trigger), it falls to the floor
+function popCap(p){const u=p.m.userData;u.capOn=false;const w=u.cap.getWorldPosition(new V3());p.m.remove(u.cap);const c=pickup('cap',w.x,w.y,w.z,'cap');c.m.add(u.cap);u.cap.position.set(0,0,0);c.vel.set((rnd()-0.5),1.2,(rnd()-0.5));c.rest=false;c.taken=true;tone(now(),1800,0.03,0.08,'square');vrHaptic(p.hand,0.4,30);}
+// jabbing: the needle has to go into the other forearm quickly. Then hold the thumbstick down (on the syringe hand) to inject.
+const INJ={p:null,hand:-1,arm:-1,at:new V3(),lastHeal:0};
+function forearmDist(armHand,pt){const g=XR.grip[armHand];if(!g)return 9;const a=g.localToWorld(new V3(0,-0.01,0.04)),b=g.localToWorld(new V3(0,-0.03,0.24));
+  const ab=b.clone().sub(a),t=clamp(pt.clone().sub(a).dot(ab)/ab.lengthSq(),0,1);return a.add(ab.multiplyScalar(t)).distanceTo(pt);}
+function syringeStep(dt,stickDown){
+  for(let i=0;i<2;i++){const p=XR.held[i];if(!p||p.id!=='morphine')continue;const u=p.m.userData,arm=i===XR.left?XR.right:XR.left;if(arm<0)continue;
+    const tip=p.m.localToWorld(new V3(0,0,SY_TIP)),d=forearmDist(arm,tip);
+    if(INJ.p!==p){ // not in yet: a fast jab sinks the needle in, a slow touch just bumps the skin
+      if(!u.capOn&&d<0.035&&!u.wasNear){const rel=XR.hv[i].clone().sub(XR.hv[arm]).length();
+        if(rel>0.55){INJ.p=p;INJ.hand=i;INJ.arm=arm;INJ.at.copy(XR.grip[arm].worldToLocal(tip.clone()));P.hp=Math.max(1,P.hp-1);vrHaptic(i,1,80);vrHaptic(arm,1,160);tone(now(),140,0.08,0.2,'sawtooth',60);
+          if(!u.firstJab){u.firstJab=true;vrToast('Push down the thumbstick to press the plunger.',3);}}
+        else{vrHaptic(i,0.2,20);vrHaptic(arm,0.2,20);}}
+      u.wasNear=d<0.05;continue;}
+    // in the arm: pulling away or twisting too far rips it out
+    const anchor=XR.grip[arm].localToWorld(INJ.at.clone());if(tip.distanceTo(anchor)>0.05||d>0.06){INJ.p=null;u.wasNear=true;vrHaptic(arm,0.7,60);blood(anchor);continue;}
+    if(stickDown[i]&&u.dose>0){const step=Math.min(u.dose,dt/1.6);setSyrDose(p.m,u.dose-step);P.hp=Math.min(100,P.hp+45*step);vrHaptic(i,0.25,dt*1000);vrHaptic(arm,0.15,dt*1000);
+      if((INJ.lastHeal+=dt)>0.25){INJ.lastHeal=0;tone(now(),90+rnd()*20,0.2,0.03,'sine');}
+      if(u.dose<=0.01){setSyrDose(p.m,0);P.morph++;injectFx();vrHaptic(arm,1,250);sms('','The pain goes quiet. Everything else gets louder.',true);}}}
+  if(INJ.p&&(INJ.p.hand<0||XR.held[INJ.hand]!==INJ.p))INJ.p=null;}
 function consumeProp(p){if(p.hand>=0)XR.held[p.hand]=null;if(p.slot>=0)SLOTS[p.slot].prop=null;p.m.parent&&p.m.parent.remove(p.m);const k=PROPS.indexOf(p);if(k>=0)PROPS.splice(k,1);}
 // trigger with something in your hand
 function useHeld(i){const p=XR.held[i];if(!p)return;const other=XR.grip[i===XR.left?XR.right:XR.left];const op=other?other.getWorldPosition(new V3()):null;
   if(p.id==='phone')return toggleLight();
-  if(p.id==='morphine'){const tip=p.m.localToWorld(new V3(0,0,-0.1)),head=playerHead(new V3());const neck=head.clone().add(new V3(0,-0.2,0));
-    if((op&&tip.distanceTo(op)<0.17)||tip.distanceTo(neck)<0.2){P.hp=Math.min(100,P.hp+45);P.morph++;consumeProp(p);injectFx();vrHaptic(i,1,200);sms('','The pain goes quiet. Everything else gets louder.',true);}
-    else{vrToast('Press the needle into your other arm (or your neck), then pull the trigger.',4);}return;}
+  if(p.id==='morphine'){const u=p.m.userData;if(u.capOn){popCap(p);return;}
+    vrToast(u.dose<=0.01?'It\'s empty.':'Jab the needle into your other forearm, then push down the thumbstick to press the plunger.',4);return;}
   if(p.id==='battery'){const ph=PROPS.find(q=>q.id==='phone'&&q.hand>=0);if(ph&&ph.m.getWorldPosition(new V3()).distanceTo(p.m.getWorldPosition(new V3()))<0.2){P.battery=Math.min(100,P.battery+60);consumeProp(p);click();tick();vrHaptic(i,0.7,60);sms('','Phone battery: '+Math.round(P.battery)+'%',true);}
     else vrToast('Hold your phone in your other hand and touch the battery to it.',4);return;}}
 
@@ -474,14 +514,16 @@ XR.held=[null,null];XR.hv=[new V3(),new V3()];XR.lastP=[null,null];
 function xrInput(dt){const L=XR.src[XR.left],R=XR.src[XR.right],gl=L&&L.gamepad,gr=R&&R.gamepad;
   const ax=(g,k)=>g&&g.axes&&g.axes.length>k?(Math.abs(g.axes[k])<0.15?0:g.axes[k]):0,bt=(g,k)=>!!(g&&g.buttons[k]&&g.buttons[k].pressed);
   const press=(n,v)=>{const w=XR.prev[n];XR.prev[n]=v;return v&&!w;},release=(n,v)=>{const w=XR.prev[n];XR.prev[n]=v;return !v&&w;};
-  const mx=ax(gl,2),my=ax(gl,3);if(press('ls',bt(gl,3)))P.runT=!P.runT;P.run=P.runT&&Math.hypot(mx,my)>0.3;
+  const stickDown=[false,false];if(XR.left>=0)stickDown[XR.left]=bt(gl,3);if(XR.right>=0)stickDown[XR.right]=bt(gr,3);const injecting=h=>INJ.p&&INJ.hand===h;
+  const mx=ax(gl,2),my=ax(gl,3);if(press('ls',bt(gl,3))&&!injecting(XR.left))P.runT=!P.runT;P.run=P.runT&&Math.hypot(mx,my)>0.3;
   // right stick: snap turn (click it to switch to smooth turning)
-  const rx=ax(gr,2);if(press('rs',bt(gr,3))){XR.smooth=!XR.smooth;vrToast(XR.smooth?'Smooth turning':'Snap turning',2);}
+  const rx=ax(gr,2);if(press('rs',bt(gr,3))&&!injecting(XR.right)){XR.smooth=!XR.smooth;vrToast(XR.smooth?'Smooth turning':'Snap turning',2);}
   if(XR.smooth){if(rx)snapTurn(-rx*dt*2.4);}else{XR.snapCD-=dt;if(Math.abs(rx)>0.6&&XR.snapCD<=0){XR.snapCD=0.3;snapTurn(rx>0?-Math.PI/4:Math.PI/4);}if(!rx)XR.snapCD=0;}
   // hand speed (for throwing and stabbing)
   for(let i=0;i<2;i++){const g=XR.grip[i];if(!g)continue;const h=g.getWorldPosition(new V3());if(XR.lastP[i])XR.hv[i].copy(h).sub(XR.lastP[i]).multiplyScalar(1/Math.max(dt,1e-3));XR.lastP[i]=h;}
   for(const [i,g,n] of [[XR.left,gl,'l'],[XR.right,gr,'r']]){if(i<0)continue;const gp=bt(g,1);const was=XR.prev['g'+n];XR.prev['g'+n]=gp;
     if(gp&&!was)handGrab(i);if(!gp&&was)handRelease(i);if(press('t'+n,bt(g,0)))handTrigger(i);}
+  syringeStep(dt,stickDown);
   if(press('y',bt(gl,5))){const m=PHONE.msgs[PHONE.msgs.length-1];vrToast(m?m.from+': '+m.text:'No messages.',5);}
   if(press('b',bt(gr,5)))toggleLight();
   // the switchblade cuts when you actually swing it
@@ -580,15 +622,16 @@ $('#cbtn').onclick=()=>{if(state==='end'){location.reload();return;}restart();};
 const SKEY='shattered-static-save';
 function save0(){try{return JSON.parse(localStorage.getItem(SKEY));}catch(e){return null;}}
 function saveGame(tapeProp){consumeProp(tapeProp);
-  const world=PROPS.filter(p=>p.hand<0&&p.slot<0).map(p=>({id:p.id,x:p.m.position.x,y:p.m.position.y,z:p.m.position.z,taken:p.taken}));const mine=PROPS.filter(p=>p.hand>=0||p.slot>=0).map(p=>({id:p.id,slot:p.slot}));
+  const sy=p=>p.id==='morphine'?{dose:p.m.userData.dose,capOn:p.m.userData.capOn}:{};const world=PROPS.filter(p=>p.hand<0&&p.slot<0&&p.id!=='cap').map(p=>Object.assign({id:p.id,x:p.m.position.x,y:p.m.position.y,z:p.m.position.z,taken:p.taken},sy(p)));const mine=PROPS.filter(p=>p.hand>=0||p.slot>=0).map(p=>Object.assign({id:p.id,slot:p.slot},sy(p)));
   const s={pos:[P.pos.x,P.pos.y,P.pos.z],hp:P.hp,bat:P.battery,flags:P.flags,kills:P.kills,morph:P.morph,mem:P.memories,world,mine,dead:ENEMIES.map(e=>e.dead),open:!KEYPAD.door.locked,phone:PHONE.held};
   try{localStorage.setItem(SKEY,JSON.stringify(s));}catch(e){}tone(now(),660,0.6,0.15,'triangle');REC.l.material.color.setHex(0x22ff44);setTimeout(()=>REC.l.material.color.setHex(0xff2200),1500);sms('','Recorded. Your voice sounds older on tape.',true);}
+function loadSy(p,w){if(p.id!=='morphine'||w.dose==null)return;const u=p.m.userData;setSyrDose(p.m,w.dose);if(!w.capOn){u.capOn=false;p.m.remove(u.cap);}}
 function loadGame(s){P.pos.set(...s.pos);P.hp=s.hp;P.battery=s.bat;P.flags=Object.assign({},s.flags);P.kills=s.kills;P.morph=s.morph;P.memories=s.mem;
   // rebuild every item: the ones you carried go back into your slots, the rest where they lay
   const extras={};for(const p of PROPS)extras[p.id+(p.label||'')]=p.extra;for(const p of PROPS.slice()){if(p.id==='phone'){p.hand=-1;p.slot=-1;continue;}consumeProp(p);}
   const ph=PROPS.find(p=>p.id==='phone');if(ph)consumeProp(ph);
-  for(const w of s.world){const p=pickup(w.id,w.x,w.y,w.z,w.id,null,w.id==='note'?{lines:NOTE_LINES}:w.id==='photo'?{lines:PHOTO_LINES}:null);p.taken=w.taken;if(w.id==='phone')PHONE.g.rotation.set(-Math.PI/2,0,0.3);}
-  let free=0;for(const m of s.mine){const p=pickup(m.id,0,0,0,m.id,null,m.id==='note'?{lines:NOTE_LINES}:m.id==='photo'?{lines:PHOTO_LINES}:null);p.taken=true;let k=m.slot>=0&&!SLOTS[m.slot].prop?m.slot:-1;if(k<0){while(free<6&&SLOTS[free].prop)free++;k=free<6?free:-1;}if(k>=0){p.slot=k;SLOTS[k].prop=p;}}
+  for(const w of s.world){const p=pickup(w.id,w.x,w.y,w.z,w.id,null,w.id==='note'?{lines:NOTE_LINES}:w.id==='photo'?{lines:PHOTO_LINES}:null);loadSy(p,w);p.taken=w.taken;if(w.id==='phone')PHONE.g.rotation.set(-Math.PI/2,0,0.3);}
+  let free=0;for(const m of s.mine){const p=pickup(m.id,0,0,0,m.id,null,m.id==='note'?{lines:NOTE_LINES}:m.id==='photo'?{lines:PHOTO_LINES}:null);loadSy(p,m);p.taken=true;let k=m.slot>=0&&!SLOTS[m.slot].prop?m.slot:-1;if(k<0){while(free<6&&SLOTS[free].prop)free++;k=free<6?free:-1;}if(k>=0){p.slot=k;SLOTS[k].prop=p;}}
   PHONE.held=!!s.phone;if(PHONE.held)PHONE.glow.intensity=0.22;
   s.dead.forEach((d,i)=>{if(d&&ENEMIES[i]){ENEMIES[i].dead=true;ENEMIES[i].deadT=5;}});if(s.open){KEYPAD.door.locked=false;kpDraw('OPEN');}}
 function restart(){if(!XR_ON()){location.reload();return;}const s=save0();
