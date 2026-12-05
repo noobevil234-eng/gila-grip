@@ -512,7 +512,17 @@ function vrHaptic(i,v,ms){try{const s=XR.src[i];const h=s&&s.gamepad&&s.gamepad.
 const HANDSKIN=(()=>{const t=cvTex(128,128,(x,w,h)=>{x.fillStyle='#c49478';x.fillRect(0,0,w,h);for(let i=0;i<900;i++){const v=Math.random();x.fillStyle=v<0.5?'rgba(120,70,50,.12)':'rgba(255,220,200,.10)';x.fillRect(Math.random()*w,Math.random()*h,1,1);}
   for(let i=0;i<14;i++){x.fillStyle='rgba(120,70,45,.25)';x.beginPath();x.arc(Math.random()*w,Math.random()*h,0.8+Math.random()*1.2,0,7);x.fill();}
   x.strokeStyle='rgba(80,90,130,.18)';x.lineWidth=1.5;for(let i=0;i<3;i++){x.beginPath();let px=20+Math.random()*90,py=0;x.moveTo(px,py);for(let k=0;k<8;k++){px+=(Math.random()-0.5)*14;py+=h/8;x.lineTo(px,py);}x.stroke();}});
-  return new THREE.MeshStandardMaterial({map:t,roughness:0.62,metalness:0});})();
+  const m=new THREE.MeshStandardMaterial({map:t,roughness:0.58,metalness:0});
+  // tiny bumps (pores) and soft creases so light rolls over the skin instead of looking like plastic
+  const h=cvTex(128,128,(x,w,hh)=>{x.fillStyle='#808080';x.fillRect(0,0,w,hh);for(let i=0;i<2600;i++){const v=Math.random()<0.5?60:200;x.fillStyle=`rgba(${v},${v},${v},.25)`;x.fillRect(Math.random()*w,Math.random()*hh,1,1);}
+    x.strokeStyle='rgba(40,40,40,.35)';x.lineWidth=0.8;for(let i=0;i<10;i++){x.beginPath();const y=Math.random()*hh;x.moveTo(0,y);for(let k=1;k<=6;k++)x.lineTo(k*w/6,y+(Math.random()-0.5)*5);x.stroke();}});
+  try{m.normalMap=normalFrom(h,2.2);m.normalScale.set(0.22,0.22);}catch(e){}
+  return m;})();
+const ARMSKIN=(()=>{const m=HANDSKIN.clone();m.vertexColors=true;return m;})();
+const TIPSKIN=(()=>{const m=HANDSKIN.clone();m.color.setRGB(1.0,0.94,0.93);return m;})();   // fingertips and knuckles are a little pinker
+const SLEEVE=(()=>{const t=cvTex(128,128,(x,w,h)=>{x.fillStyle='#34402f';x.fillRect(0,0,w,h);for(let j=0;j<h;j+=2){x.fillStyle=`rgba(0,0,0,${0.06+Math.random()*0.06})`;x.fillRect(0,j,w,1);}for(let i=0;i<w;i+=3){x.fillStyle='rgba(255,255,255,.035)';x.fillRect(i,0,1,h);}
+    for(let i=0;i<6;i++){const g=x.createLinearGradient(0,0,w,0);const c=Math.random()*w;g.addColorStop(Math.max(0,c/w-0.08),'rgba(0,0,0,0)');g.addColorStop(c/w,'rgba(0,0,0,.28)');g.addColorStop(Math.min(1,c/w+0.08),'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,w,h);}});
+  const m=new THREE.MeshStandardMaterial({map:t,roughness:1});try{m.normalMap=normalFrom(t,3);m.normalScale.set(0.8,0.8);}catch(e){}return m;})();
 function makeHand(s){const root=new THREE.Group(),g=new THREE.Group();root.add(g);const SK=HANDSKIN;
   g.rotation.set(0.35,0,-Math.PI/2*s);g.position.set(0,-0.012,0.035);   // palm faces in toward the other hand, thumb on top
   // palm: rounded, thicker at the heel, knuckle ridge across the top
@@ -520,12 +530,14 @@ function makeHand(s){const root=new THREE.Group(),g=new THREE.Group();root.add(g
   const heel=new THREE.Mesh(new THREE.SphereGeometry(1,10,8).scale(0.034,0.018,0.026),SK);heel.position.set(0.006*s,-0.004,0.035);g.add(heel);
   const ridge=new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,0.074,10).rotateZ(Math.PI/2),SK);ridge.position.set(0,0.002,-0.036);g.add(ridge);
   const fingers=[],xs=[-0.028,-0.0095,0.0095,0.027],lens=[0.082,0.09,0.084,0.066];
+  for(let f=0;f<4;f++){const kb=new THREE.Mesh(new THREE.SphereGeometry(0.0085,8,6),TIPSKIN);kb.scale.set(1,0.7,1);kb.position.set(xs[f]*s,0.009,-0.036);g.add(kb);
+    const from=new V3(xs[f]*0.35*s,0.0105,0.03),to=new V3(xs[f]*s,0.0075,-0.025),tl=from.distanceTo(to);const td=new THREE.Mesh(new THREE.CylinderGeometry(0.0016,0.0019,tl,5),SK);td.position.copy(from).lerp(to,0.5);td.quaternion.setFromUnitVectors(new V3(0,1,0),to.clone().sub(from).normalize());g.add(td);}
   // fingers: tapered round segments with knuckles and a rounded tip
   const chain=(parent,len,rad)=>{const segs=[];let par=parent;const L=[len*0.42,len*0.32,len*0.26];for(let k=0;k<3;k++){const sg=new THREE.Group();sg.position.z=k?-L[k-1]:0;par.add(sg);
       const r0=rad*(1-k*0.12),r1=rad*(1-(k+1)*0.12);const gm=new THREE.CylinderGeometry(r1,r0,L[k],8);gm.rotateX(-Math.PI/2);gm.translate(0,0,-L[k]/2);gm.scale(1,0.85,1);sg.add(new THREE.Mesh(gm,SK));
-      const kn=new THREE.Mesh(new THREE.SphereGeometry(r0*1.05,8,6),SK);kn.scale.y=0.85;sg.add(kn);
-      if(k===2){const tipb=new THREE.Mesh(new THREE.SphereGeometry(r1,8,6),SK);tipb.position.z=-L[k];tipb.scale.y=0.85;sg.add(tipb);
-        const nail=new THREE.Mesh(new THREE.BoxGeometry(r1*1.5,0.0015,L[k]*0.5),new THREE.MeshStandardMaterial({color:0xe2c0b0,roughness:0.35}));nail.position.set(0,r1*0.8,-L[k]*0.68);sg.add(nail);}
+      const kn=new THREE.Mesh(new THREE.SphereGeometry(r0*0.97,10,8),k===0?SK:TIPSKIN);kn.scale.y=0.85;sg.add(kn);
+      if(k===2){const tipb=new THREE.Mesh(new THREE.SphereGeometry(r1,8,6),TIPSKIN);tipb.position.z=-L[k];tipb.scale.y=0.85;sg.add(tipb);
+        const nail=new THREE.Mesh(new THREE.SphereGeometry(1,8,4,0,Math.PI*2,0,Math.PI/2).scale(r1*0.8,0.0012,L[k]*0.3),new THREE.MeshStandardMaterial({color:0xd9b6a6,roughness:0.3}));nail.position.set(0,r1*0.78,-L[k]*0.7);sg.add(nail);}
       segs.push(sg);par=sg;}return segs;};
   for(let f=0;f<4;f++){const base=new THREE.Group();base.position.set(xs[f]*s,0.001,-0.038);base.rotation.y=(f-1.5)*0.05*s;g.add(base);fingers.push({segs:chain(base,lens[f],0.0088-f*0.0004),trig:f===0});}
   const tb=new THREE.Group();tb.position.set(-0.04*s,-0.008,0.012);tb.rotation.set(0,0.75*s,0.4*s);g.add(tb);
@@ -533,16 +545,26 @@ function makeHand(s){const root=new THREE.Group(),g=new THREE.Group();root.add(g
   const thumb=chain(tb,0.068,0.0105);
   // forearm: narrow at the wrist, fuller muscle toward the elbow, flatter than it is tall (like a real arm)
   const a=new V3(0,-0.012,0.05),b=new V3(0,-0.035,0.3),len=a.distanceTo(b),dir=b.clone().sub(a).normalize();
-  const prof=[];for(let k=0;k<=12;k++){const t=k/12,r=0.0255+0.006*t+0.011*Math.sin(Math.min(1,t/0.8)*Math.PI*0.5)*Math.pow(t,0.7)-0.004*Math.max(0,t-0.85)/0.15;prof.push(new THREE.Vector2(r,t*len));}
-  const fg=new THREE.LatheGeometry(prof,16);fg.scale(0.82,1,1);fg.rotateX(Math.PI/2);   // lathe Y -> arm direction (+z); flatten side to side
-  const arm=new THREE.Mesh(fg,SK);arm.position.copy(a);arm.quaternion.setFromUnitVectors(new V3(0,0,1),dir);root.add(arm);
+  const prof=[];for(let k=0;k<=18;k++){const t=k/18,r=0.0245+0.007*t+0.0115*Math.sin(Math.min(1,t/0.78)*Math.PI*0.5)*Math.pow(t,0.65)-0.004*Math.max(0,t-0.86)/0.14;prof.push(new THREE.Vector2(r,t*len));}
+  const fg=new THREE.LatheGeometry(prof,22);
+  // shape it like a real forearm: lathe x = across the arm, lathe z = top/bottom (becomes -y after the turn below)
+  {const pa=fg.attributes.position,cols=[];for(let i=0;i<pa.count;i++){let x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i);const t=y/len,ang=Math.atan2(z,x);
+      let k=0.84;                                                           // flatter side to side
+      k+=0.16*Math.max(0,Math.cos(ang-Math.PI*0.5*-s))*Math.sin(Math.PI*Math.min(1,t/0.9))*Math.max(0,t-0.25);   // brachioradialis bulge, thumb side, toward the elbow
+      k-=0.06*Math.max(0,Math.cos(ang+Math.PI*0.5))*(1-t);                  // underside flattens near the wrist
+      x*=k;z*=(0.98+0.05*Math.sin(t*Math.PI));
+      if(t<0.06)z*=0.96;                                                   // wrist crease
+      pa.setXYZ(i,x,y,z);const under=Math.max(0,Math.sin(ang))*0.12;cols.push(1+under*0.6,1+under*0.45,1+under*0.4);}   // paler on the inside of the arm
+    fg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));fg.computeVertexNormals();}
+  fg.rotateX(Math.PI/2);
+  const arm=new THREE.Mesh(fg,ARMSKIN);arm.position.copy(a);arm.quaternion.setFromUnitVectors(new V3(0,0,1),dir);root.add(arm);
   const wrist=new THREE.Mesh(new THREE.SphereGeometry(1,12,8).scale(0.022,0.027,0.022),SK);wrist.position.copy(a).add(new V3(0,0.002,-0.006));root.add(wrist);
   const ulna=new THREE.Mesh(new THREE.SphereGeometry(0.006,8,6),SK);ulna.position.copy(a).add(new V3(0.019*-s,0.004,0.012));root.add(ulna);   // wrist bone bump on the pinky side
   const tendon=new THREE.Mesh(new THREE.CylinderGeometry(0.003,0.004,len*0.45,6),SK);tendon.position.copy(a).addScaledVector(dir,len*0.22).add(new V3(0,0.024,0));tendon.quaternion.setFromUnitVectors(new V3(0,1,0),dir);root.add(tendon);
-  const vein=new THREE.Mesh(new THREE.CylinderGeometry(0.0022,0.0022,len*0.55,5),new THREE.MeshStandardMaterial({color:0x8a8aa8,roughness:0.6,transparent:true,opacity:0.6}));vein.position.copy(a).addScaledVector(dir,len*0.35).add(new V3(0.006*s,0.027,0));vein.quaternion.setFromUnitVectors(new V3(0,1,0),dir);root.add(vein);
+  const vein=new THREE.Mesh(new THREE.CylinderGeometry(0.0016,0.0016,len*0.55,5),new THREE.MeshStandardMaterial({color:0x7a7f9a,roughness:0.6,transparent:true,opacity:0.28,depthWrite:false}));vein.position.copy(a).addScaledVector(dir,len*0.35).add(new V3(0.006*s,0.027,0));vein.quaternion.setFromUnitVectors(new V3(0,1,0),dir);root.add(vein);
   // jacket sleeve with a cuff fold
-  const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(0.047,0.052,0.18,14),new THREE.MeshStandardMaterial({color:0x2e3a2c,roughness:1}));sleeve.position.copy(b).addScaledVector(dir,0.03);sleeve.quaternion.setFromUnitVectors(new V3(0,1,0),dir);root.add(sleeve);
-  const cuff=new THREE.Mesh(new THREE.TorusGeometry(0.046,0.007,6,16),new THREE.MeshStandardMaterial({color:0x26301f,roughness:1}));cuff.position.copy(b).addScaledVector(dir,-0.058);cuff.quaternion.setFromUnitVectors(new V3(0,0,1),dir);root.add(cuff);
+  const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(0.047,0.053,0.18,18,4),SLEEVE);sleeve.position.copy(b).addScaledVector(dir,0.03);sleeve.quaternion.setFromUnitVectors(new V3(0,1,0),dir);root.add(sleeve);
+  const cuff=new THREE.Mesh(new THREE.TorusGeometry(0.047,0.008,8,20),SLEEVE);cuff.position.copy(b).addScaledVector(dir,-0.058);cuff.quaternion.setFromUnitVectors(new V3(0,0,1),dir);root.add(cuff);
   const tip=new THREE.Object3D();tip.position.z=-lens[0]*0.26;fingers[0].segs[2].add(tip);
   root.userData={fingers,thumb,s,grip:0,trig:0,tip,point:0};return root;}
 function handPose(i,dt){const h=XR.hands[i];if(!h)return;const u=h.userData,gp=XR.src[i]&&XR.src[i].gamepad;
