@@ -37,7 +37,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #knob{position:absolute;left:43px;top:43px;width:44px;height:44px;border-radius:50%;background:rgba(200,200,200,.35)}
 </style></head><body>
 <canvas id="c"></canvas><div id="vig"></div><div id="hurt"></div>
-<div id="title"><h1>SHATTERED STATIC</h1><div class="sub">CHAPTER 1 · THE APARTMENT BLOCK</div>
+<div id="err" style="display:none;position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#300;color:#fcc;font:12px monospace;padding:8px;white-space:pre-wrap"></div><div id="title"><h1>SHATTERED STATIC</h1><div class="sub">CHAPTER 1 · THE APARTMENT BLOCK</div>
 <button class="btn" id="bvr" style="display:none">ENTER VR</button><button class="btn" id="bcont" style="display:none">CONTINUE IN VR (LAST TAPE)</button><div id="novr" style="display:none;max-width:460px;line-height:1.6;margin:10px 0">This game is VR only.<br>Open this page in the <b>Meta Quest browser</b> (or the Shattered Static app) on your headset.</div>
 <div style="max-width:520px;font-size:13px;line-height:1.7;opacity:.75;margin-top:14px;text-align:left">GRIP: grab items, doors and handles · let go to drop or throw<br>Let go near your hips, chest, shoulders or belt to keep an item there<br>TRIGGER: use what you hold (phone torch, flick the syringe cap off, battery onto phone)<br>Morphine: jab the needle into your other forearm, then hold the thumbstick down to push the plunger<br>Swing the knife to cut · poke buttons and the keypad with your finger<br>Put a tape in the recorder to save · left wrist watch: health, battery, memories<br>Left stick: move (click to run) · right stick: turn (click: snap/smooth)<br>B: torch · Y: last text message</div>
 <div id="note">This game contains horror, violence, blood and themes about mental health. If it brings up hard feelings, take a break and talk to someone you trust.<br><br>
@@ -50,6 +50,11 @@ Left stick: move (click it to run) · Right stick: turn<br>Grip: grab / use / op
 <div class="tb" id="tlight" style="right:24px;bottom:186px">LIGHT</div><div class="tb" id="titem" style="right:100px;bottom:116px">ITEM</div><div class="tb" id="trun" style="right:176px;bottom:40px">RUN</div></div>
 <script src="three.min.js"></script>
 <script>
+var ERRS=[];function showErr(e){const m=(e&&(e.message||e.reason&&e.reason.message||e))+'';if(ERRS.indexOf(m)>=0)return;ERRS.push(m);console.error(e);
+  const el=document.getElementById('err');if(el){el.style.display='block';el.textContent='Shattered Static error (send a photo of this to Claude):\n'+ERRS.slice(-4).join('\n');}
+  try{if(typeof VRT!=='undefined'&&renderer.xr.isPresenting){const x=VRT.cv.getContext('2d');x.clearRect(0,0,512,160);x.fillStyle='rgba(60,0,0,.9)';x.fillRect(0,0,512,160);x.fillStyle='#fcc';x.font='18px monospace';x.fillText('ERROR: '+m.slice(0,44),12,40);x.fillText(m.slice(44,88),12,70);x.fillText(m.slice(88,132),12,100);VRT.tex.needsUpdate=true;VRT.m.visible=true;VRT.t=12;}}catch(_){}}
+window.addEventListener('error',e=>showErr(e.error||e.message));window.addEventListener('unhandledrejection',e=>showErr(e.reason));
+
 'use strict';
 // ================= SHATTERED STATIC — web VR remake, Chapter 1 =================
 const $=s=>document.querySelector(s),V3=THREE.Vector3,clamp=(v,a,b)=>v<a?a:v>b?b:v,rnd=Math.random;
@@ -691,7 +696,7 @@ const noVR=()=>{$('#novr').style.display='';};
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){$('#bvr').style.display='';if(save0())$('#bcont').style.display='';}else noVR();}).catch(noVR);else noVR();
 $('#bvr').onclick=()=>startGame(true);
 async function enterVR(){try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(s);
-  camera.position.set(0,0,0);XR.on=true;s.addEventListener('end',()=>{XR.on=false;if(state==='play'||state==='dead'){location.reload();}});setTimeout(attachWatch,500);}catch(e){alert('VR could not start: '+e.message);}}
+  camera.position.set(0,0,0);XR.on=true;s.addEventListener('end',()=>{XR.on=false;if(state==='play'||state==='dead'){location.reload();}});setTimeout(attachWatch,500);}catch(e){showErr('VR could not start: '+e.message);}}
 
 // ---------- film grain ----------
 
@@ -699,14 +704,15 @@ async function enterVR(){try{const s=await navigator.xr.requestSession('immersiv
 // ---------- main loop ----------
 buildLevel();buildKeypad();setupStory();
 const clock=new THREE.Clock();let stepAcc=0,hbT=0,grainT=0,uiT=0;
-renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.05);const wdt=dt*worldScale();unSway();
+renderer.setAnimationLoop(()=>{try{frame();}catch(e){showErr(e);try{renderer.render(scene,camera);}catch(_){}}});
+function frame(){const dt=Math.min(clock.getDelta(),0.05);const wdt=dt*worldScale();unSway();
   if(state==='play'&&!readerOpen)playStep(dt);else if(state==='play'&&XR_ON())xrInput(dt);
   if(state==='dead'&&XR_ON()){const g=XR.src[XR.right]&&XR.src[XR.right].gamepad;if(g&&g.buttons[0]&&g.buttons[0].pressed)restart();}
   doorStep(wdt);dropStep(wdt);
   for(const L of LIGHTS){if(L.mode!=='flicker'||!L.L)continue;L.t-=dt;if(L.t<=0){L.t=rnd()<0.2?0.04+rnd()*0.08:0.3+rnd()*2.5;const on=rnd()<0.75;L.L.intensity=on?L.base*(0.6+rnd()*0.5):0;L.fix.material.emissiveIntensity=on?1.4:0.05;if(!on&&ac&&L.fix.position.distanceTo(rig.position)<8)nz(now(),0.05,4000,4,0.05);}}
   if(VRT.t>0){VRT.t-=dt;if(VRT.t<=0)VRT.m.visible=false;}
   if(state==='play')applySway(dt);
-  renderer.render(scene,camera);});
+  renderer.render(scene,camera);}
 const _mv=new V3();
 function playStep(dt){let mx=0,my=0;
   if(XR_ON()){const r=xrInput(dt);mx=r.mx;my=r.my;}
