@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796423791';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796436462';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -169,7 +169,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
       <div><b>Ripping</b><p>The monster tears off arms, tails and heads. Lose a leg and you hop, lose both and you crawl. Lose too much and you start bleeding out: press H (or tap the heart) on the beat, and 10 good beats in a row stops the bleeding. Lose your head and you watch until the next round.</p></div>
       <div><b>Fight back</b><p>Floating goo blasters give 8 knockback shots. Clay cat grenades (G or phone Cat) yowl and stun the monster for 5 seconds. Q (phone Dash) lunges you forward with your sun spirit, knocking back anyone in front. <span id="monhelp">Watch out for the monster's tail swing: it sweeps sideways and slices anyone it hits in half.</span></p></div>
     </div>
-    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 90 (Dec 4): The Stitcher (level 80), levels and XP, 20-player matches, kill streaks, ragdolls, VR hand fix, monster picker on the lobby computer.</p>
+    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 91 (Dec 4): The Stitcher (level 80), levels and XP, 20-player matches, kill streaks, ragdolls, VR hand fix, monster picker on the lobby computer.</p>
     <p id="net">Connecting to multiplayer…</p>
     <div id="p2p" hidden>
       <div class="prow"><button id="phost" class="alt">Host a game</button><input id="pcode" maxlength="5" placeholder="Code" autocomplete="off" aria-label="Room code"><button id="pjoin" class="alt">Join</button></div>
@@ -1706,7 +1706,7 @@ const GTH={eye:1.45};
 function gtDrop(){const e=camera.position.y;if(e>0.8&&e<2.3)GTH.eye=Math.max(GTH.eye*0.9995,e);return clamp(GTH.eye*0.5,0.5,0.95);}   // hanging hands are about half your eye height off the floor
 function gorillaMove(dt,bodyR,bodyY){bodyY+=gtDrop()*(rig.scale.y||1);
   const frozen=P.stun>0||idolFrozen(),had=!!(GT.anch[0]||GT.anch[1]);
-  if(!had){P.vel.y-=G*dt;rig.position.addScaledVector(P.vel,dt);}
+  if(!had){P.vel.y-=G*0.5*dt;rig.position.addScaledVector(P.vel,dt);}   // half gravity: easier to climb and fling
   rig.updateMatrixWorld(true);
   // hands holding a surface: only pushing into it (or along it) moves you; pulling away lets go
   let n=0;_gc.set(0,0,0);
@@ -1719,7 +1719,7 @@ function gorillaMove(dt,bodyR,bodyY){bodyY+=gtDrop()*(rig.scale.y||1);
   bodyC.set(head.x,rig.position.y+bodyY,head.z);bp.copy(bodyC);let gnd=false;
   for(let i=0;i<2;i++)if(resolve(bp,bodyR,_n)){const vn=P.vel.dot(_n);if(vn<0)P.vel.addScaledVector(_n,-vn);if(_n.y>0.5)gnd=true;}
   rig.position.add(_t.subVectors(bp,bodyC));P.pos.copy(bp);rig.updateMatrixWorld(true);
-  if(gnd&&!n){const k=Math.exp(-9*dt);P.vel.x*=k;P.vel.z*=k;if(P.vel.y<0)P.vel.y=0;}
+  if(gnd&&!n){const k=Math.exp(-5*dt);P.vel.x*=k;P.vel.z*=k;if(P.vel.y<0)P.vel.y=0;}
   // hands touching something now grab hold (with a little buzz); a held hand that got dragged far slides along
   for(let i=0;i<2;i++){const h=gtHand(i);if(!h){GT.anch[i]=null;continue;}
     _gp.copy(h);const hit=resolve(_gp,GT_R,_gtn);
@@ -1727,7 +1727,7 @@ function gorillaMove(dt,bodyR,bodyY){bodyY+=gtDrop()*(rig.scale.y||1);
     else if(hit&&!frozen){GT.anch[i]=_gp.clone();GT.nrm[i].copy(_gtn).normalize();if(GT.nrm[i].lengthSq()<0.5)GT.nrm[i].set(0,1,0);
       const sp=Math.min(1,P.vel.length()/6);gtBuzz(i,0.25+0.5*sp,30);if((GT.buzz[i]-=1)<=0){tap(0.08+sp*0.2);GT.buzz[i]=2;}}}
   // let go of everything: keep the swing's speed, a bit extra, like Gorilla Tag
-  if(had&&!GT.anch[0]&&!GT.anch[1]){const mx=IDOL()?9:SAW()?7.5:6.5,sp=Math.min(P.vel.length()*1.12,mx);if(P.vel.lengthSq()>1e-6)P.vel.setLength(sp);}
+  if(had&&!GT.anch[0]&&!GT.anch[1]){const mx=IDOL()?10:SAW()?8.5:7.5,sp=Math.min(P.vel.length()*1.2,mx);if(P.vel.lengthSq()>1e-6)P.vel.setLength(sp);}
   return gnd;
 }
 function gorillaReset(){GT.anch[0]=GT.anch[1]=null;}
@@ -5093,16 +5093,16 @@ function placeStitch(m,dt){if(!m||m===P){if(STV.g)STV.g.visible=false;return;}
 const SFP={g:[],built:false};
 function stitchFpStep(dt){const on=STITCH()&&alive(P)&&state==='desk';if(!on&&!SFP.built)return;
   if(!SFP.built){SFP.built=true;const M=STITCH_MAT;
-    {const g=new THREE.Group();{const mt=creepyHand(SRR.sack);mt.scale.set(-0.85,0.85,0.85);mt.rotation.y=-Math.PI/2;mt.position.set(-0.16,0.085,0.05);g.add(mt);g.userData.hand=mt;}
+    {const g=new THREE.Group();{const mt=creepyHand(SRR.sack);mt.scale.setScalar(0.85);mt.rotation.y=-Math.PI/2;mt.position.set(-0.16,0.085,0.05);g.add(mt);g.userData.hand=mt;}
      const nd=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.008,0.75,12),M.steel);nd.rotation.x=-Math.PI/2;nd.position.z=-0.36;g.add(nd);const tp=new THREE.Mesh(new THREE.ConeGeometry(0.008,0.12,10),M.steel);tp.rotation.x=-Math.PI/2;tp.position.z=-0.79;g.add(tp);
      const th=wireTube([new V3(0,0,0.02),new V3(0.04,-0.08,0.08),new V3(0.02,-0.22,0.12),new V3(-0.03,-0.38,0.1)],0.006,M.red,16);g.add(th);g.userData.th=th;{const mt=g.userData.hand,c=gripCenter(mt,g,1.22);mt.position.add(new V3(0,0,-0.06).sub(c));}g.visible=false;scene.add(g);SFP.g.push(g);}
-    {const g=new THREE.Group();{const mt=creepyHand(SRR.sack);mt.scale.setScalar(0.85);mt.rotation.y=Math.PI/2;mt.position.set(0.16,0.085,0.05);g.add(mt);g.userData.hand=mt;}
+    {const g=new THREE.Group();{const mt=creepyHand(SRR.sack);mt.scale.set(-0.85,0.85,0.85);mt.rotation.y=Math.PI/2;mt.position.set(0.16,0.085,0.05);g.add(mt);g.userData.hand=mt;}
      const bl=[];for(const s of [-1,1]){const b=new THREE.Group();g.add(b);const m=new THREE.Mesh(new THREE.BoxGeometry(0.03,0.012,0.5),M.steel);m.geometry.translate(s*0.008,0,-0.25);const pa=m.geometry.attributes.position;for(let i=0;i<pa.count;i++){const z=pa.getZ(i);if(z<-0.35)pa.setX(i,pa.getX(i)*(1+(z+0.35)*5));}m.geometry.computeVertexNormals();b.add(m);bl.push(b);}
      const pv=new THREE.Mesh(new THREE.CylinderGeometry(0.018,0.018,0.04,10),M.gold);g.add(pv);g.userData.bl=bl;{const mt=g.userData.hand,c=gripCenter(mt,g,1.22);mt.position.add(new V3(0,0,-0.06).sub(c));}g.visible=false;scene.add(g);SFP.g.push(g);}}
   const tt=performance.now()/1000;
   for(let i=0;i<2;i++){const h=P.hands[i],G=SFP.g[h&&h.side<0?0:1];if(!h)continue;G.visible=on&&!armGone(P.lost,h.side);if(!G.visible)continue;
     const hol=XR.on&&!SH.held[i];if(G.userData.hand)G.userData.hand.visible=!hol;
-    if(hol){holsterPos(i,G.position);rig.getWorldQuaternion(_hq1);G.quaternion.copy(_hq1);G.rotateX(Math.PI/2+0.25);G.rotateZ(h.side*0.25);G.translateZ(0.1);continue;}
+    if(hol){holsterPos(i,G.position);G.quaternion.setFromAxisAngle(UP,Math.atan2(-_hpd.x,-_hpd.z));G.rotateX(Math.PI/2+0.25);G.rotateZ(h.side*0.25);G.translateZ(0.1);continue;}
     G.position.copy(h.mesh.position);G.quaternion.copy(h.mesh.quaternion);const st=Math.max(0,h.strikeT||0),hit=st>0?Math.sin(Math.min(1,st/0.38)*Math.PI):0;
     if(!XR.on){camera.getWorldQuaternion(_cq);G.quaternion.copy(_cq);G.position.add(_t.set(-h.side*0.02,0.12,-0.05).applyQuaternion(_cq));G.rotateX(0.12+hit*-0.25);G.rotateY(h.side*0.12);}
     curlHand(G.userData.hand,hit>0?1.32:1.22,tt,i*2,0.35);
@@ -5139,16 +5139,19 @@ function twang(){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=
 // ---------- VR: the Stitcher can put its needle and scissors away at its hips, then grab lizards with bare hands ----------
 // Squeeze grip with a hand close to the same-side hip: the weapon stays hanging there. Squeeze there again to take it back.
 const SH={held:[true,true],eat:[false,false],sq:[false,false],empty:[]};
-function holsterPos(i,out){const h=P.hands[i];const sd=h&&h.side<0?-1:1,hy=camera.position.y;out.set(sd*0.3,hy-0.78,0.06).applyMatrix4(rig.matrixWorld);return out;}
+function holsterPos(i,out){const h=P.hands[i];const sd=h&&h.side<0?-1:1,S=rig.scale.x||1;camera.getWorldPosition(out);camera.getWorldDirection(_hpd);_hpd.y=0;if(_hpd.lengthSq()<1e-4)_hpd.set(0,0,-1);_hpd.normalize();
+  // right = forward x up; hips sit a little behind and below the head, one each side
+  out.x+=(-_hpd.z*sd*0.28-_hpd.x*0.04)*S;out.z+=(_hpd.x*sd*0.28-_hpd.z*0.04)*S;out.y-=0.75*S;return out;}
+const _hpd=new V3();
 const _hp1=new V3(),_hq1=new THREE.Quaternion();
 function stitchHolsterStep(dt){SH.eat[0]=SH.eat[1]=false;const on=STITCH()&&XR.on&&alive(P)&&state==='desk';
   if(!on){if(!STITCH())SH.held[0]=SH.held[1]=true;SH.empty.forEach(e=>e.visible=false);return;}
   const S=rig.scale.x||1;
   for(let i=0;i<2&&i<P.hands.length;i++){const side=P.hands[i].side<0?0:1,sq=!!(XR.sq&&XR.sq[side]),was=SH.sq[i];SH.sq[i]=sq;
-    if(sq&&!was){const hp=P.hands[i].mesh.position;if(hp.distanceTo(holsterPos(i,_hp1))<0.3*S){SH.held[i]=!SH.held[i];SH.eat[i]=true;gtBuzz(side,0.7,70);tap(0.25);
+    if(sq&&!was){const hp=P.hands[i].mesh.position;if(hp.distanceTo(holsterPos(i,_hp1))<0.36*S){SH.held[i]=!SH.held[i];SH.eat[i]=true;gtBuzz(side,0.7,70);tap(0.25);
         if(!SH.held[i]&&MG.v&&MG.hand===i){}banner(SH.held[i]?(P.hands[i].side<0?'Needle back in hand':'Scissors back in hand'):(P.hands[i].side<0?'Needle at your side: grab with that hand':'Scissors at your side: grab with that hand'));}}}
   // empty creepy hands follow the controllers when a weapon is put away; fingers close when you squeeze
-  if(!SH.empty.length)for(let i=0;i<2;i++){const e=creepyHand(SRR.sack);e.scale.setScalar(0.9);if(i===0)e.scale.x=-0.9;e.visible=false;scene.add(e);SH.empty.push(e);}
+  if(!SH.empty.length)for(let i=0;i<2;i++){const e=creepyHand(SRR.sack);e.scale.setScalar(0.9);if(i===1)e.scale.x=-0.9;/* creepyHand is a left hand: mirror it for the right */e.visible=false;scene.add(e);SH.empty.push(e);}
   const tt=performance.now()/1000;
   for(let i=0;i<2&&i<P.hands.length;i++){const h=P.hands[i],e=SH.empty[h.side<0?0:1];e.visible=!SH.held[i]&&!armGone(P.lost,h.side);if(!e.visible)continue;
     e.position.copy(h.mesh.position);e.quaternion.copy(h.mesh.quaternion);curlHand(e,SH.sq[i]||(MG.v&&(MG.hand===i||MG.two===i))?1.25:0.35,tt,i*2,0.6);}}
