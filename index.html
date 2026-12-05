@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796436462';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796436829';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -169,7 +169,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
       <div><b>Ripping</b><p>The monster tears off arms, tails and heads. Lose a leg and you hop, lose both and you crawl. Lose too much and you start bleeding out: press H (or tap the heart) on the beat, and 10 good beats in a row stops the bleeding. Lose your head and you watch until the next round.</p></div>
       <div><b>Fight back</b><p>Floating goo blasters give 8 knockback shots. Clay cat grenades (G or phone Cat) yowl and stun the monster for 5 seconds. Q (phone Dash) lunges you forward with your sun spirit, knocking back anyone in front. <span id="monhelp">Watch out for the monster's tail swing: it sweeps sideways and slices anyone it hits in half.</span></p></div>
     </div>
-    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 91 (Dec 4): The Stitcher (level 80), levels and XP, 20-player matches, kill streaks, ragdolls, VR hand fix, monster picker on the lobby computer.</p>
+    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 92 (Dec 4): The Stitcher (level 80), levels and XP, 20-player matches, kill streaks, ragdolls, VR hand fix, monster picker on the lobby computer.</p>
     <p id="net">Connecting to multiplayer…</p>
     <div id="p2p" hidden>
       <div class="prow"><button id="phost" class="alt">Host a game</button><input id="pcode" maxlength="5" placeholder="Code" autocomplete="off" aria-label="Room code"><button id="pjoin" class="alt">Join</button></div>
@@ -1694,7 +1694,7 @@ function monsterStep(dt){
 
 // ---------- Gorilla Tag movement (VR): lizards, Rustgrip, Hollow Idol and Merrymaker move by pushing off the ground and walls with their hands ----------
 // A hand that touches a surface sticks to it; moving that hand drags your body the other way. Let go mid-swing to fling yourself.
-const GT={anch:[null,null],nrm:[new V3(),new V3()],tmp:[new V3(),new V3()],buzz:[0,0]},GT_R=0.07,_gc=new V3(),_gd=new V3(),_gv=new V3(),_gp=new V3(),_gtn=new V3();
+const GT={anch:[null,null],nrm:[new V3(),new V3()],tmp:[new V3(),new V3()],buzz:[0,0],cd:[0,0],prev:[null,null]},GT_R=0.07,_gc=new V3(),_gd=new V3(),_gv=new V3(),_gp=new V3(),_gtn=new V3();
 // lizards choose in the VR menu (Gorilla Tag or joystick), except in Don't Splash where they swim with the stick
 let lizGorilla=(()=>{try{return localStorage.getItem('lz-move')!=='stick';}catch(e){return true;}})();
 let monGorilla=(()=>{try{return localStorage.getItem('lz-mmove')!=='stick';}catch(e){return true;}})();
@@ -1711,26 +1711,27 @@ function gorillaMove(dt,bodyR,bodyY){bodyY+=gtDrop()*(rig.scale.y||1);
   // hands holding a surface: only pushing into it (or along it) moves you; pulling away lets go
   let n=0;_gc.set(0,0,0);
   for(let i=0;i<2;i++){const a=GT.anch[i];if(!a)continue;const h=gtHand(i);if(!h){GT.anch[i]=null;continue;}
-    if(_gd.subVectors(h,a).dot(GT.nrm[i])>0.035){GT.anch[i]=null;continue;}
+    if(_gd.subVectors(h,a).dot(GT.nrm[i])>0.015){GT.anch[i]=null;GT.cd[i]=0.15;continue;}
     _gc.add(_gd.subVectors(a,h));n++;}
-  if(n){if(frozen)P.vel.set(0,0,0);else{_gc.multiplyScalar(1/n);if(_gc.length()>0.45)_gc.setLength(0.45);rig.position.add(_gc);rig.updateMatrixWorld(true);P.vel.lerp(_gv.copy(_gc).multiplyScalar(1/Math.max(dt,1e-3)),0.45);}}
+  if(n){if(frozen)P.vel.set(0,0,0);else{_gc.multiplyScalar(1/n);if(_gc.length()>0.45)_gc.setLength(0.45);rig.position.add(_gc);rig.updateMatrixWorld(true);P.vel.lerp(_gv.copy(_gc).multiplyScalar(1/Math.max(dt,1e-3)),0.8);}}
   // the body can't go through walls or the ground
   head.copy(camera.position).applyMatrix4(rig.matrixWorld);
   bodyC.set(head.x,rig.position.y+bodyY,head.z);bp.copy(bodyC);let gnd=false;
   for(let i=0;i<2;i++)if(resolve(bp,bodyR,_n)){const vn=P.vel.dot(_n);if(vn<0)P.vel.addScaledVector(_n,-vn);if(_n.y>0.5)gnd=true;}
   rig.position.add(_t.subVectors(bp,bodyC));P.pos.copy(bp);rig.updateMatrixWorld(true);
-  if(gnd&&!n){const k=Math.exp(-5*dt);P.vel.x*=k;P.vel.z*=k;if(P.vel.y<0)P.vel.y=0;}
+  if(gnd&&!n){const k=Math.exp(-2.5*dt);P.vel.x*=k;P.vel.z*=k;if(P.vel.y<0)P.vel.y=0;}
   // hands touching something now grab hold (with a little buzz); a held hand that got dragged far slides along
   for(let i=0;i<2;i++){const h=gtHand(i);if(!h){GT.anch[i]=null;continue;}
     _gp.copy(h);const hit=resolve(_gp,GT_R,_gtn);
     if(GT.anch[i]){if(h.distanceTo(GT.anch[i])>0.25)GT.anch[i].copy(hit?_gp:h);}
-    else if(hit&&!frozen){GT.anch[i]=_gp.clone();GT.nrm[i].copy(_gtn).normalize();if(GT.nrm[i].lengthSq()<0.5)GT.nrm[i].set(0,1,0);
+    else if(hit&&!frozen&&GT.cd[i]<=0&&(!GT.prev[i]||_gd.subVectors(h,GT.prev[i]).dot(_gtn)<-0.0015)){GT.anch[i]=_gp.clone();GT.nrm[i].copy(_gtn).normalize();if(GT.nrm[i].lengthSq()<0.5)GT.nrm[i].set(0,1,0);
       const sp=Math.min(1,P.vel.length()/6);gtBuzz(i,0.25+0.5*sp,30);if((GT.buzz[i]-=1)<=0){tap(0.08+sp*0.2);GT.buzz[i]=2;}}}
+  for(let i=0;i<2;i++){GT.cd[i]-=dt;const h=gtHand(i);if(h){if(!GT.prev[i])GT.prev[i]=new V3();GT.prev[i].copy(h);}}
   // let go of everything: keep the swing's speed, a bit extra, like Gorilla Tag
-  if(had&&!GT.anch[0]&&!GT.anch[1]){const mx=IDOL()?10:SAW()?8.5:7.5,sp=Math.min(P.vel.length()*1.2,mx);if(P.vel.lengthSq()>1e-6)P.vel.setLength(sp);}
+  if(had&&!GT.anch[0]&&!GT.anch[1]){const mx=IDOL()?10:SAW()?8.5:7.5,sp=Math.min(P.vel.length()*1.3,mx);if(P.vel.lengthSq()>1e-6)P.vel.setLength(sp);}
   return gnd;
 }
-function gorillaReset(){GT.anch[0]=GT.anch[1]=null;}
+function gorillaReset(){GT.anch[0]=GT.anch[1]=null;GT.prev[0]=GT.prev[1]=null;}
 function noLegs(b,on){if(!b.feet||b.noLegs===on)return;b.noLegs=on;b.feet.forEach(F=>F.hip.visible=!on);}
 const DESK_TILT=new THREE.Quaternion().setFromEuler(new THREE.Euler(0.6,0,0));
 function strikeHand(i){const h=P.hands[i];if(h)h.strikeT=0.38;}
