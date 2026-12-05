@@ -1,0 +1,40 @@
+{
+  "packageId": "io.github.noobevil234_eng.shattered",
+  "host": "noobevil234-eng.github.io",
+  "name": "Shattered Static",
+  "launcherName": "Shattered Static",
+  "display": "standalone",
+  "orientation": "landscape",
+  "themeColor": "#0A0C0E",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#000000",
+  "enableNotifications": false,
+  "startUrl": "/shattered/",
+  "iconUrl": "https://noobevil234-eng.github.io/shattered/icon-512.png",
+  "maskableIconUrl": "https://noobevil234-eng.github.io/shattered/icon-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "android"
+  },
+  "appVersionName": "1",
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://noobevil234-eng.github.io/shattered/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": true,
+  "horizonOSAppMode": "immersive",
+  "fullScopeUrl": "https://noobevil234-eng.github.io/shattered/",
+  "minSdkVersion": 23
+}

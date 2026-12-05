@@ -1,0 +1,16 @@
+{
+  "name": "Shattered Static",
+  "short_name": "Shattered Static",
+  "description": "A VR horror game for Meta Quest.",
+  "start_url": "https://noobevil234-eng.github.io/shattered/",
+  "scope": "https://noobevil234-eng.github.io/shattered/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#0a0c0e",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
