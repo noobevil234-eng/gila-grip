@@ -695,11 +695,13 @@ $('#bcont').onclick=()=>startGame(true,true);
 const noVR=()=>{$('#novr').style.display='';};
 // The Quest app opens straight into "immersive" mode and shows its loading screen until the game starts VR,
 // so inside the app we start VR by ourselves (tapping the app icon counts as the click). Continues from the last tape if there is one.
-const ON_QUEST=/OculusBrowser|Quest|Horizon/i.test(navigator.userAgent),IN_APP=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||document.referrer.startsWith('android-app://');
+const ON_QUEST=/OculusBrowser|Quest|Horizon/i.test(navigator.userAgent),IN_APP=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||document.referrer.startsWith('android-app://')||typeof window.getDigitalGoodsService==='function';
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){$('#bvr').style.display='';if(save0())$('#bcont').style.display='';
-    if(ON_QUEST&&IN_APP)setTimeout(()=>{if(state!=='play')startGame(true,!!save0());},500);}else noVR();}).catch(noVR);else noVR();
+    if(ON_QUEST&&IN_APP)autoVR(0);}else noVR();}).catch(noVR);else noVR();
+function autoVR(n){setTimeout(()=>{if(XR.on||renderer.xr.isPresenting)return;if(state!=='play')startGame(true,!!save0());else enterVR();if(n<6)setTimeout(()=>{if(!renderer.xr.isPresenting)autoVR(n+1);},2500);},n?0:400);}
 $('#bvr').onclick=()=>startGame(true);
-async function enterVR(){try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(s);
+let vrPending=false;
+async function enterVR(){if(vrPending||renderer.xr.isPresenting)return;vrPending=true;setTimeout(()=>vrPending=false,2400);try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(s);
   camera.position.set(0,0,0);XR.on=true;const wake=()=>{try{ac&&ac.resume();}catch(_){}};s.addEventListener('selectstart',wake);s.addEventListener('squeezestart',wake);s.addEventListener('end',()=>{XR.on=false;if(state==='play'||state==='dead'){location.reload();}});setTimeout(attachWatch,500);}catch(e){showErr('VR could not start: '+e.message);}}
 
 // ---------- film grain ----------
