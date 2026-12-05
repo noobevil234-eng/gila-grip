@@ -36,7 +36,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #stick{position:absolute;left:22px;bottom:22px;width:130px;height:130px;border-radius:50%;border:1px solid #666;background:rgba(20,20,20,.35);pointer-events:auto}
 #knob{position:absolute;left:43px;top:43px;width:44px;height:44px;border-radius:50%;background:rgba(200,200,200,.35)}
 </style></head><body>
-<canvas id="c"></canvas><canvas id="noise" width="160" height="90"></canvas><div id="vig"></div><div id="hurt"></div>
+<canvas id="c"></canvas><div id="vig"></div><div id="hurt"></div>
 <div id="title"><h1>SHATTERED STATIC</h1><div class="sub">CHAPTER 1 · THE APARTMENT BLOCK</div>
 <button class="btn" id="bplay">PLAY</button><button class="btn" id="bvr" style="display:none">ENTER VR</button><button class="btn" id="bcont" style="display:none">CONTINUE (LAST TAPE)</button>
 <div id="note">This game contains horror, violence, blood and themes about mental health. If it brings up hard feelings, take a break and talk to someone you trust.<br><br>
@@ -518,8 +518,7 @@ async function enterVR(){try{const s=await navigator.xr.requestSession('immersiv
 if(location.hash==='#load'&&save0())setTimeout(()=>startGame(false),50);
 
 // ---------- film grain ----------
-const NZ=$('#noise').getContext('2d'),nzImg=NZ.createImageData(160,90);
-function grain(){const d=nzImg.data;for(let i=0;i<d.length;i+=4){const v=rnd()*255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255;}NZ.putImageData(nzImg,0,0);}
+
 
 // ---------- main loop ----------
 buildLevel();buildKeypad();setupStory();
@@ -530,7 +529,6 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.05);
   doorStep(dt);dropStep(dt);
   for(const L of LIGHTS){if(L.mode!=='flicker'||!L.L)continue;L.t-=dt;if(L.t<=0){L.t=rnd()<0.2?0.04+rnd()*0.08:0.3+rnd()*2.5;const on=rnd()<0.75;L.L.intensity=on?L.base*(0.6+rnd()*0.5):0;L.fix.material.emissiveIntensity=on?1.4:0.05;if(!on&&ac&&L.fix.position.distanceTo(rig.position)<8)nz(now(),0.05,4000,4,0.05);}}
   if(VRT.t>0){VRT.t-=dt;if(VRT.t<=0)VRT.m.visible=false;}
-  if((grainT-=dt)<=0){grainT=0.06;if(!XR_ON())grain();}
   renderer.render(scene,camera);});
 const _mv=new V3();
 function playStep(dt){let mx=0,my=0;
