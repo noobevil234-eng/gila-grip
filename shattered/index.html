@@ -209,19 +209,49 @@ function los(a,b){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;for(const w of WALLS){l
 // flat-screen leftovers (the game is VR only now)
 const cycleItem=()=>{},useItem=()=>{},paintInv=()=>{};
 // ---------- the phone: light, battery, texts ----------
-const PHONE=(()=>{const g=new THREE.Group();const body=new THREE.Mesh(box(0.07,0.14,0.012),MAT.dark);g.add(body);
-  const cv=document.createElement('canvas');cv.width=128;cv.height=256;const tex=new THREE.CanvasTexture(cv);const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.062,0.124),new THREE.MeshBasicMaterial({map:tex}));scr.position.z=0.0065;g.add(scr);
-  const spot=new THREE.SpotLight(0xf4f2ff,0,16,0.48,0.55,1.6);spot.position.set(0,0.06,-0.01);const tgt=new THREE.Object3D();tgt.position.set(0,0.06,-1);g.add(tgt);spot.target=tgt;g.add(spot);
+// an old flip phone: it snaps open in your hand and folds shut when you put it away
+const PHONE=(()=>{const g=new THREE.Group();
+  const shell=new THREE.MeshStandardMaterial({color:0x2a2d33,metalness:0.55,roughness:0.42}),trim=new THREE.MeshStandardMaterial({color:0x8a8f98,metalness:0.85,roughness:0.3}),keyM=new THREE.MeshStandardMaterial({color:0x14161a,roughness:0.7}),
+    keyGlow=new THREE.MeshStandardMaterial({color:0x223,emissive:0x2a5a8a,emissiveIntensity:0.0,roughness:0.6});
+  // bottom half: keypad (the part your hand holds). The phone's origin is the hinge.
+  const bot=new THREE.Group();g.add(bot);const bb=new THREE.Mesh(box(0.05,0.092,0.014),shell);bb.position.set(0,-0.048,0);bot.add(bb);
+  const plate=new THREE.Mesh(new THREE.PlaneGeometry(0.044,0.08),keyM);plate.position.set(0,-0.05,0.0071);bot.add(plate);
+  const keys=[];const kg=box(0.011,0.0075,0.002);for(let r=0;r<4;r++)for(let c=0;c<3;c++){const k=new THREE.Mesh(kg,keyGlow);k.position.set(-0.0135+c*0.0135,-0.054-r*0.0105,0.0082);bot.add(k);keys.push(k);}
+  const nav=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.002,18),trim);nav.rotation.x=Math.PI/2;nav.position.set(0,-0.021,0.0082);bot.add(nav);
+  for(const sx of [-1,1]){const sk=new THREE.Mesh(box(0.011,0.005,0.002),keyGlow);sk.position.set(sx*0.015,-0.021,0.0082);bot.add(sk);}
+  const ant=new THREE.Mesh(new THREE.CylinderGeometry(0.0035,0.0035,0.014,8),trim);ant.position.set(0.019,-0.098,0);bot.add(ant);
+  // hinge barrel
+  const hin=new THREE.Mesh(new THREE.CylinderGeometry(0.0065,0.0065,0.05,14),trim);hin.rotation.z=Math.PI/2;hin.position.set(0,0,0.002);g.add(hin);
+  // top half: the screen, swinging on the hinge
+  const lid=new THREE.Group();lid.position.set(0,0,0.0075);g.add(lid);const tb=new THREE.Mesh(box(0.05,0.088,0.011),shell);tb.position.set(0,0.046,-0.006);lid.add(tb);
+  const bez=new THREE.Mesh(new THREE.PlaneGeometry(0.046,0.075),keyM);bez.position.set(0,0.05,-0.0004);lid.add(bez);
+  const cv=document.createElement('canvas');cv.width=128;cv.height=168;const tex=new THREE.CanvasTexture(cv);const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.04,0.0525),new THREE.MeshBasicMaterial({map:tex}));scr.position.set(0,0.052,0.0001);lid.add(scr);
+  const spk=new THREE.Mesh(box(0.012,0.0018,0.001),trim);spk.position.set(0,0.083,0);lid.add(spk);
+  // little outside screen + the torch lens on the back of the lid
+  const ocv=document.createElement('canvas');ocv.width=64;ocv.height=40;const otex=new THREE.CanvasTexture(ocv);const outer=new THREE.Mesh(new THREE.PlaneGeometry(0.022,0.014),new THREE.MeshBasicMaterial({map:otex}));outer.position.set(0,0.04,-0.0117);outer.rotation.set(0,Math.PI,Math.PI);lid.add(outer);
+  const lens=new THREE.Mesh(new THREE.CylinderGeometry(0.0035,0.0035,0.002,12),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff8e0,emissiveIntensity:0}));lens.rotation.x=Math.PI/2;lens.position.set(0,0.07,-0.0118);lid.add(lens);
+  const spot=new THREE.SpotLight(0xf4f2ff,0,16,0.48,0.55,1.6);const tgt=new THREE.Object3D();spot.target=tgt;
   if(!COARSE){spot.castShadow=true;spot.shadow.mapSize.set(512,512);spot.shadow.camera.near=0.1;}
-  const glow=new THREE.PointLight(0x99bbff,0.25,1.2,2);glow.position.z=0.05;g.add(glow);return {g,cv,tex,spot,glow,held:false,msgs:[]};})();
-function drawPhone(){const x=PHONE.cv.getContext('2d');x.fillStyle='#05070a';x.fillRect(0,0,128,256);x.fillStyle='#8fa';x.font='12px monospace';x.fillText('03:1'+(Math.floor(performance.now()/60000)%10)+' AM',8,16);
-  x.fillStyle=P.battery<20?'#f44':'#8fa';x.fillRect(96,6,Math.max(1,24*P.battery/100),10);x.strokeStyle='#8fa';x.strokeRect(96,6,24,10);
-  x.font='bold 11px monospace';let y=40;for(const m of PHONE.msgs.slice(-4)){x.fillStyle='#9fc';x.fillText(m.from||'',8,y);y+=13;x.fillStyle='#ddd';x.font='11px monospace';for(const ln of wrap(m.text,17)){x.fillText(ln,8,y);y+=12;}y+=8;x.font='bold 11px monospace';}
-  x.fillStyle=P.light?'#ff8':'#555';x.fillText(P.light?'TORCH ON':'torch off',8,246);PHONE.tex.needsUpdate=true;}
+  const glow=new THREE.PointLight(0x99bbff,0.25,1.2,2);glow.position.set(0,0.05,0.05);lid.add(glow);
+  return {g,lid,cv,tex,ocv,otex,spot,glow,lens,keys,keyGlow,held:false,msgs:[],open:0,want:0,wasOpen:false};})();
+// how open the phone is: 0 = shut, 1 = open (the lid tips back a little past straight, like a real one)
+function phoneStep(dt){const ph=PROPS.find(q=>q.id==='phone');PHONE.want=ph&&ph.hand>=0?1:0;
+  PHONE.open+=(PHONE.want-PHONE.open)*Math.min(1,dt*(PHONE.want?14:10));const o=PHONE.open;PHONE.lid.rotation.x=Math.PI*(1-o)+0.32*o;
+  const isOpen=o>0.85;if(isOpen!==PHONE.wasOpen){PHONE.wasOpen=isOpen;tone(now(),isOpen?1500:900,0.04,0.12,'square');tone(now()+0.03,isOpen?700:400,0.05,0.1,'triangle');}
+  const lit=PHONE.held&&o>0.5;PHONE.keyGlow.emissiveIntensity=lit?0.9:0;PHONE.glow.intensity=lit?0.22:(PHONE.held?0:0.6*(1-o));
+  PHONE.lens.material.emissiveIntensity=P.light&&PHONE.held?2:0;}
+function drawPhone(){const x=PHONE.cv.getContext('2d');x.fillStyle='#071019';x.fillRect(0,0,128,168);x.fillStyle='#8fa';x.font='11px monospace';x.fillText('03:1'+(Math.floor(performance.now()/60000)%10)+' AM',6,13);
+  for(let i=0;i<4;i++){x.fillRect(6+i*4,22-i*2-3,3,i*2+3);}
+  x.fillStyle=P.battery<20?'#f44':'#8fa';x.fillRect(98,4,Math.max(1,22*P.battery/100),9);x.strokeStyle='#8fa';x.strokeRect(98,4,22,9);x.fillRect(120,6,2,5);
+  x.fillStyle='#123';x.fillRect(0,26,128,1);
+  x.font='bold 10px monospace';let y=40;for(const m of PHONE.msgs.slice(-3)){x.fillStyle='#9fc';x.fillText(m.from||'',6,y);y+=12;x.fillStyle='#ddd';x.font='10px monospace';for(const ln of wrap(m.text,19)){if(y>146)break;x.fillText(ln,6,y);y+=11;}y+=6;x.font='bold 10px monospace';}
+  x.fillStyle='#0d1a24';x.fillRect(0,152,128,16);x.fillStyle=P.light?'#ff8':'#678';x.fillText(P.light?'TORCH ON':'torch off',6,164);x.fillStyle='#678';x.fillText('Menu',92,164);PHONE.tex.needsUpdate=true;
+  const o=PHONE.ocv.getContext('2d');o.fillStyle='#020306';o.fillRect(0,0,64,40);o.fillStyle=PHONE.msgs.length?'#7cf':'#456';o.font='bold 13px monospace';o.fillText('03:1'+(Math.floor(performance.now()/60000)%10),6,18);
+  if(PHONE.msgs.length){o.font='9px monospace';o.fillText('1 MSG',6,32);}PHONE.otex.needsUpdate=true;}
 function wrap(t,n){const w=t.split(' '),out=[];let l='';for(const s of w){if((l+' '+s).trim().length>n){out.push(l);l=s;}else l=(l+' '+s).trim();}if(l)out.push(l);return out;}
 function takePhone(){PHONE.held=true;PHONE.glow.intensity=0.22;buzz();setTimeout(()=>sms('UNKNOWN','pull the trigger for the torch. it won\'t last.'),1500);}
 // the torch shines out of the top of the phone, where your hand points when you hold it
-(()=>{const sp=PHONE.spot,tg=sp.target;PHONE.g.add(sp);PHONE.g.add(tg);sp.position.set(0,0.07,0);tg.position.set(0,0.84*3,-0.54*3);})();
+(()=>{const sp=PHONE.spot,tg=sp.target;PHONE.g.add(sp);PHONE.g.add(tg);sp.position.set(0,0.085,0.0);tg.position.set(0,0.84*3,-0.54*3);})();
 function toggleLight(){if(!PHONE.held)return;if(P.battery<=0){sms('','Battery is dead.',true);return;}P.light=!P.light;click();}
 let smsQ=[];
 function sms(from,text,sys){if(!sys){PHONE.msgs.push({from,text});buzz();}const el=document.createElement('div');el.className='smsm';el.innerHTML=(from?'<b>'+from+'</b>':'')+text;$('#sms').appendChild(el);setTimeout(()=>el.remove(),sys?3500:8000);
@@ -381,7 +411,7 @@ const PROPS=[];
 const SLOTS=[{n:'left hip',o:new V3(-0.26,-0.74,-0.02)},{n:'right hip',o:new V3(0.26,-0.74,-0.02)},{n:'chest',o:new V3(0,-0.42,-0.16)},
   {n:'left shoulder',o:new V3(-0.2,-0.12,0.16)},{n:'right shoulder',o:new V3(0.2,-0.12,0.16)},{n:'belt',o:new V3(0,-0.78,0.2)}];
 SLOTS.forEach(s=>{s.w=new V3();s.prop=null;s.mark=new THREE.Mesh(new THREE.SphereGeometry(0.07,14,10),new THREE.MeshBasicMaterial({color:0x9fffd0,transparent:true,opacity:0.12,depthWrite:false}));s.mark.visible=false;scene.add(s.mark);});
-const HOLD={phone:{p:[0,0.015,-0.07],r:[-1.0,0,0]},knife:{p:[0,-0.01,-0.03],r:[-0.35,0,0]},morphine:{p:[0,-0.005,-0.04],r:[-0.3,0,0]},battery:{p:[0,0,-0.04],r:[-0.3,0,0]},
+const HOLD={phone:{p:[0,0.029,-0.091],r:[-1.0,0,0]},knife:{p:[0,-0.01,-0.03],r:[-0.35,0,0]},morphine:{p:[0,-0.005,-0.04],r:[-0.3,0,0]},battery:{p:[0,0,-0.04],r:[-0.3,0,0]},
   tape:{p:[0,0.01,-0.07],r:[-1.1,0,0]},note:{p:[0,0.02,-0.1],r:[-1.15,0,0]},photo:{p:[0,0.02,-0.09],r:[-1.15,0,0]}};
 function paperTex(lines,photo){return cvTex(256,320,(x,w,h)=>{x.fillStyle='#d9d1b9';x.fillRect(0,0,w,h);grime(x,w,h,14,.12);
   if(photo){x.fillStyle='#57616a';x.fillRect(16,16,w-32,h-90);x.fillStyle='#8c8a78';x.fillRect(16,h*0.55,w-32,h*0.22);x.fillStyle='#2a2522';x.fillRect(60,90,34,90);x.fillRect(120,84,34,96);x.beginPath();x.arc(77,80,15,0,7);x.arc(137,74,15,0,7);x.fill();
@@ -519,7 +549,7 @@ const NOTE_LINES=['Laundry: 0413','','(under it, in your handwriting:)','she kne
 const REC={l:null,pos:null};
 function setupStory(){
   // the phone glows on the nightstand
-  const ph=pickup('phone',2.45,L4+0.56,0.4,'your phone');PHONE.g.rotation.set(-Math.PI/2,0,0.3);PHONE.glow.intensity=0.6;
+  const ph=pickup('phone',2.45,L4+0.565,0.4,'your phone');PHONE.g.rotation.set(-Math.PI/2,0,0.3);PHONE.glow.intensity=0.6;
   setTimeout(()=>{if(state==='play'&&!P.flags.woke){P.flags.woke=true;sms('UNKNOWN','you\'re awake. don\'t turn on the big light.');}},4000);
   pickup('knife',7.4,L4+0.95,0.45,'switchblade',()=>sms('UNKNOWN','it was always in the sink. you just never looked.'));
   pickup('morphine',3.3,L4+0.88,7.6,'morphine');
@@ -615,8 +645,9 @@ function playStep(dt){let mx=0,my=0;
   const moved=Math.hypot(P.pos.x-before.x,P.pos.z-before.z);stepAcc+=moved;if(stepAcc>(P.run?0.9:0.7)){stepAcc=0;step();if(P.run)noise(P.pos,7);else if(ml>0.2)noise(P.pos,2.2);}
   // phone light + battery
   if(PHONE.held){if(P.light){P.battery-=dt*0.45;if(P.battery<=0){P.battery=0;P.light=false;sms('','The battery died.',true);}}
-    PHONE.spot.intensity=P.light?(2.4*(P.battery<10?(rnd()<0.1?0.2:0.8):1)):0;PHONE.glow.intensity=0.22;}
-  if((uiT-=dt)<=0){uiT=0.25;if(PHONE.held)drawPhone();$('#stat').innerHTML=(PHONE.held?'BATTERY '+Math.round(P.battery)+'%<br>':'')+'HEALTH '+Math.max(0,Math.round(P.hp))+(P.run?'<br>RUNNING':'');}
+    PHONE.spot.intensity=P.light&&PHONE.open>0.6?(2.4*(P.battery<10?(rnd()<0.1?0.2:0.8):1)):0;}
+  phoneStep(dt);
+  if((uiT-=dt)<=0){uiT=0.25;drawPhone();$('#stat').innerHTML=(PHONE.held?'BATTERY '+Math.round(P.battery)+'%<br>':'')+'HEALTH '+Math.max(0,Math.round(P.hp))+(P.run?'<br>RUNNING':'');}
   for(const E of ENEMIES)enemyStep(E,dt);for(let i=NOISES.length-1;i>=0;i--){NOISES[i].t-=dt;if(NOISES[i].t<=0)NOISES.splice(i,1);}
   storyStep();
   // fear: heartbeat when hurt or something is close
