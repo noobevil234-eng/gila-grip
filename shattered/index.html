@@ -59,9 +59,10 @@ window.addEventListener('error',e=>showErr(e.error||e.message));window.addEventL
 // ================= SHATTERED STATIC — web VR remake, Chapter 1 =================
 const $=s=>document.querySelector(s),V3=THREE.Vector3,clamp=(v,a,b)=>v<a?a:v>b?b:v,rnd=Math.random;
 const COARSE=matchMedia('(pointer:coarse)').matches;
-const renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:!COARSE,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,COARSE?1.5:2));renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=!COARSE;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.xr.enabled=true;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.xr.enabled=true;
+try{renderer.xr.setFramebufferScaleFactor(1.35);}catch(e){}
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;   // filmic contrast, no harsh clipping
 // slate blue-grey ambient + light fog: rooms, walls and doorways stay faintly readable without the torch
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x14171d);scene.fog=new THREE.FogExp2(0x14171d,0.025);
@@ -71,7 +72,8 @@ scene.add(new THREE.HemisphereLight(0x2c3446,0x0b0a09,0.5));scene.add(new THREE.
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
 
 // ---------- textures (procedural, grimy) ----------
-function cvTex(w,h,draw,rep){const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d');draw(x,w,h);const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(rep)t.repeat.set(rep[0],rep[1]);t.anisotropy=4;return t;}
+const MAXANISO=Math.min(16,renderer.capabilities.getMaxAnisotropy()||4);
+function cvTex(w,h,draw,rep){const cv=document.createElement('canvas');cv.width=w*2;cv.height=h*2;const x=cv.getContext('2d');x.scale(2,2);draw(x,w,h);const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(rep)t.repeat.set(rep[0],rep[1]);t.anisotropy=MAXANISO;t.minFilter=THREE.LinearMipmapLinearFilter;return t;}
 function grime(x,w,h,n,a){for(let i=0;i<n;i++){x.fillStyle=`rgba(${rnd()<.5?20:60},${rnd()<.5?15:40},10,${rnd()*a})`;const r=4+rnd()*40;x.beginPath();x.arc(rnd()*w,rnd()*h,r,0,7);x.fill();}}
 const TEX={
  wall:cvTex(256,256,(x,w,h)=>{x.fillStyle='#6b6656';x.fillRect(0,0,w,h);for(let i=0;i<w;i+=32){x.fillStyle='rgba(0,0,0,.08)';x.fillRect(i,0,2,h);}grime(x,w,h,60,.14);
@@ -102,7 +104,7 @@ for(const [k,t,st] of [['wall','wall',3],['floor','floor',4],['tile','tile',4],[
 // ---------- world: colliders, floors, interactables ----------
 const WALLS=[],FLOORS=[],INTER=[],DOORS=[],LIGHTS=[];
 const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
-function mesh(geo,mat,x,y,z,cast){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=!!cast&&!COARSE;m.receiveShadow=!COARSE;scene.add(m);return m;}
+function mesh(geo,mat,x,y,z,cast){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=!!cast&&!COARSE;m.receiveShadow=true;scene.add(m);return m;}
 // solid block from (x0,y0,z0) to (x1,y1,z1)
 function block(x0,y0,z0,x1,y1,z1,mat,solid=true,uv=1){const w=x1-x0,h=y1-y0,d=z1-z0;const g=box(w,h,d);
   if(mat&&mat.map){const uvA=g.attributes.uv,pos=g.attributes.position,nor=g.attributes.normal;for(let i=0;i<uvA.count;i++){const nx=Math.abs(nor.getX(i)),ny=Math.abs(nor.getY(i));const px=pos.getX(i)+x0+w/2,py=pos.getY(i)+y0+h/2,pz=pos.getZ(i)+z0+d/2;
@@ -240,10 +242,10 @@ function detailRooms(){const parts=[];const UPV=new V3(0,1,0);
   for(const {g,col:c} of ng){const pa=g.attributes.position,na=g.attributes.normal;for(let i=0;i<pa.count;i++){pos[(o+i)*3]=pa.getX(i);pos[(o+i)*3+1]=pa.getY(i);pos[(o+i)*3+2]=pa.getZ(i);
       nor[(o+i)*3]=na.getX(i);nor[(o+i)*3+1]=na.getY(i);nor[(o+i)*3+2]=na.getZ(i);col[(o+i)*3]=c.r;col[(o+i)*3+1]=c.g;col[(o+i)*3+2]=c.b;}o+=pa.count;g.dispose();}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('normal',new THREE.BufferAttribute(nor,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));
-  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.7}));m.receiveShadow=!COARSE;scene.add(m);return parts.length;}
+  const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.7}));m.receiveShadow=true;scene.add(m);return parts.length;}
 // ---------- doors ----------
 function makeDoor(x,y,z,axis,w,o){const pivot=new THREE.Group();pivot.position.set(x,y,z);scene.add(pivot);
-  const panel=new THREE.Mesh(box(w-0.04,2.05,0.06),o.metal?MAT.metal:MAT.door);panel.position.set(w/2,1.03,0);panel.castShadow=!COARSE;pivot.add(panel);
+  const panel=new THREE.Mesh(box(w-0.04,2.05,0.06),o.metal?MAT.metal:MAT.door);panel.position.set(w/2,1.03,0);panel.castShadow=true;pivot.add(panel);
   const knob=new THREE.Mesh(new THREE.SphereGeometry(0.035,10,8),MAT.metal);knob.position.set(w-0.12,1.0,0.06);pivot.add(knob);const k2=knob.clone();k2.position.z=-0.06;pivot.add(k2);const lever=new THREE.Mesh(box(0.1,0.018,0.018),MAT.metal);lever.position.set(w-0.17,1.0,0.085);pivot.add(lever);const lv2=lever.clone();lv2.position.z=-0.085;pivot.add(lv2);
   if(axis==='z')pivot.rotation.y=-Math.PI/2;
   const D={pivot,panel,knob,knob2:k2,grab:null,w,axis,base:pivot.rotation.y,ang:(o.ajar||0),target:(o.ajar||0),locked:!!o.locked,front:!!o.front,y};
@@ -296,7 +298,7 @@ const PHONE=(()=>{const g=new THREE.Group();
   const ocv=document.createElement('canvas');ocv.width=64;ocv.height=40;const otex=new THREE.CanvasTexture(ocv);const outer=new THREE.Mesh(new THREE.PlaneGeometry(0.022,0.014),new THREE.MeshBasicMaterial({map:otex}));outer.position.set(0,0.04,-0.0117);outer.rotation.set(0,Math.PI,Math.PI);lid.add(outer);
   const lens=new THREE.Mesh(new THREE.CylinderGeometry(0.0035,0.0035,0.002,12),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff8e0,emissiveIntensity:0}));lens.rotation.x=Math.PI/2;lens.position.set(0,0.07,-0.0118);lid.add(lens);
   const spot=new THREE.SpotLight(0xf4f2ff,0,16,0.48,0.55,1.6);const tgt=new THREE.Object3D();spot.target=tgt;
-  if(!COARSE){spot.castShadow=true;spot.shadow.mapSize.set(512,512);spot.shadow.camera.near=0.1;}
+  spot.castShadow=true;spot.shadow.mapSize.set(1024,1024);spot.shadow.camera.near=0.08;spot.shadow.bias=-0.0008;spot.shadow.radius=2;
   const glow=new THREE.PointLight(0x99bbff,0.25,1.2,2);glow.position.set(0,0.05,0.05);lid.add(glow);
   return {g,lid,cv,tex,ocv,otex,spot,glow,lens,keys,keyGlow,held:false,msgs:[],open:0,want:0,wasOpen:false};})();
 // how open the phone is: 0 = shut, 1 = open (the lid tips back a little past straight, like a real one)
@@ -424,7 +426,7 @@ function makeTwitcher(x,y,z,patrol){const g=new THREE.Group(),sk=new THREE.MeshS
   const arms=[-1,1].map(s=>{const sh=new THREE.Group();sh.position.set(s*0.2,0.58,0);torso.add(sh);sh.add(limb(0.04,0.03,0.5,sk));const el=new THREE.Group();el.position.y=-0.5;sh.add(el);el.add(limb(0.03,0.022,0.5,sk));
     const hand=new THREE.Group();hand.position.y=-0.5;el.add(hand);for(let f=0;f<4;f++){const fg=limb(0.007,0.004,0.16,sk);fg.position.x=(f-1.5)*0.015;fg.rotation.x=0.2;hand.add(fg);}return {sh,el};});
   const legs=[-1,1].map(s=>{const hp=new THREE.Group();hp.position.set(s*0.1,0,0);hips.add(hp);hp.add(limb(0.06,0.045,0.5,cloth));const kn=new THREE.Group();kn.position.y=-0.5;hp.add(kn);kn.add(limb(0.045,0.035,0.5,sk));return {hp,kn};});
-  g.traverse(o=>{if(o.isMesh){o.castShadow=!COARSE;}});g.position.set(x,y,z);scene.add(g);
+  g.traverse(o=>{if(o.isMesh){o.castShadow=true;}});g.position.set(x,y,z);scene.add(g);
   const E={g,hips,torso,neck,head,arms,legs,pos:new V3(x,y,z),vel:new V3(),yaw:0,hp:60,state:'patrol',aware:0,patrol,pi:0,wait:0,walk:0,burst:0,freeze:0,atk:0,stag:0,lastSeen:new V3(),seenT:99,speed:0,dead:false,deadT:0,clickT:0,twT:0,tw:new V3()};
   ENEMIES.push(E);return E;}
 const _ep=new V3(),_hp=new V3();
@@ -585,7 +587,7 @@ function propMesh(id,o){let m;
   else if(id==='note'||id==='photo'){m=new THREE.Mesh(box(id==='note'?0.13:0.11,id==='note'?0.16:0.13,0.002),[MAT.paper,MAT.paper,MAT.paper,MAT.paper,new THREE.MeshStandardMaterial({map:paperTex(o.lines,id==='photo'),roughness:1}),MAT.paper]);}
   else if(id==='phone')m=PHONE.g;
   else if(id==='cap')m=new THREE.Group();
-  m.traverse&&m.traverse(c=>{if(c.isMesh)c.castShadow=!COARSE;});return m;}
+  m.traverse&&m.traverse(c=>{if(c.isMesh)c.castShadow=true;});return m;}
 // the morphine syringe: needle points along -z. Plunger, dose and orange needle cap are kept in userData.
 const SYR={glass:new THREE.MeshStandardMaterial({color:0xe8f2f6,transparent:true,opacity:0.32,roughness:0.08,metalness:0.1,depthWrite:false}),
   dose:new THREE.MeshStandardMaterial({color:0xd8b860,emissive:0x2a1c06,transparent:true,opacity:0.85,roughness:0.3}),
@@ -850,7 +852,7 @@ function autoVR(n){setTimeout(()=>{if(XR.on||renderer.xr.isPresenting)return;if(
 $('#bvr').onclick=()=>startGame(true);
 let vrPending=false;
 async function enterVR(){if(vrPending||renderer.xr.isPresenting)return;vrPending=true;setTimeout(()=>vrPending=false,2400);try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(s);
-  camera.position.set(0,0,0);XR.on=true;const wake=()=>{try{ac&&ac.resume();}catch(_){}};s.addEventListener('selectstart',wake);s.addEventListener('squeezestart',wake);s.addEventListener('end',()=>{XR.on=false;if(state==='play'||state==='dead'){location.reload();}});setTimeout(attachWatch,500);}catch(e){showErr('VR could not start: '+e.message);}}
+  camera.position.set(0,0,0);XR.on=true;try{renderer.xr.setFoveation&&renderer.xr.setFoveation(0.2);}catch(e){}const wake=()=>{try{ac&&ac.resume();}catch(_){}};s.addEventListener('selectstart',wake);s.addEventListener('squeezestart',wake);s.addEventListener('end',()=>{XR.on=false;if(state==='play'||state==='dead'){location.reload();}});setTimeout(attachWatch,500);}catch(e){showErr('VR could not start: '+e.message);}}
 
 // ---------- film grain ----------
 
