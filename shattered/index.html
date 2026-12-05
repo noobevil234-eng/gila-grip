@@ -523,42 +523,34 @@ const TIPSKIN=(()=>{const m=HANDSKIN.clone();m.color.setRGB(1.0,0.94,0.93);retur
 const SLEEVE=(()=>{const t=cvTex(128,128,(x,w,h)=>{x.fillStyle='#34402f';x.fillRect(0,0,w,h);for(let j=0;j<h;j+=2){x.fillStyle=`rgba(0,0,0,${0.06+Math.random()*0.06})`;x.fillRect(0,j,w,1);}for(let i=0;i<w;i+=3){x.fillStyle='rgba(255,255,255,.035)';x.fillRect(i,0,1,h);}
     for(let i=0;i<6;i++){const g=x.createLinearGradient(0,0,w,0);const c=Math.random()*w;g.addColorStop(Math.max(0,c/w-0.08),'rgba(0,0,0,0)');g.addColorStop(c/w,'rgba(0,0,0,.28)');g.addColorStop(Math.min(1,c/w+0.08),'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,w,h);}});
   const m=new THREE.MeshStandardMaterial({map:t,roughness:1});try{m.normalMap=normalFrom(t,3);m.normalScale.set(0.8,0.8);}catch(e){}return m;})();
-function makeHand(s){const root=new THREE.Group(),g=new THREE.Group();root.add(g);const SK=HANDSKIN;
+// low-poly look: flat-shaded blocks, bare forearms, brown fingerless gloves, grey t-shirt sleeve at the elbow
+const LP_SKIN=new THREE.MeshStandardMaterial({color:0xa87a64,roughness:0.9,flatShading:true});
+const LP_GLOVE=new THREE.MeshStandardMaterial({color:0x5a3a22,roughness:0.85,flatShading:true});
+const LP_GLOVE2=new THREE.MeshStandardMaterial({color:0x3e2816,roughness:0.85,flatShading:true});
+const LP_SHIRT=new THREE.MeshStandardMaterial({color:0x4e535c,roughness:0.95,flatShading:true});
+function makeHand(s){const root=new THREE.Group(),g=new THREE.Group();root.add(g);
   g.rotation.set(0.35,0,-Math.PI/2*s);g.position.set(0,-0.012,0.035);   // palm faces in toward the other hand, thumb on top
-  // hand: the original blocky palm + 3-bone box fingers (skin coloured to match the arm)
-  const palm=new THREE.Mesh(box(0.08,0.026,0.09),SK);palm.position.z=0.005;g.add(palm);
+  // gloved palm + wrist strap
+  const palm=new THREE.Mesh(box(0.084,0.03,0.094),LP_GLOVE);palm.position.z=0.005;g.add(palm);
+  const strap=new THREE.Mesh(box(0.088,0.034,0.022),LP_GLOVE2);strap.position.z=0.045;g.add(strap);
   const fingers=[],xs=[-0.03,-0.01,0.01,0.03],lens=[0.082,0.09,0.084,0.066];
+  // fingers: the glove covers the first bone, the rest is bare skin (fingerless gloves)
   const chain=(parent,len,rad)=>{const segs=[];let par=parent;const L=[len*0.42,len*0.32,len*0.26];for(let k=0;k<3;k++){const sg=new THREE.Group();sg.position.z=k?-L[k-1]:0;par.add(sg);
-      const gm=box(rad*2-k*0.002,rad*1.8-k*0.002,L[k]);gm.translate(0,0,-L[k]/2);sg.add(new THREE.Mesh(gm,SK));segs.push(sg);par=sg;}return segs;};
+      const gm=box(rad*2-k*0.002+(k?0:0.003),rad*1.8-k*0.002+(k?0:0.003),L[k]);gm.translate(0,0,-L[k]/2);sg.add(new THREE.Mesh(gm,k===0?LP_GLOVE:LP_SKIN));segs.push(sg);par=sg;}return segs;};
   for(let f=0;f<4;f++){const base=new THREE.Group();base.position.set(xs[f]*s,0,-0.04);g.add(base);fingers.push({segs:chain(base,lens[f],0.0085),trig:f===0});}
   const tb=new THREE.Group();tb.position.set(-0.045*s,-0.006,0.005);tb.rotation.y=0.75*s;g.add(tb);const thumb=chain(tb,0.07,0.0095);
-  // forearm: narrow at the wrist, fuller muscle toward the elbow, flatter than it is tall (like a real arm)
+  // forearm: one straight block from the wrist to the elbow, a little wider toward the elbow
   const a=new V3(0,-0.012,0.05),b=new V3(0,-0.035,0.3),len=a.distanceTo(b),dir=b.clone().sub(a).normalize();
-  const prof=[];for(let k=0;k<=18;k++){const t=k/18,r=0.0245+0.007*t+0.0115*Math.sin(Math.min(1,t/0.78)*Math.PI*0.5)*Math.pow(t,0.65)-0.004*Math.max(0,t-0.86)/0.14;prof.push(new THREE.Vector2(r,t*len));}
-  const fg=new THREE.LatheGeometry(prof,22);
-  // shape it like a real forearm: lathe x = across the arm, lathe z = top/bottom (becomes -y after the turn below)
-  {const pa=fg.attributes.position,cols=[];for(let i=0;i<pa.count;i++){let x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i);const t=y/len,ang=Math.atan2(z,x);
-      let k=0.84;                                                           // flatter side to side
-      k+=0.16*Math.max(0,Math.cos(ang-Math.PI*0.5*-s))*Math.sin(Math.PI*Math.min(1,t/0.9))*Math.max(0,t-0.25);   // brachioradialis bulge, thumb side, toward the elbow
-      k-=0.06*Math.max(0,Math.cos(ang+Math.PI*0.5))*(1-t);                  // underside flattens near the wrist
-      x*=k;z*=(0.98+0.05*Math.sin(t*Math.PI));
-      if(t<0.06)z*=0.96;                                                   // wrist crease
-      pa.setXYZ(i,x,y,z);const under=Math.max(0,Math.sin(ang))*0.12;cols.push(1+under*0.6,1+under*0.45,1+under*0.4);}   // paler on the inside of the arm
-    fg.setAttribute('color',new THREE.Float32BufferAttribute(cols,3));fg.computeVertexNormals();}
-  fg.rotateX(Math.PI/2);
-  const arm=new THREE.Mesh(fg,ARMSKIN);arm.position.copy(a);arm.quaternion.setFromUnitVectors(new V3(0,0,1),dir);root.add(arm);
-  const wrist=new THREE.Mesh(new THREE.SphereGeometry(1,12,8).scale(0.022,0.027,0.022),SK);wrist.position.copy(a).add(new V3(0,0.002,-0.006));root.add(wrist);
-  const ulna=new THREE.Mesh(new THREE.SphereGeometry(0.006,8,6),SK);ulna.position.copy(a).add(new V3(0.019*-s,0.004,0.012));root.add(ulna);   // wrist bone bump on the pinky side
-  const tendon=new THREE.Mesh(new THREE.CylinderGeometry(0.003,0.004,len*0.45,6),SK);tendon.position.copy(a).addScaledVector(dir,len*0.22).add(new V3(0,0.024,0));tendon.quaternion.setFromUnitVectors(new V3(0,1,0),dir);root.add(tendon);
-  const vein=new THREE.Mesh(new THREE.CylinderGeometry(0.0016,0.0016,len*0.55,5),new THREE.MeshStandardMaterial({color:0x7a7f9a,roughness:0.6,transparent:true,opacity:0.28,depthWrite:false}));vein.position.copy(a).addScaledVector(dir,len*0.35).add(new V3(0.006*s,0.027,0));vein.quaternion.setFromUnitVectors(new V3(0,1,0),dir);root.add(vein);
-  // jacket sleeve with a cuff fold
-  const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(0.047,0.053,0.18,18,4),SLEEVE);sleeve.position.copy(b).addScaledVector(dir,0.03);sleeve.quaternion.setFromUnitVectors(new V3(0,1,0),dir);root.add(sleeve);
-  const cuff=new THREE.Mesh(new THREE.TorusGeometry(0.047,0.008,8,20),SLEEVE);cuff.position.copy(b).addScaledVector(dir,-0.058);cuff.quaternion.setFromUnitVectors(new V3(0,0,1),dir);root.add(cuff);
+  const fg=box(0.05,0.056,len);fg.translate(0,0,len/2);{const pa=fg.attributes.position;for(let i=0;i<pa.count;i++){const t=pa.getZ(i)/len;pa.setX(i,pa.getX(i)*(1+0.18*t));pa.setY(i,pa.getY(i)*(1+0.14*t));}fg.computeVertexNormals();}
+  const arm=new THREE.Mesh(fg,LP_SKIN);
+  // elbow + the bottom of the t-shirt sleeve (only seen when the arm is fully out)
+  const elbow=new THREE.Mesh(box(0.06,0.064,0.05),LP_SKIN);elbow.position.z=len+0.02;
+  const sleeve=new THREE.Mesh(box(0.078,0.082,0.1),LP_SHIRT);sleeve.position.z=len+0.085;
+  const cuff=new THREE.Mesh(box(0.082,0.086,0.012),LP_SHIRT);cuff.position.z=len+0.035;
   const tip=new THREE.Object3D();tip.position.z=-lens[0]*0.26;fingers[0].segs[2].add(tip);
-  // everything from the wrist back goes in one group pointing along the arm, so it can be shortened when it would clip
-  const armG=new THREE.Group();armG.position.copy(a);armG.quaternion.setFromUnitVectors(new V3(0,0,1),dir);root.add(armG);root.updateMatrixWorld(true);armG.updateMatrixWorld(true);
-  for(const o of [arm,ulna,tendon,vein,sleeve,cuff])armG.attach(o);
-  root.userData={fingers,thumb,s,grip:0,trig:0,tip,point:0,armG,sleeve,cuff,armLen:len+0.12,fit:1};return root;}
+  const armG=new THREE.Group();armG.position.copy(a);armG.quaternion.setFromUnitVectors(new V3(0,0,1),dir);root.add(armG);
+  for(const o of [arm,elbow,sleeve,cuff])armG.add(o);
+  root.userData={fingers,thumb,s,grip:0,trig:0,tip,point:0,armG,sleeve,cuff,armLen:len+0.13,fit:1};return root;}
 // Shorten the forearm (from the elbow end) whenever it would go into your head or through a wall, so it never fills your view or pokes out the other side
 function armFit(i,dt){const h=XR.hands[i];if(!h||!h.userData.armG)return;const u=h.userData,G=u.armG;h.updateMatrixWorld(true);
   const w0=G.getWorldPosition(new V3()),axis=new V3(0,0,1).applyQuaternion(G.getWorldQuaternion(new THREE.Quaternion())),head=camera.getWorldPosition(new V3());
