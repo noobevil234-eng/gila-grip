@@ -39,6 +39,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 <canvas id="c"></canvas><div id="vig"></div><div id="hurt"></div>
 <div id="title"><h1>SHATTERED STATIC</h1><div class="sub">CHAPTER 1 · THE APARTMENT BLOCK</div>
 <button class="btn" id="bvr" style="display:none">ENTER VR</button><button class="btn" id="bcont" style="display:none">CONTINUE IN VR (LAST TAPE)</button><div id="novr" style="display:none;max-width:460px;line-height:1.6;margin:10px 0">This game is VR only.<br>Open this page in the <b>Meta Quest browser</b> (or the Shattered Static app) on your headset.</div>
+<div style="max-width:520px;font-size:13px;line-height:1.7;opacity:.75;margin-top:14px;text-align:left">GRIP: grab items, doors and handles · let go to drop or throw<br>Let go near your hips, chest, shoulders or belt to keep an item there<br>TRIGGER: use what you hold (phone torch, morphine into your arm or neck, battery onto phone)<br>Swing the knife to cut · poke buttons and the keypad with your finger<br>Put a tape in the recorder to save · left wrist watch: health, battery, memories<br>Left stick: move (click to run) · right stick: turn (click: snap/smooth)<br>B: torch · Y: last text message</div>
 <div id="note">This game contains horror, violence, blood and themes about mental health. If it brings up hard feelings, take a break and talk to someone you trust.<br><br>
 Left stick: move (click it to run) · Right stick: turn<br>Grip: grab / use / open doors · Left trigger: phone torch<br>Right trigger: use item · Swing your hand to stab · B: switch item · A: close notes</div></div>
 <div id="hud"></div><div id="cross"></div><div id="prompt"></div><div id="sms"></div><div id="stat"></div><div id="inv"></div>
@@ -120,7 +121,7 @@ function buildLevel(){
  block(0.15,L4,0.15,2.1,L4+0.45,2.2,MAT.wood);block(0.2,L4+0.45,0.2,2.05,L4+0.62,2.15,MAT.fabric,false);mesh(box(0.7,0.12,0.45),MAT.white,0.6,L4+0.68,0.45);
  block(2.2,L4,0.15,2.75,L4+0.55,0.65,MAT.wood);
  block(3.6,L4,0.15,4.9,L4+1.9,0.75,MAT.wood);
- const sw=mesh(box(0.08,0.12,0.03),MAT.white,4.6,L4+1.3,4.33);addInter({pos:new V3(4.6,L4+1.3,4.33),r:0.35,label:'Turn on the big light',act:bigLight,once:true});
+ const sw=mesh(box(0.08,0.12,0.03),MAT.white,4.6,L4+1.3,4.33);addInter({pos:new V3(4.6,L4+1.3,4.35),r:0.35,label:'Turn on the big light',act:bigLight,poke:true});
  for(let i=0;i<3;i++)mesh(box(1.4,0.12,0.04),MAT.wood,1.5,L4+1.2+i*0.3,0.17);
  // kitchen: counter + sink + drawer
  block(5.2,L4,0.15,9.85,L4+0.9,0.75,MAT.wood);mesh(box(0.8,0.05,0.45),MAT.metal,7.5,L4+0.92,0.45);block(9.25,L4,0.8,9.85,L4+0.9,3.6,MAT.wood);
@@ -182,9 +183,9 @@ function buildLevel(){
 // ---------- doors ----------
 function makeDoor(x,y,z,axis,w,o){const pivot=new THREE.Group();pivot.position.set(x,y,z);scene.add(pivot);
   const panel=new THREE.Mesh(box(w-0.04,2.05,0.06),o.metal?MAT.metal:MAT.door);panel.position.set(w/2,1.03,0);panel.castShadow=!COARSE;pivot.add(panel);
-  const knob=new THREE.Mesh(new THREE.SphereGeometry(0.035,10,8),MAT.metal);knob.position.set(w-0.12,1.0,0.06);pivot.add(knob);const k2=knob.clone();k2.position.z=-0.06;pivot.add(k2);
+  const knob=new THREE.Mesh(new THREE.SphereGeometry(0.035,10,8),MAT.metal);knob.position.set(w-0.12,1.0,0.06);pivot.add(knob);const k2=knob.clone();k2.position.z=-0.06;pivot.add(k2);const lever=new THREE.Mesh(box(0.1,0.018,0.018),MAT.metal);lever.position.set(w-0.17,1.0,0.085);pivot.add(lever);const lv2=lever.clone();lv2.position.z=-0.085;pivot.add(lv2);
   if(axis==='z')pivot.rotation.y=-Math.PI/2;
-  const D={pivot,panel,w,axis,base:pivot.rotation.y,ang:(o.ajar||0),target:(o.ajar||0),locked:!!o.locked,front:!!o.front,y};
+  const D={pivot,panel,knob,knob2:k2,grab:null,w,axis,base:pivot.rotation.y,ang:(o.ajar||0),target:(o.ajar||0),locked:!!o.locked,front:!!o.front,y};
   DOORS.push(D);addInter({door:D,get pos(){return knob.getWorldPosition(new V3());},r:0.6,get label(){return D.locked?(D.front?'Front door':'Locked'):(D.target>0.5?'Close door':'Open door');},act:()=>useDoor(D)});return D;}
 function useDoor(D){if(D.locked){if(D.front)return EXIT.try();creak(0.3);sms('','It won\'t open.',true);return;}const pp=rig.position;
   // swing away from the player
@@ -205,31 +206,8 @@ function collide(p,r,h){const y0=p.y+0.35,y1=p.y+h;for(let it=0;it<2;it++){for(c
 // line of sight between two points (walls + closed-ish doors)
 function los(a,b){const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z;for(const w of WALLS){let t0=0,t1=1;for(const [o,d,lo,hi] of [[a.x,dx,w.x0,w.x1],[a.y,dy,w.y0,w.y1],[a.z,dz,w.z0,w.z1]]){if(Math.abs(d)<1e-6){if(o<lo||o>hi){t0=2;break;}continue;}let u=(lo-o)/d,v=(hi-o)/d;if(u>v)[u,v]=[v,u];t0=Math.max(t0,u);t1=Math.min(t1,v);if(t0>t1)break;}if(t0<=t1&&t0<1&&t1>0)return false;}return true;}
 
-// ---------- inventory & items ----------
-const ITEMS={phone:{n:'Phone'},knife:{n:'Switch-\nblade'},morphine:{n:'Morphine'},battery:{n:'AA battery'},tape:{n:'Cassette\ntape'},photo:{n:'Torn photo'},note:{n:'Note:\n0413'}};
-function give(id){if(id==='photo'){P.memories++;}P.inv.push(id);if((P.sel<0&&USABLE[id])||id==='knife')P.sel=P.inv.length-1;paintInv();}
-const USABLE={knife:1,morphine:1,battery:1};
-function paintInv(){const el=$('#inv');el.innerHTML='';P.inv.forEach((id,i)=>{if(id==='phone')return;const d=document.createElement('div');d.className='slot'+(i===P.sel?' sel':'');d.textContent=ITEMS[id].n;el.appendChild(d);});vrInvDirty=true;}
-function cycleItem(){const u=P.inv.map((id,i)=>USABLE[id]?i:-1).filter(i=>i>=0);if(!u.length)return;const k=u.indexOf(P.sel);P.sel=u[(k+1)%u.length];paintInv();tick();}
-function useItem(){const id=P.inv[P.sel];if(!id)return;
-  if(id==='knife')return swing();
-  if(id==='morphine'){if(P.hp>=100){sms('','You don\'t need that yet.',true);return;}P.hp=Math.min(100,P.hp+45);P.morph++;removeSel();injectFx();sms('','The pain goes quiet. Everything else gets louder.',true);return;}
-  if(id==='battery'){P.battery=Math.min(100,P.battery+60);removeSel();tick();sms('','Phone battery: '+Math.round(P.battery)+'%',true);return;}}
-function removeSel(){P.inv.splice(P.sel,1);const u=P.inv.map((id,i)=>USABLE[id]?i:-1).filter(i=>i>=0);P.sel=u.length?u[0]:-1;paintInv();}
-// pickups placed in the world
-function pickup(id,x,y,z,label,extra){let m;
-  if(id==='knife'){m=new THREE.Group();const b=new THREE.Mesh(box(0.025,0.012,0.11),MAT.dark);m.add(b);const bl=new THREE.Mesh(box(0.018,0.004,0.09),MAT.metal);bl.position.z=-0.1;m.add(bl);}
-  else if(id==='morphine'){m=new THREE.Group();const c=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.11,10),new THREE.MeshStandardMaterial({color:0xdde8ee,transparent:true,opacity:.8}));c.rotation.z=Math.PI/2;m.add(c);const n=new THREE.Mesh(new THREE.CylinderGeometry(0.002,0.002,0.04,6),MAT.metal);n.rotation.z=Math.PI/2;n.position.x=0.075;m.add(n);}
-  else if(id==='battery'){m=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.05,10),new THREE.MeshStandardMaterial({color:0xc8a020,metalness:.5}));m.rotation.z=Math.PI/2;}
-  else if(id==='tape'){m=new THREE.Mesh(box(0.1,0.015,0.065),new THREE.MeshStandardMaterial({color:0x222}));}
-  else if(id==='photo'){m=new THREE.Mesh(box(0.1,0.003,0.07),MAT.paper);m.rotation.y=0.6;}
-  else if(id==='note'){m=new THREE.Mesh(box(0.16,0.003,0.2),MAT.paper);}
-  else if(id==='phone'){m=PHONE.g;}
-  m.position.set(x,y,z);scene.add(m);
-  const glint=new THREE.PointLight(0xffffff,0.0,1.2,2);glint.position.set(x,y+0.15,z);scene.add(glint);
-  const it=addInter({pos:new V3(x,y,z),r:0.55,label:'Pick up '+label,item:id,mesh:m,glint,act:()=>{scene.remove(glint);if(id!=='phone')scene.remove(m);const k=INTER.indexOf(it);if(k>=0)INTER.splice(k,1);
-    if(id==='phone')takePhone();else give(id);tick();if(extra)extra();}});return it;}
-
+// flat-screen leftovers (the game is VR only now)
+const cycleItem=()=>{},useItem=()=>{},paintInv=()=>{};
 // ---------- the phone: light, battery, texts ----------
 const PHONE=(()=>{const g=new THREE.Group();const body=new THREE.Mesh(box(0.07,0.14,0.012),MAT.dark);g.add(body);
   const cv=document.createElement('canvas');cv.width=128;cv.height=256;const tex=new THREE.CanvasTexture(cv);const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.062,0.124),new THREE.MeshBasicMaterial({map:tex}));scr.position.z=0.0065;g.add(scr);
@@ -241,10 +219,9 @@ function drawPhone(){const x=PHONE.cv.getContext('2d');x.fillStyle='#05070a';x.f
   x.font='bold 11px monospace';let y=40;for(const m of PHONE.msgs.slice(-4)){x.fillStyle='#9fc';x.fillText(m.from||'',8,y);y+=13;x.fillStyle='#ddd';x.font='11px monospace';for(const ln of wrap(m.text,17)){x.fillText(ln,8,y);y+=12;}y+=8;x.font='bold 11px monospace';}
   x.fillStyle=P.light?'#ff8':'#555';x.fillText(P.light?'TORCH ON':'torch off',8,246);PHONE.tex.needsUpdate=true;}
 function wrap(t,n){const w=t.split(' '),out=[];let l='';for(const s of w){if((l+' '+s).trim().length>n){out.push(l);l=s;}else l=(l+' '+s).trim();}if(l)out.push(l);return out;}
-function takePhone(){PHONE.held=true;P.inv.unshift('phone');P.sel=P.inv.findIndex(i=>USABLE[i]);attachPhone();buzz();setTimeout(()=>sms('UNKNOWN',XR_ON()?'left trigger for the torch. it won\'t last.':COARSE?'LIGHT for the torch. it won\'t last.':'F for the torch. it won\'t last.'),1500);}
-// the torch shines where you look (flat screen) or where your phone hand points (VR)
-function placeSpot(){const sp=PHONE.spot,tg=sp.target;const host=XR_ON()&&XR.grip[XR.left]?XR.grip[XR.left]:camera;host.add(sp);host.add(tg);if(host===camera){sp.position.set(-0.15,-0.12,-0.2);tg.position.set(-0.05,-0.02,-3);}else{sp.position.set(0,0.02,-0.08);tg.position.set(0,-0.3,-3);}}
-function attachPhone(){placeSpot();const g=PHONE.g;g.parent&&g.parent.remove(g);if(XR_ON()&&XR.grip[XR.left])XR.grip[XR.left].add(g),g.position.set(0,0.02,-0.05),g.rotation.set(-0.9,0,0);else{camera.add(g);g.position.set(-0.17,-0.17,-0.32);g.rotation.set(0.25,0.35,0);}}
+function takePhone(){PHONE.held=true;PHONE.glow.intensity=0.22;buzz();setTimeout(()=>sms('UNKNOWN','pull the trigger for the torch. it won\'t last.'),1500);}
+// the torch shines out of the top of the phone, where your hand points when you hold it
+(()=>{const sp=PHONE.spot,tg=sp.target;PHONE.g.add(sp);PHONE.g.add(tg);sp.position.set(0,0.07,0);tg.position.set(0,0.84*3,-0.54*3);})();
 function toggleLight(){if(!PHONE.held)return;if(P.battery<=0){sms('','Battery is dead.',true);return;}P.light=!P.light;click();}
 let smsQ=[];
 function sms(from,text,sys){if(!sys){PHONE.msgs.push({from,text});buzz();}const el=document.createElement('div');el.className='smsm';el.innerHTML=(from?'<b>'+from+'</b>':'')+text;$('#sms').appendChild(el);setTimeout(()=>el.remove(),sys?3500:8000);
@@ -396,37 +373,115 @@ function makeHand(){const g=new THREE.Group();const palm=new THREE.Mesh(box(0.07
   const th=new THREE.Mesh(box(0.016,0.016,0.05),MAT.skin);th.position.set(0.04,0,-0.02);th.rotation.y=-0.6;g.add(th);return g;}
 for(let i=0;i<2;i++){const grip=renderer.xr.getControllerGrip(i);rig.add(grip);XR.grip.push(grip);const c=renderer.xr.getController(i);rig.add(c);XR.ctrl.push(c);
   const h=makeHand();grip.add(h);XR.hands.push(h);
-  c.addEventListener('connected',e=>{XR.src[i]=e.data;if(e.data.handedness==='left')XR.left=i;else XR.right=i;if(PHONE.held)attachPhone();attachRightItem();});}
-// held weapon model in the right hand (VR)
-const RH={g:new THREE.Group(),cur:null};
-function attachRightItem(){const id=P.inv[P.sel];if(RH.cur===id&&RH.g.parent)return;RH.cur=id;RH.g.clear();
-  if(id==='knife'){const h=new THREE.Mesh(box(0.024,0.02,0.11),MAT.dark);h.position.z=0.0;RH.g.add(h);const bl=new THREE.Mesh(box(0.004,0.022,0.12),MAT.metal);bl.position.z=-0.11;RH.g.add(bl);}
-  else if(id==='morphine'){const c=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.11,10),new THREE.MeshStandardMaterial({color:0xdde8ee,transparent:true,opacity:.8}));c.rotation.x=Math.PI/2;RH.g.add(c);}
-  else if(id==='battery'){const c=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.05,10),new THREE.MeshStandardMaterial({color:0xc8a020,metalness:.5}));c.rotation.x=Math.PI/2;RH.g.add(c);}
-  const host=XR_ON()&&XR.grip[XR.right]?XR.grip[XR.right]:camera;host.add(RH.g);if(host===camera){RH.g.position.set(0.2,-0.2,-0.38);RH.g.rotation.set(0.2,-0.2,0);}else{RH.g.position.set(0,-0.01,-0.04);RH.g.rotation.set(-0.5,0,0);}}
+  c.addEventListener('connected',e=>{XR.src[i]=e.data;if(e.data.handedness==='left')XR.left=i;else XR.right=i;attachWatch();});}
+// ---------- items you physically hold (VR) ----------
+// Grab anything with grip. Let go to drop or throw it. Let go next to one of your 6 body slots to keep it there:
+// left hip, right hip, chest, left shoulder, right shoulder, back of the belt.
+const PROPS=[];
+const SLOTS=[{n:'left hip',o:new V3(-0.26,-0.74,-0.02)},{n:'right hip',o:new V3(0.26,-0.74,-0.02)},{n:'chest',o:new V3(0,-0.42,-0.16)},
+  {n:'left shoulder',o:new V3(-0.2,-0.12,0.16)},{n:'right shoulder',o:new V3(0.2,-0.12,0.16)},{n:'belt',o:new V3(0,-0.78,0.2)}];
+SLOTS.forEach(s=>{s.w=new V3();s.prop=null;s.mark=new THREE.Mesh(new THREE.SphereGeometry(0.07,14,10),new THREE.MeshBasicMaterial({color:0x9fffd0,transparent:true,opacity:0.12,depthWrite:false}));s.mark.visible=false;scene.add(s.mark);});
+const HOLD={phone:{p:[0,0.015,-0.07],r:[-1.0,0,0]},knife:{p:[0,-0.01,-0.03],r:[-0.35,0,0]},morphine:{p:[0,-0.005,-0.04],r:[-0.3,0,0]},battery:{p:[0,0,-0.04],r:[-0.3,0,0]},
+  tape:{p:[0,0.01,-0.07],r:[-1.1,0,0]},note:{p:[0,0.02,-0.1],r:[-1.15,0,0]},photo:{p:[0,0.02,-0.09],r:[-1.15,0,0]}};
+function paperTex(lines,photo){return cvTex(256,320,(x,w,h)=>{x.fillStyle='#d9d1b9';x.fillRect(0,0,w,h);grime(x,w,h,14,.12);
+  if(photo){x.fillStyle='#57616a';x.fillRect(16,16,w-32,h-90);x.fillStyle='#8c8a78';x.fillRect(16,h*0.55,w-32,h*0.22);x.fillStyle='#2a2522';x.fillRect(60,90,34,90);x.fillRect(120,84,34,96);x.beginPath();x.arc(77,80,15,0,7);x.arc(137,74,15,0,7);x.fill();
+    x.fillStyle='#d9d1b9';x.beginPath();x.moveTo(w-70,0);for(let y=0;y<h;y+=12)x.lineTo(w-70+(rnd()-0.5)*16,y);x.lineTo(w,h);x.lineTo(w,0);x.fill();}
+  x.fillStyle='#1a1a2a';x.font=(photo?'bold 18px':'bold 22px')+' "Courier New",monospace';let y=photo?h-56:44;for(const l of lines){for(const ln of wrap(l,photo?20:17)){x.fillText(ln,18,y);y+=26;}y+=6;}});}
+function propMesh(id,o){let m;
+  if(id==='knife'){m=new THREE.Group();const b=new THREE.Mesh(box(0.024,0.02,0.11),MAT.dark);m.add(b);const bl=new THREE.Mesh(box(0.004,0.024,0.12),MAT.metal);bl.position.z=-0.115;m.add(bl);}
+  else if(id==='morphine'){m=new THREE.Group();const c=new THREE.Mesh(new THREE.CylinderGeometry(0.012,0.012,0.11,12),new THREE.MeshStandardMaterial({color:0xdde8ee,transparent:true,opacity:.75}));c.rotation.x=Math.PI/2;m.add(c);
+    const liq=new THREE.Mesh(new THREE.CylinderGeometry(0.009,0.009,0.07,10),new THREE.MeshStandardMaterial({color:0xd8c880,emissive:0x302810}));liq.rotation.x=Math.PI/2;liq.position.z=-0.01;m.add(liq);
+    const pl=new THREE.Mesh(new THREE.CylinderGeometry(0.004,0.004,0.06,6),MAT.white);pl.rotation.x=Math.PI/2;pl.position.z=0.08;m.add(pl);const n=new THREE.Mesh(new THREE.CylinderGeometry(0.0015,0.0015,0.045,6),MAT.metal);n.rotation.x=Math.PI/2;n.position.z=-0.078;m.add(n);}
+  else if(id==='battery'){m=new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.05,12),new THREE.MeshStandardMaterial({color:0xc8a020,metalness:.5,roughness:.4}));m.geometry.rotateX(Math.PI/2);}
+  else if(id==='tape'){m=new THREE.Group();m.add(new THREE.Mesh(box(0.1,0.065,0.014),new THREE.MeshStandardMaterial({color:0x1c1c1c})));const lab=new THREE.Mesh(new THREE.PlaneGeometry(0.08,0.03),MAT.paper);lab.position.set(0,0.012,0.0075);m.add(lab);}
+  else if(id==='note'||id==='photo'){m=new THREE.Mesh(box(id==='note'?0.13:0.11,id==='note'?0.16:0.13,0.002),[MAT.paper,MAT.paper,MAT.paper,MAT.paper,new THREE.MeshStandardMaterial({map:paperTex(o.lines,id==='photo'),roughness:1}),MAT.paper]);}
+  else if(id==='phone')m=PHONE.g;
+  m.traverse&&m.traverse(c=>{if(c.isMesh)c.castShadow=!COARSE;});return m;}
+function pickup(id,x,y,z,label,extra,o){const m=propMesh(id,o||{});m.position.set(x,y,z);if(id==='note'||id==='photo')m.rotation.set(-Math.PI/2,0,(rnd()-0.5)*0.6);scene.add(m);
+  const p={id,m,label,extra,hand:-1,slot:-1,vel:new V3(),rest:true,taken:false};PROPS.push(p);return p;}
+const owned=id=>PROPS.some(p=>p.id===id&&(p.hand>=0||p.slot>=0));
+function propHand(p){return p.hand>=0?XR.grip[p.hand]:null;}
+function holdProp(p,i){if(p.slot>=0){SLOTS[p.slot].prop=null;p.slot=-1;}const g=XR.grip[i];if(!g)return;g.add(p.m);const H=HOLD[p.id]||{p:[0,0,-0.05],r:[0,0,0]};p.m.position.set(...H.p);p.m.rotation.set(...H.r);p.m.scale.setScalar(1);p.hand=i;XR.held[i]=p;
+  if(!p.taken){p.taken=true;if(p.id==='photo')P.memories++;if(p.id==='phone')takePhone();if(p.extra)p.extra();}tick();vrHaptic(i,0.45,40);}
+function releaseProp(i){const p=XR.held[i];if(!p)return;XR.held[i]=null;p.hand=-1;const wp=p.m.getWorldPosition(new V3()),wq=p.m.getWorldQuaternion(new THREE.Quaternion());
+  // into a body slot?
+  let best=-1,bd=0.18;SLOTS.forEach((s,k)=>{if(s.prop)return;const d=s.w.distanceTo(wp);if(d<bd){bd=d;best=k;}});
+  if(best>=0){p.slot=best;SLOTS[best].prop=p;scene.add(p.m);tone(now(),520,0.06,0.12,'triangle');vrHaptic(i,0.6,50);return;}
+  scene.add(p.m);p.m.position.copy(wp);p.m.quaternion.copy(wq);p.vel.copy(XR.hv[i]||new V3()).multiplyScalar(1.1);p.rest=false;p.spin=new V3((rnd()-0.5)*8,(rnd()-0.5)*8,(rnd()-0.5)*8).multiplyScalar(Math.min(1,p.vel.length()/3));}
+function propsStep(dt){
+  // slots ride along with your body (they turn with your head's facing, not its tilt)
+  const head=playerHead(new V3()),f=lookDir(),yaw=Math.atan2(-f.x,-f.z);
+  SLOTS.forEach(s=>{s.w.copy(s.o).applyAxisAngle(new V3(0,1,0),yaw).add(head);s.mark.position.copy(s.w);
+    let near=99;for(let i=0;i<2;i++){if(!XR.held[i]&&!s.prop)continue;const g=XR.grip[i];if(!g)continue;near=Math.min(near,g.getWorldPosition(new V3()).distanceTo(s.w));}
+    s.mark.visible=XR_ON()&&near<0.4;s.mark.material.opacity=near<0.18?0.35:0.12;
+    if(s.prop){const m=s.prop.m;m.position.copy(s.w);m.rotation.set(0,yaw,0);if(s.prop.id!=='phone')m.rotateX(-Math.PI/2.4);m.scale.setScalar(0.85);}});
+  // dropped and thrown things fall, bounce and settle
+  for(const p of PROPS){if(p.hand>=0||p.slot>=0||p.rest)continue;p.vel.y-=9.8*dt;p.m.position.addScaledVector(p.vel,dt);if(p.spin){p.m.rotation.x+=p.spin.x*dt;p.m.rotation.y+=p.spin.y*dt;p.m.rotation.z+=p.spin.z*dt;}
+    const c=p.m.position.clone();collide(c,0.04,0.3);if(c.distanceTo(p.m.position)>1e-4){p.m.position.x=c.x;p.m.position.z=c.z;p.vel.x*=-0.3;p.vel.z*=-0.3;}
+    const g=groundAt(p.m.position.x,p.m.position.z,p.m.position.y+0.05);if(g>-50&&p.m.position.y<g+0.02){p.m.position.y=g+0.02;if(Math.abs(p.vel.y)>1.5){noise(p.m.position,6);tone(now(),300+rnd()*300,0.06,0.15,'triangle');}p.vel.y*=-0.25;p.vel.x*=0.6;p.vel.z*=0.6;if(p.vel.length()<0.3){p.rest=true;p.spin=null;p.m.rotation.x=p.id==='note'||p.id==='photo'?-Math.PI/2:0;p.m.rotation.z=0;}}
+    if(p.m.position.y<-20){p.m.position.copy(P.pos).add(new V3(0,0.5,0));}}}
+function consumeProp(p){if(p.hand>=0)XR.held[p.hand]=null;if(p.slot>=0)SLOTS[p.slot].prop=null;p.m.parent&&p.m.parent.remove(p.m);const k=PROPS.indexOf(p);if(k>=0)PROPS.splice(k,1);}
+// trigger with something in your hand
+function useHeld(i){const p=XR.held[i];if(!p)return;const other=XR.grip[i===XR.left?XR.right:XR.left];const op=other?other.getWorldPosition(new V3()):null;
+  if(p.id==='phone')return toggleLight();
+  if(p.id==='morphine'){const tip=p.m.localToWorld(new V3(0,0,-0.1)),head=playerHead(new V3());const neck=head.clone().add(new V3(0,-0.2,0));
+    if((op&&tip.distanceTo(op)<0.17)||tip.distanceTo(neck)<0.2){P.hp=Math.min(100,P.hp+45);P.morph++;consumeProp(p);injectFx();vrHaptic(i,1,200);sms('','The pain goes quiet. Everything else gets louder.',true);}
+    else{vrToast('Press the needle into your other arm (or your neck), then pull the trigger.',4);}return;}
+  if(p.id==='battery'){const ph=PROPS.find(q=>q.id==='phone'&&q.hand>=0);if(ph&&ph.m.getWorldPosition(new V3()).distanceTo(p.m.getWorldPosition(new V3()))<0.2){P.battery=Math.min(100,P.battery+60);consumeProp(p);click();tick();vrHaptic(i,0.7,60);sms('','Phone battery: '+Math.round(P.battery)+'%',true);}
+    else vrToast('Hold your phone in your other hand and touch the battery to it.',4);return;}}
+
 // a floating text panel for VR (messages, notes, keypad display)
 const VRT=(()=>{const cv=document.createElement('canvas');cv.width=512;cv.height=160;const tex=new THREE.CanvasTexture(cv);const m=new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.25),new THREE.MeshBasicMaterial({map:tex,transparent:true,depthTest:false}));m.renderOrder=10;m.visible=false;camera.add(m);m.position.set(0,-0.25,-0.9);return {cv,tex,m,t:0};})();
 function vrToast(text,secs){if(!XR_ON())return;const x=VRT.cv.getContext('2d');x.clearRect(0,0,512,160);x.fillStyle='rgba(8,12,10,.85)';x.fillRect(0,0,512,160);x.fillStyle='#cfe';x.font='22px monospace';let y=36;for(const l of wrap(text,38).slice(0,5)){x.fillText(l,16,y);y+=28;}VRT.tex.needsUpdate=true;VRT.m.visible=true;VRT.t=secs||6;}
-let vrInvDirty=true;
+// the watch on your left wrist: health, phone battery, memories
+const WATCH=(()=>{const cv=document.createElement('canvas');cv.width=128;cv.height=96;const tex=new THREE.CanvasTexture(cv);const g=new THREE.Group();
+  const band=new THREE.Mesh(new THREE.TorusGeometry(0.034,0.008,6,16),MAT.dark);band.rotation.y=Math.PI/2;g.add(band);
+  const face=new THREE.Mesh(new THREE.PlaneGeometry(0.05,0.0375),new THREE.MeshBasicMaterial({map:tex}));face.position.set(0,0.037,0);face.rotation.x=-Math.PI/2;g.add(face);return {g,cv,tex,t:0};})();
+function drawWatch(){const x=WATCH.cv.getContext('2d');x.fillStyle='#050807';x.fillRect(0,0,128,96);x.font='bold 18px monospace';
+  x.fillStyle=P.hp<35?'#f55':'#9fc';x.fillText('HP '+Math.max(0,Math.round(P.hp)),8,26);x.fillStyle='#222';x.fillRect(8,32,112,8);x.fillStyle=P.hp<35?'#f55':'#5c8';x.fillRect(8,32,112*clamp(P.hp/100,0,1),8);
+  x.fillStyle=P.battery<20?'#f84':'#cdf';x.fillText(PHONE.held?'BAT '+Math.round(P.battery)+'%':'BAT --',8,64);x.fillStyle='#bbb';x.font='14px monospace';x.fillText('MEM '+P.memories+'/4',8,88);WATCH.tex.needsUpdate=true;}
+XR.held=[null,null];XR.hv=[new V3(),new V3()];XR.lastP=[null,null];
 function xrInput(dt){const L=XR.src[XR.left],R=XR.src[XR.right],gl=L&&L.gamepad,gr=R&&R.gamepad;
   const ax=(g,k)=>g&&g.axes&&g.axes.length>k?(Math.abs(g.axes[k])<0.15?0:g.axes[k]):0,bt=(g,k)=>!!(g&&g.buttons[k]&&g.buttons[k].pressed);
-  const press=(n,v)=>{const w=XR.prev[n];XR.prev[n]=v;return v&&!w;};
-  const mx=ax(gl,2),my=ax(gl,3);P.run=bt(gl,3);
-  const rx=ax(gr,2);XR.snapCD-=dt;if(Math.abs(rx)>0.6&&XR.snapCD<=0){XR.snapCD=0.3;snapTurn(rx>0?-Math.PI/4:Math.PI/4);}
-  if(press('lt',bt(gl,0)))toggleLight();
-  if(press('rt',bt(gr,0))&&P.inv[P.sel]!=='knife')useItem();
-  if(press('b',bt(gr,5))||press('y',bt(gl,5)))cycleItem();
-  if(press('lg',bt(gl,1)))vrGrab(XR.left);if(press('rg',bt(gr,1)))vrGrab(XR.right);
-  if(readerOpen&&(press('a',bt(gr,4))||press('x',bt(gl,4))))closeReader();
-  // knife: real swings hurt (fast right hand near a monster)
-  if(P.inv[P.sel]==='knife'&&XR.grip[XR.right]){const h=XR.grip[XR.right].getWorldPosition(new V3());const v=XR.lastR?h.distanceTo(XR.lastR)/Math.max(dt,1e-3):0;XR.lastR=h;swingCD-=0;
-    if(v>2.2&&swingCD<=0){for(const E of ENEMIES){if(E.dead)continue;const c=E.pos.clone();c.y+=1.2;if(c.distanceTo(h)<0.75){hurtEnemy(E,20);swingCD=0.4;vrHaptic(XR.right,1,90);}}if(swingCD<=0&&v>3)swish(),swingCD=0.2;}}
-  // poke keypad buttons with a finger
-  for(const i of [XR.left,XR.right]){if(i<0||!XR.grip[i])continue;const tip=XR.grip[i].localToWorld(new V3(0,0,-0.1));for(const b of KP.btns){const bp=b.m.getWorldPosition(new V3());if(bp.distanceTo(tip)<0.035){if(!b.down){b.down=true;kpPress(b.k);vrHaptic(i,0.4,30);}}else if(bp.distanceTo(tip)>0.06)b.down=false;}}
+  const press=(n,v)=>{const w=XR.prev[n];XR.prev[n]=v;return v&&!w;},release=(n,v)=>{const w=XR.prev[n];XR.prev[n]=v;return !v&&w;};
+  const mx=ax(gl,2),my=ax(gl,3);if(press('ls',bt(gl,3)))P.runT=!P.runT;P.run=P.runT&&Math.hypot(mx,my)>0.3;
+  // right stick: snap turn (click it to switch to smooth turning)
+  const rx=ax(gr,2);if(press('rs',bt(gr,3))){XR.smooth=!XR.smooth;vrToast(XR.smooth?'Smooth turning':'Snap turning',2);}
+  if(XR.smooth){if(rx)snapTurn(-rx*dt*2.4);}else{XR.snapCD-=dt;if(Math.abs(rx)>0.6&&XR.snapCD<=0){XR.snapCD=0.3;snapTurn(rx>0?-Math.PI/4:Math.PI/4);}if(!rx)XR.snapCD=0;}
+  // hand speed (for throwing and stabbing)
+  for(let i=0;i<2;i++){const g=XR.grip[i];if(!g)continue;const h=g.getWorldPosition(new V3());if(XR.lastP[i])XR.hv[i].copy(h).sub(XR.lastP[i]).multiplyScalar(1/Math.max(dt,1e-3));XR.lastP[i]=h;}
+  for(const [i,g,n] of [[XR.left,gl,'l'],[XR.right,gr,'r']]){if(i<0)continue;const gp=bt(g,1);const was=XR.prev['g'+n];XR.prev['g'+n]=gp;
+    if(gp&&!was)handGrab(i);if(!gp&&was)handRelease(i);if(press('t'+n,bt(g,0)))handTrigger(i);}
+  if(press('y',bt(gl,5))){const m=PHONE.msgs[PHONE.msgs.length-1];vrToast(m?m.from+': '+m.text:'No messages.',5);}
+  if(press('b',bt(gr,5)))toggleLight();
+  // the switchblade cuts when you actually swing it
+  for(let i=0;i<2;i++){const p=XR.held[i];if(!p||p.id!=='knife')continue;const tip=p.m.localToWorld(new V3(0,0,-0.17)),v=XR.hv[i].length();
+    if(v>2.0&&swingCD<=0){for(const E of ENEMIES){if(E.dead)continue;const c=E.pos.clone();c.y+=1.25;if(c.distanceTo(tip)<0.6||new V3(E.pos.x,tip.y,E.pos.z).distanceTo(tip)<0.4){hurtEnemy(E,20);swingCD=0.35;vrHaptic(i,1,90);break;}}if(swingCD<=0&&v>3.2){swish();swingCD=0.18;}}}
+  // poke buttons with a fingertip (keypad, light switch, recorder)
+  for(const i of [XR.left,XR.right]){if(i<0||!XR.grip[i]||XR.held[i])continue;const tip=XR.grip[i].localToWorld(new V3(0,-0.01,-0.11));
+    for(const b of KP.btns){const bp=b.m.getWorldPosition(new V3());const d=bp.distanceTo(tip);if(d<0.035){if(!b.down){b.down=true;kpPress(b.k);vrHaptic(i,0.4,30);}}else if(d>0.06)b.down=false;}
+    for(const it of INTER){if(!it.poke)continue;const d=it.pos.distanceTo(tip);if(d<0.06){if(!it.down){it.down=true;it.act();vrHaptic(i,0.5,40);}}else if(d>0.1)it.down=false;}}
+  // doors you are holding swing with your hand
+  for(const D of DOORS){if(D.grab==null)continue;const g=XR.grip[D.grab];if(!g){D.grab=null;continue;}const h=g.getWorldPosition(new V3());
+    if(D.locked){if(rnd()<dt*6){creak(0.15);vrHaptic(D.grab,0.3,30);}continue;}
+    const vx=h.x-D.pivot.position.x,vz=h.z-D.pivot.position.z;let a=Math.atan2(-vz,vx)-D.base;a=Math.atan2(Math.sin(a),Math.cos(a));
+    // which way the handle sits: the hand pulls the free end of the door
+    a=clamp(a,-1.7,1.7);if(Math.abs(a-D.ang)>0.25&&rnd()<dt*4)creak(0.25);D.ang=D.target=a;}
   return {mx,my};}
 function snapTurn(a){const head=playerHead(new V3());rig.position.sub(head);rig.position.applyAxisAngle(new V3(0,1,0),a);rig.position.add(head);rig.rotation.y+=a;}
-function vrGrab(i){if(i<0||!XR.grip[i])return;const h=XR.grip[i].getWorldPosition(new V3());let best=null,bd=0.4;for(const it of INTER){const d=it.pos.distanceTo(h);if(d<bd+it.r*0.2){bd=d;best=it;}}if(best){best.act();vrHaptic(i,0.5,40);if(best.once){const k=INTER.indexOf(best);if(k>=0)INTER.splice(k,1);}}}
-
+function handGrab(i){const g=XR.grip[i];if(!g||XR.held[i])return;const h=g.getWorldPosition(new V3());
+  // 1) something kept in a body slot
+  for(const s of SLOTS){if(s.prop&&s.w.distanceTo(h)<0.18){holdProp(s.prop,i);return;}}
+  // 2) something lying around
+  let best=null,bd=0.24;for(const p of PROPS){if(p.hand>=0||p.slot>=0)continue;const d=p.m.getWorldPosition(new V3()).distanceTo(h);if(d<bd){bd=d;best=p;}}if(best){holdProp(best,i);return;}
+  // 3) a door handle
+  let dd=null,dbd=0.2;for(const D of DOORS){const k=D.knob.getWorldPosition(new V3()),k2=D.knob2.getWorldPosition(new V3());const d=Math.min(k.distanceTo(h),k2.distanceTo(h));if(d<dbd){dbd=d;dd=D;}}
+  if(dd){if(dd.front){EXIT.try();return;}dd.grab=i;vrHaptic(i,0.4,40);if(dd.locked){creak(0.3);sms('',dd===KEYPAD.door?'Locked. There\'s a keypad on the wall.':'It won\'t open.',true);}return;}
+  // 4) anything else you can use with a grab
+  let it=null,ib=0.3;for(const q of INTER){if(q.poke||q.door||q.kp)continue;const d=q.pos.distanceTo(h);if(d<ib){ib=d;it=q;}}if(it){it.act();vrHaptic(i,0.5,40);}}
+function attachWatch(){const g=XR.grip[XR.left>=0?XR.left:0];if(!g)return;g.add(WATCH.g);WATCH.g.position.set(0,0.0,0.07);WATCH.g.rotation.set(0,0,Math.PI/2);}
+function handRelease(i){for(const D of DOORS)if(D.grab===i)D.grab=null;releaseProp(i);}
+function handTrigger(i){if(XR.held[i])useHeld(i);}
 // ---------- interaction (look + E / USE) ----------
 let focus=null;const ray=new THREE.Raycaster();
 function lookDir(){const d=new V3();camera.getWorldDirection(d);return d;}
@@ -460,6 +515,8 @@ function storyStep(){for(let i=TRIG.length-1;i>=0;i--){const t=TRIG[i];if(P.flag
 let dread=0,bigLightDone=false;
 function bigLight(){if(bigLightDone)return;bigLightDone=true;click();const L=new THREE.PointLight(0xffffff,2.2,10,2);L.position.set(2.5,L4+2.6,2.2);scene.add(L);stinger();shriek(0.5);let n=0;
   const iv=setInterval(()=>{L.intensity=rnd()<0.5?0:2.5;n++;if(n>14){clearInterval(iv);scene.remove(L);sms('UNKNOWN','i told you.');noise(new V3(2,L4,2),40);dread=1;}},70);}
+const NOTE_LINES=['Laundry: 0413','','(under it, in your handwriting:)','she knew. she always knew.'],PHOTO_LINES=['the pier, summer.','[torn away]'];
+const REC={l:null,pos:null};
 function setupStory(){
   // the phone glows on the nightstand
   const ph=pickup('phone',2.45,L4+0.56,0.4,'your phone');PHONE.g.rotation.set(-Math.PI/2,0,0.3);PHONE.glow.intensity=0.6;
@@ -467,13 +524,13 @@ function setupStory(){
   pickup('knife',7.4,L4+0.95,0.45,'switchblade',()=>sms('UNKNOWN','it was always in the sink. you just never looked.'));
   pickup('morphine',3.3,L4+0.88,7.6,'morphine');
   pickup('battery',9.55,L4+0.92,2.4,'AA battery');
-  pickup('note',9.6,L4+0.79,15.0,'note',()=>readNote('Laundry: 0413\n\n(Mrs. Lund\'s handwriting. Underneath, in yours:\n"she knew. she always knew.")'));
-  pickup('photo',14.4,L4+0.03,13.6,'torn photo',()=>{sms('UNKNOWN','you cut yourself out of it. why?');readNote('A family photo, torn down the middle.\nA woman and a man on a pier, squinting into the sun.\nWhoever stood next to them has been torn away.\n\n[Memory found 1/4]');});
+  pickup('note',9.6,L4+0.77,15.0,'note',()=>sms('','Mrs. Lund\'s handwriting. And underneath it... yours.',true),{lines:NOTE_LINES});
+  pickup('photo',14.4,L4+0.01,13.6,'torn photo',()=>{sms('UNKNOWN','you cut yourself out of it. why?');vrToast('Memory found ('+P.memories+'/4)',4);},{lines:PHOTO_LINES});
   pickup('morphine',20.6,L2+1.02,0.5,'morphine');
   pickup('tape',21.3,L0+0.82,9.3,'cassette tape');pickup('tape',10.6,L0+1.38,9.75,'cassette tape');
   // cassette recorder: save
   const rec=new THREE.Mesh(box(0.3,0.1,0.2),MAT.dark);rec.position.set(20.5,L0+0.85,9.3);scene.add(rec);const rl=new THREE.Mesh(box(0.03,0.01,0.01),new THREE.MeshBasicMaterial({color:0xff2200}));rl.position.set(20.4,L0+0.905,9.21);scene.add(rl);
-  addInter({pos:new V3(20.5,L0+0.9,9.3),r:0.5,label:'Record (save) — uses a tape',act:saveGame});
+  REC.l=rl;REC.pos=new V3(20.5,L0+0.9,9.3);
   trigger('corr',0,L4,8.1,22.4,10.4,()=>sms('UNKNOWN','Mrs. Lund in 4C always kept the code by the phone.'));
   trigger('flat4c',8,L4,10.5,16,16,()=>{dread=Math.max(dread,0.3);});
   trigger('stairs',22.4,L4,0,28,2,()=>{});
@@ -481,7 +538,6 @@ function setupStory(){
   trigger('lobby',8,L0,0,22.4,10,()=>sms('UNKNOWN','almost. don\'t let the light die now.'));
   trigger('save',17,L0,6,22.4,10,()=>sms('UNKNOWN','rest. i\'ll keep writing.'));
   EXIT.try=()=>{if(!P.flags.ch1_stair_open)return;endChapter();};EXIT.door.locked=true;
-  addInter({pos:new V3(8.1,L0+1,5),r:0.6,label:'Leave the building',act:()=>EXIT.try()});
   // the first Twitcher, behind the dryers
   makeTwitcher(21.4,L2,6.3,[new V3(19.5,L2,6.2),new V3(16,L2,3.2),new V3(19.8,L2,2.5),new V3(15,L2,6)]);}
 function endChapter(){state='end';document.exitPointerLock&&document.exitPointerLock();const s=XR_ON()?renderer.xr.getSession():null;
@@ -493,15 +549,18 @@ $('#cbtn').onclick=()=>{if(state==='end'){location.reload();return;}restart();};
 // ---------- saving (cassette tapes) ----------
 const SKEY='shattered-static-save';
 function save0(){try{return JSON.parse(localStorage.getItem(SKEY));}catch(e){return null;}}
-function saveGame(){const k=P.inv.indexOf('tape');if(k<0){sms('','You need a cassette tape to record.',true);return;}P.inv.splice(k,1);paintInv();
-  const taken=INTER.filter(i=>i.item).map(i=>i.item+'@'+i.pos.x.toFixed(1));
-  const s={pos:[P.pos.x,P.pos.y,P.pos.z],yaw:P.yaw,hp:P.hp,bat:P.battery,inv:P.inv,flags:P.flags,kills:P.kills,morph:P.morph,mem:P.memories,left:taken,dead:ENEMIES.map(e=>e.dead),open:!KEYPAD.door.locked};
-  try{localStorage.setItem(SKEY,JSON.stringify(s));}catch(e){}tone(now(),660,0.6,0.15,'triangle');sms('','Recorded. Your voice sounds older on tape.',true);}
-function loadGame(s){P.pos.set(...s.pos);P.yaw=s.yaw;P.hp=s.hp;P.battery=s.bat;P.inv=s.inv.slice();P.flags=Object.assign({},s.flags);P.kills=s.kills;P.morph=s.morph;P.memories=s.mem;
-  for(let i=INTER.length-1;i>=0;i--){const it=INTER[i];if(it.item&&!s.left.includes(it.item+'@'+it.pos.x.toFixed(1))){if(it.item!=='phone')scene.remove(it.mesh);scene.remove(it.glint);INTER.splice(i,1);}}
-  if(P.inv.includes('phone')){PHONE.held=true;attachPhone();}
-  s.dead.forEach((d,i)=>{if(d&&ENEMIES[i]){ENEMIES[i].dead=true;ENEMIES[i].deadT=5;}});if(s.open){KEYPAD.door.locked=false;kpDraw('OPEN');}
-  for(const k in P.flags)if(k.startsWith('t_'))P.flags[k]=true;P.sel=P.inv.findIndex(i=>USABLE[i]);paintInv();}
+function saveGame(tapeProp){consumeProp(tapeProp);
+  const world=PROPS.filter(p=>p.hand<0&&p.slot<0).map(p=>({id:p.id,x:p.m.position.x,y:p.m.position.y,z:p.m.position.z,taken:p.taken}));const mine=PROPS.filter(p=>p.hand>=0||p.slot>=0).map(p=>({id:p.id,slot:p.slot}));
+  const s={pos:[P.pos.x,P.pos.y,P.pos.z],hp:P.hp,bat:P.battery,flags:P.flags,kills:P.kills,morph:P.morph,mem:P.memories,world,mine,dead:ENEMIES.map(e=>e.dead),open:!KEYPAD.door.locked,phone:PHONE.held};
+  try{localStorage.setItem(SKEY,JSON.stringify(s));}catch(e){}tone(now(),660,0.6,0.15,'triangle');REC.l.material.color.setHex(0x22ff44);setTimeout(()=>REC.l.material.color.setHex(0xff2200),1500);sms('','Recorded. Your voice sounds older on tape.',true);}
+function loadGame(s){P.pos.set(...s.pos);P.hp=s.hp;P.battery=s.bat;P.flags=Object.assign({},s.flags);P.kills=s.kills;P.morph=s.morph;P.memories=s.mem;
+  // rebuild every item: the ones you carried go back into your slots, the rest where they lay
+  const extras={};for(const p of PROPS)extras[p.id+(p.label||'')]=p.extra;for(const p of PROPS.slice()){if(p.id==='phone'){p.hand=-1;p.slot=-1;continue;}consumeProp(p);}
+  const ph=PROPS.find(p=>p.id==='phone');if(ph)consumeProp(ph);
+  for(const w of s.world){const p=pickup(w.id,w.x,w.y,w.z,w.id,null,w.id==='note'?{lines:NOTE_LINES}:w.id==='photo'?{lines:PHOTO_LINES}:null);p.taken=w.taken;if(w.id==='phone')PHONE.g.rotation.set(-Math.PI/2,0,0.3);}
+  let free=0;for(const m of s.mine){const p=pickup(m.id,0,0,0,m.id,null,m.id==='note'?{lines:NOTE_LINES}:m.id==='photo'?{lines:PHOTO_LINES}:null);p.taken=true;let k=m.slot>=0&&!SLOTS[m.slot].prop?m.slot:-1;if(k<0){while(free<6&&SLOTS[free].prop)free++;k=free<6?free:-1;}if(k>=0){p.slot=k;SLOTS[k].prop=p;}}
+  PHONE.held=!!s.phone;if(PHONE.held)PHONE.glow.intensity=0.22;
+  s.dead.forEach((d,i)=>{if(d&&ENEMIES[i]){ENEMIES[i].dead=true;ENEMIES[i].deadT=5;}});if(s.open){KEYPAD.door.locked=false;kpDraw('OPEN');}}
 function restart(){if(!XR_ON()){location.reload();return;}const s=save0();
   if(s){P.pos.set(...s.pos);P.hp=s.hp;P.battery=Math.max(s.bat,P.battery);}else{P.pos.set(1.1,L4,2.8);P.hp=100;}
   P.hp=Math.max(P.hp,60);P.vel.set(0,0,0);P.dead=false;P.hurtT=0;
@@ -519,7 +578,7 @@ const noVR=()=>{$('#novr').style.display='';};
 if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){$('#bvr').style.display='';if(save0())$('#bcont').style.display='';}else noVR();}).catch(noVR);else noVR();
 $('#bvr').onclick=()=>startGame(true);
 async function enterVR(){try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(s);
-  camera.position.set(0,0,0);XR.on=true;s.addEventListener('end',()=>{XR.on=false;if(state==='play'||state==='dead'){location.reload();}});setTimeout(()=>{if(PHONE.held)attachPhone();attachRightItem();},500);}catch(e){alert('VR could not start: '+e.message);}}
+  camera.position.set(0,0,0);XR.on=true;s.addEventListener('end',()=>{XR.on=false;if(state==='play'||state==='dead'){location.reload();}});setTimeout(attachWatch,500);}catch(e){alert('VR could not start: '+e.message);}}
 
 // ---------- film grain ----------
 
@@ -566,8 +625,10 @@ function playStep(dt){let mx=0,my=0;
   if(amb)amb.og.gain.value=0.05+dread*0.08;
   P.hurtT-=dt;if(P.hp<100&&P.hp>0)P.hp+=dt*0.15;$('#hurt').style.opacity=P.hurtT>0?1:Math.max(0,(60-P.hp)/120);
   // knife swing animation (flat screen)
-  swingCD-=dt;if(swingT>0){swingT-=dt;if(!XR_ON()){const k=Math.sin((1-swingT/0.3)*Math.PI);RH.g.rotation.set(0.2-k*1.0,-0.2-k*0.8,k*0.6);RH.g.position.set(0.2-k*0.18,-0.2+k*0.05,-0.38-k*0.15);}}
-  attachRightItem();
+  swingCD-=dt;
+  propsStep(dt);if((WATCH.t-=dt)<=0){WATCH.t=0.3;drawWatch();}
+  // put a cassette tape into the recorder to save
+  if(REC.pos)for(const p of PROPS){if(p.id==='tape'&&p.hand>=0&&p.m.getWorldPosition(new V3()).distanceTo(REC.pos)<0.25){saveGame(p);break;}}
   // focus + prompt
   if(!XR_ON()){focus=findFocus();$('#prompt').textContent=focus?((COARSE?'USE: ':'E: ')+focus.label):'';}else{$('#prompt').textContent='';}
   // items glint softly when the torch hits them
