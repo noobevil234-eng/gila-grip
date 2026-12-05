@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#3d1a10">
 <script>/* always run the newest game: if the website has a newer build than this cached page, reload it fresh.
    LZ_VER resolves once this page is known to be the newest, so the Quest app waits for it before entering VR */
-window.LZ_VER=new Promise(function(done){var B='1796437531';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
+window.LZ_VER=new Promise(function(done){var B='1796437656';var t=setTimeout(done,2500);try{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(j){if(j&&j.b&&j.b!==B){var u=new URL(location.href);if(u.searchParams.get('v')!==j.b){clearTimeout(t);u.searchParams.set('v',j.b);location.replace(u.toString());return;}}clearTimeout(t);done();}).catch(function(){clearTimeout(t);done();});}catch(e){done();}});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -169,7 +169,7 @@ button:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
       <div><b>Ripping</b><p>The monster tears off arms, tails and heads. Lose a leg and you hop, lose both and you crawl. Lose too much and you start bleeding out: press H (or tap the heart) on the beat, and 10 good beats in a row stops the bleeding. Lose your head and you watch until the next round.</p></div>
       <div><b>Fight back</b><p>Floating goo blasters give 8 knockback shots. Clay cat grenades (G or phone Cat) yowl and stun the monster for 5 seconds. Q (phone Dash) lunges you forward with your sun spirit, knocking back anyone in front. <span id="monhelp">Watch out for the monster's tail swing: it sweeps sideways and slices anyone it hits in half.</span></p></div>
     </div>
-    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 94 (Dec 4): The Stitcher (level 80), levels and XP, 20-player matches, kill streaks, ragdolls, VR hand fix, monster picker on the lobby computer.</p>
+    <p id="ver" style="font-size:12px;opacity:.7;margin:0 0 6px">Version 95 (Dec 4): The Stitcher (level 80), levels and XP, 20-player matches, kill streaks, ragdolls, VR hand fix, monster picker on the lobby computer.</p>
     <p id="net">Connecting to multiplayer…</p>
     <div id="p2p" hidden>
       <div class="prow"><button id="phost" class="alt">Host a game</button><input id="pcode" maxlength="5" placeholder="Code" autocomplete="off" aria-label="Room code"><button id="pjoin" class="alt">Join</button></div>
@@ -3434,6 +3434,10 @@ function micSetChoice(v){micChoice=v;try{localStorage.setItem('lz-mic',v);}catch
   setTimeout(micThenVR,0);
   if(v==='yes'){}else if(MIC.stream){MIC.stream.getTracks().forEach(t=>t.stop());MIC.stream=null;MIC.st='off';MIC.talk=false;MIC.k=0;}}
 function micAsk(){if(micChoice)return;$('#micask').style.display='flex';}
+// tell the player how it went (in VR the browser's own box can be hidden, so say it in the game too)
+function micReport(){if(micChoice!=='yes')return;if(MIC.st==='on')MICMSG=['\u{1F3A4} Voice chat is ON'];
+  else if(MIC.st==='none')MICMSG=['Mic is blocked by the Quest:','Settings > Privacy > Microphone','turn it on, then tap ON again'];else return;
+  if(VRM.open){vrMenuToggle();vrMenuToggle();}setTimeout(()=>{MICMSG=[];},20000);}
 // after answering, carry on into VR once the browser's own permission box is done
 function micThenVR(){if(!XR.afterMic)return;XR.afterMic=false;let n=0;const go=()=>{if(XR.on)return;if(MIC.st==='asking'&&n++<40){setTimeout(go,250);return;}
     vrBtn.style.display='block';vrBtn.textContent='\u25B6 Enter VR';vrBtn.onclick().catch(()=>{});};go();}
@@ -4087,7 +4091,7 @@ vrBtn.onclick=async()=>{
   try{const se=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});await renderer.xr.setSession(se);xrStart(se);}
   catch(e){vrBtn.textContent="VR didn't start: "+((e&&e.message)||'not allowed here').slice(0,60);setTimeout(()=>vrBtn.textContent='Enter VR',4000);}
 };
-function xrStart(se){XR.on=true;vrMenuClose();if(XR.loginAfter){XR.loginAfter=false;vrLoginLobby();}se.addEventListener('end',xrEnd);try{document.exitPointerLock();}catch(e){}
+function xrStart(se){XR.on=true;vrMenuClose();if(!micChoice)setTimeout(()=>{if(XR.on&&!micChoice&&!VRM.open){MICMSG=['Want voice chat?'];vrMenuToggle();}},2500);if(XR.loginAfter){XR.loginAfter=false;vrLoginLobby();}se.addEventListener('end',xrEnd);try{document.exitPointerLock();}catch(e){}
   XR.hq=sunL.castShadow;sunL.castShadow=false;   // no shadow pass in the headset: keeps the frame rate up
   if(!XR.watch){XR.wcv=document.createElement('canvas');XR.wcv.width=512;XR.wcv.height=256;XR.wtex=new THREE.CanvasTexture(XR.wcv);
     XR.watch=new THREE.Mesh(new THREE.PlaneGeometry(0.2,0.1),new THREE.MeshBasicMaterial({map:XR.wtex,transparent:true,fog:false}));XR.watch.renderOrder=30;
@@ -5282,7 +5286,8 @@ function boxStep(dt){const on=lobby&&state==='desk';if(on)boxesBuild();for(const
     b.m.position.copy(b.pos);}}
 // ---------- the VR menu: a small panel that floats in front of you ----------
 const VRM={open:false,mesh:null,cv:null,tex:null,hov:-1,items:[]};
-function vrMenuItems(){return [['Resume','resume'],...(isOwner()?['kick','ban','fly','god'].map(k=>['\u2605 '+ownLabel(k),'own:'+k]):[]),...(needLogin()?[['Log in / Sign up','login']]:[]),[monGorilla?'Monster moves: Gorilla Tag':'Monster moves: Joystick','mmove'],[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),['Exit VR','exit']];}
+let MICMSG=[];
+function vrMenuItems(){return [...MICMSG.map(t=>[t,'resume']),...(!micChoice?[['\u{1F3A4} Turn ON voice chat','mic:yes'],['No voice chat','mic:no']]:[]),['Resume','resume'],...(isOwner()?['kick','ban','fly','god'].map(k=>['\u2605 '+ownLabel(k),'own:'+k]):[]),...(needLogin()?[['Log in / Sign up','login']]:[]),[monGorilla?'Monster moves: Gorilla Tag':'Monster moves: Joystick','mmove'],[lizGorilla?'Lizard moves: Gorilla Tag':'Lizard moves: Joystick','move'],...(lobby?[]:[['Back to Lobby','lobby']]),...(micChoice?[[micChoice==='yes'&&MIC.st==='on'?'Voice chat: ON (tap to turn off)':micChoice==='yes'?'Voice chat: waiting for mic':'Voice chat: OFF (tap to turn on)','mic:toggle']]:[]),['Exit VR','exit']];}
 function vrMenuDraw(){const x=VRM.cv.getContext('2d'),W=512,H=VRM.cv.height;x.clearRect(0,0,W,H);x.fillStyle='rgba(30,14,8,0.92)';x.beginPath();x.roundRect?x.roundRect(0,0,W,H,28):x.rect(0,0,W,H);x.fill();
   x.strokeStyle='#f2c891';x.lineWidth=6;x.stroke();x.fillStyle='#f2c891';x.textAlign='center';x.font='bold 44px sans-serif';x.fillText('MENU',W/2,58);
   VRM.items.forEach((it,i)=>{const y=86+i*96;x.fillStyle=i===VRM.hov?'#ff7a2f':'#4a2416';x.fillRect(36,y,W-72,78);x.fillStyle='#fff3d6';x.font='bold 40px sans-serif';x.fillText(it[0],W/2,y+54);});VRM.tex.needsUpdate=true;}
@@ -5302,6 +5307,10 @@ function vrMenuPick(){const i=xrSide('right');if(i<0||!VRM.mesh)return -1;const 
 function vrMenuUse(k){const a=VRM.items[k]&&VRM.items[k][1];
   if(a&&a.startsWith('hate:')){if(a==='hate:swap')hateSwitch();else hateTakeKind(a.slice(5));VRM.items=vrMenuItems();vrMenuDraw();return;}
   if(a&&a.startsWith('own:')){ownToggle(a.slice(4));VRM.items=vrMenuItems();vrMenuDraw();return;}
+  if(a&&a.startsWith('mic:')){const want=a==='mic:yes'||(a==='mic:toggle'&&!(micChoice==='yes'&&MIC.st==='on'));
+    if(want){if(MIC.st==='none')MIC.st='off';micSetChoice('yes');MICMSG=['Asking for your mic...'];setTimeout(micReport,2500);setTimeout(micReport,7000);}
+    else{micSetChoice('no');MICMSG=['Voice chat is off'];}
+    VRM.items=vrMenuItems();vrMenuToggle();vrMenuToggle();return;}
   if(a==='login'){vrMenuClose();vlogOpen();return;}
   if(a==='mmove'){monGorilla=!monGorilla;try{localStorage.setItem('lz-mmove',monGorilla?'gorilla':'stick');}catch(e){}gorillaReset();banner(monGorilla?'Monster moves: Gorilla Tag (pull yourself with your arms)':'Monster moves: Joystick (left stick walks)');VRM.items=vrMenuItems();vrMenuDraw();tap(0.15);return;}
   if(a==='move'){lizGorilla=!lizGorilla;try{localStorage.setItem('lz-move',lizGorilla?'gorilla':'stick');}catch(e){}gorillaReset();VRM.items=vrMenuItems();vrMenuDraw();tap(0.15);return;}

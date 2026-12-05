@@ -82,6 +82,15 @@ jobs:
       - name: Generate the Android project
         working-directory: quest-apk
         run: bubblewrap update --skipVersionUpgrade --manifest=./twa-manifest.json
+      # voice chat: let the app use the headset microphone (the Quest asks the player the first time)
+      - name: Allow the microphone
+        working-directory: quest-apk
+        run: |
+          M=app/src/main/AndroidManifest.xml
+          for P in android.permission.RECORD_AUDIO android.permission.MODIFY_AUDIO_SETTINGS; do
+            grep -q "$P" $M || sed -i "s#<application#<uses-permission android:name=\"$P\" />\n    <application#" $M
+          done
+          grep -n "uses-permission" $M
       - name: Fix up Gradle for Quest
         working-directory: quest-apk
         run: |
