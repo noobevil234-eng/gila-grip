@@ -48,7 +48,7 @@ Left stick: move (click it to run) · Right stick: turn<br>Grip: grab / use / op
 <div id="touch"><div id="stick"><div id="knob"></div></div>
 <div class="tb" id="tuse" style="right:24px;bottom:110px">USE</div><div class="tb" id="tatk" style="right:100px;bottom:40px">HIT</div>
 <div class="tb" id="tlight" style="right:24px;bottom:186px">LIGHT</div><div class="tb" id="titem" style="right:100px;bottom:116px">ITEM</div><div class="tb" id="trun" style="right:176px;bottom:40px">RUN</div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="three.min.js"></script>
 <script>
 'use strict';
 // ================= SHATTERED STATIC — web VR remake, Chapter 1 =================
@@ -664,4 +664,7 @@ function playStep(dt){let mx=0,my=0;
   if(!XR_ON()){focus=findFocus();$('#prompt').textContent=focus?((COARSE?'USE: ':'E: ')+focus.label):'';}else{$('#prompt').textContent='';}
   // items glint softly when the torch hits them
   for(const it of INTER)if(it.glint){const d=it.pos.distanceTo(P.pos);it.glint.intensity=P.light&&d<5?0.15:0.03;}}
+
+// save the game on the device so it works offline
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
