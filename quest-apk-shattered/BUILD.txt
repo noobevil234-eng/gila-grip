@@ -1,0 +1,1 @@
+# Shattered Static Quest app (Bubblewrap). v2: bag, chest torch, trigger doors, finger hands, lighting.
