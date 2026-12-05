@@ -259,7 +259,8 @@ function sms(from,text,sys){if(!sys){PHONE.msgs.push({from,text});buzz();}const 
 
 // ---------- audio (all generated) ----------
 let ac=null,master=null,amb=null,heart=null;
-function audioInit(){if(ac)return;ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=0.9;master.connect(ac.destination);
+function audioInit(){if(ac)return;ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=0.9;DRUG.lp=ac.createBiquadFilter();DRUG.lp.type='lowpass';DRUG.lp.frequency.value=20000;DRUG.lp.Q.value=0.7;master.connect(DRUG.lp).connect(ac.destination);
+  DRUG.ring=ac.createOscillator();DRUG.ring.frequency.value=3900;DRUG.rg=ac.createGain();DRUG.rg.gain.value=0;DRUG.ring.connect(DRUG.rg).connect(ac.destination);DRUG.ring.start();
   // room tone: brown noise + low drone
   const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=b.getChannelData(0);let last=0;for(let i=0;i<d.length;i++){last=(last+0.02*(rnd()*2-1))/1.02;d[i]=last*3.5;}n.buffer=b;n.loop=true;
   const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=300;const g=ac.createGain();g.gain.value=0.25;n.connect(lp).connect(g).connect(master);n.start();
@@ -282,6 +283,34 @@ function hitSnd(){if(!ac)return;nz(now(),0.15,300,1,0.5,'lowpass');nz(now(),0.08
 function swish(){nz(now(),0.18,3500,1.5,0.18);}
 function heartbeat(){if(!ac)return;const t=now();tone(t,55,0.12,0.4,'sine',40);tone(t+0.22,50,0.12,0.3,'sine',38);}
 function injectFx(){hurtFlash(-1);tone(now(),200,1.2,0.12,'sine',80);}
+// ---------- morphine high ----------
+// Every bit of morphine you push in raises DRUG.k (a full syringe = 1). It peaks for a while, then wears off.
+// VR-safe: nothing moves your view. The world goes warm and hazy, edges blur dark and amber, sound goes muffled,
+// a slow heartbeat thumps in both controllers, pain is dulled (you take less damage) and the Twitchers seem to move in slow motion.
+const DRUG={k:0,hold:0,lp:null,ring:null,rg:null,beat:0,warned:false,veil:null,ghost:null};
+(()=>{const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d');const g=x.createRadialGradient(128,128,18,128,128,128);
+  g.addColorStop(0,'rgba(255,190,120,0)');g.addColorStop(0.55,'rgba(255,170,90,0.06)');g.addColorStop(0.82,'rgba(110,45,18,0.45)');g.addColorStop(1,'rgba(14,5,2,0.92)');x.fillStyle=g;x.fillRect(0,0,256,256);
+  const mat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,opacity:0,depthTest:false,depthWrite:false,fog:false});
+  DRUG.veil=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.3),mat);DRUG.veil.position.z=-0.12;DRUG.veil.renderOrder=999;DRUG.veil.visible=false;camera.add(DRUG.veil);
+  // a faint warm wash over everything
+  DRUG.ghost=new THREE.Mesh(new THREE.PlaneGeometry(0.7,0.7),new THREE.MeshBasicMaterial({color:0xff9a50,transparent:true,opacity:0,depthTest:false,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));
+  DRUG.ghost.position.z=-0.11;DRUG.ghost.renderOrder=1000;DRUG.ghost.visible=false;camera.add(DRUG.ghost);})();
+const FOG0=scene.fog.color.clone(),FOGD=scene.fog.density,HEMI=scene.children.find(o=>o.isHemisphereLight),HEMI_I=HEMI?HEMI.intensity:0,HEMI_C=HEMI?HEMI.color.clone():null;
+const FOG_HIGH=new THREE.Color(0x3a2616),HEMI_HIGH=new THREE.Color(0x5a3a28);
+function drugAdd(a){DRUG.k=Math.min(2.2,DRUG.k+a);DRUG.hold=Math.max(DRUG.hold,22+8*DRUG.k);
+  if(DRUG.k>1.6&&!DRUG.warned){DRUG.warned=true;sms('','Too much. Your heart is slowing down.',true);}}
+function drugStep(dt){if(DRUG.hold>0)DRUG.hold-=dt;else DRUG.k=Math.max(0,DRUG.k-dt/40);if(DRUG.k<1.2)DRUG.warned=false;
+  const k=Math.min(DRUG.k,1),od=Math.max(0,DRUG.k-1.2),t=performance.now()/1000,breathe=0.5+0.5*Math.sin(t*0.9);
+  DRUG.veil.visible=DRUG.ghost.visible=DRUG.k>0.01;
+  DRUG.veil.material.opacity=Math.min(1,k*(0.5+0.15*breathe)+od*0.5);DRUG.veil.scale.setScalar(1.25-0.15*k*breathe-0.3*od);
+  DRUG.ghost.material.opacity=k*(0.05+0.035*breathe);
+  scene.fog.color.copy(FOG0).lerp(FOG_HIGH,k*(0.6+0.4*breathe));scene.fog.density=FOGD*(1+0.1*k*breathe+0.6*od);
+  if(HEMI){HEMI.color.copy(HEMI_C).lerp(HEMI_HIGH,k*0.8);HEMI.intensity=HEMI_I*(1+0.9*k*(0.6+0.4*breathe));}
+  if(ac&&DRUG.lp){DRUG.lp.frequency.setTargetAtTime(20000*Math.pow(1-0.93*k,1.6)+350*k,now(),0.2);DRUG.rg.gain.setTargetAtTime(k*0.006*(0.5+0.5*Math.sin(t*0.4)),now(),0.3);}
+  // slow heavy heartbeat you feel in your hands
+  if(DRUG.k>0.05){DRUG.beat-=dt;if(DRUG.beat<=0){DRUG.beat=60/(72-26*k-18*od);if(ac){tone(now(),55,0.12,0.12*k,'sine',35);tone(now()+0.22,50,0.12,0.08*k,'sine',32);}
+    vrHaptic(XR.left,0.35*k,60);vrHaptic(XR.right,0.35*k,60);setTimeout(()=>{vrHaptic(XR.left,0.2*k,50);vrHaptic(XR.right,0.2*k,50);},220);}}}
+
 // noise the monsters can hear
 const NOISES=[];function noise(p,r){NOISES.push({p:p.clone?p.clone():new V3(p.x,p.y,p.z),r,t:0.3});}
 
@@ -373,7 +402,7 @@ function dropStep(dt){for(let i=DROPS.length-1;i>=0;i--){const D=DROPS[i];D.v.y-
 let swingT=0,swingCD=0;
 function swing(){if(swingCD>0)return;swingCD=0.45;swingT=0.3;swish();const head=playerHead(_hp),f=lookDir();
   for(const E of ENEMIES){if(E.dead)continue;const c=E.pos.clone();c.y+=1.2;const to=c.sub(head);const d=to.length();if(d<1.9&&to.normalize().dot(f)>0.5){hurtEnemy(E,20);vrHaptic(XR.right,0.9,80);}}}
-function hurt(n){if(P.dead||state!=='play')return;P.hp-=n;P.hurtT=0.6;hurtFlash(1);hitSnd();vrHaptic(XR.left,1,150);vrHaptic(XR.right,1,150);if(P.hp<=0)die();}
+function hurt(n){if(P.dead||state!=='play')return;n*=1-0.35*Math.min(DRUG.k,1);P.hp-=n;P.hurtT=0.6;hurtFlash(1);hitSnd();vrHaptic(XR.left,1,150);vrHaptic(XR.right,1,150);if(P.hp<=0)die();}
 function hurtFlash(k){const el=$('#hurt');el.style.background=k<0?'radial-gradient(ellipse at center,rgba(200,200,255,0) 30%,rgba(200,210,255,.5) 100%)':'';el.style.opacity=1;setTimeout(()=>el.style.opacity=k<0?0:Math.max(0,(100-P.hp)/160),180);}
 
 // ---------- input ----------
@@ -487,7 +516,7 @@ function syringeStep(dt,stickDown){
       u.wasNear=d<0.05;continue;}
     // in the arm: pulling away or twisting too far rips it out
     const anchor=XR.grip[arm].localToWorld(INJ.at.clone());if(tip.distanceTo(anchor)>0.05||d>0.06){INJ.p=null;u.wasNear=true;vrHaptic(arm,0.7,60);blood(anchor);continue;}
-    if(stickDown[i]&&u.dose>0){const step=Math.min(u.dose,dt/1.6);setSyrDose(p.m,u.dose-step);P.hp=Math.min(100,P.hp+45*step);vrHaptic(i,0.25,dt*1000);vrHaptic(arm,0.15,dt*1000);
+    if(stickDown[i]&&u.dose>0){const step=Math.min(u.dose,dt/1.6);setSyrDose(p.m,u.dose-step);P.hp=Math.min(100,P.hp+45*step);drugAdd(step);vrHaptic(i,0.25,dt*1000);vrHaptic(arm,0.15,dt*1000);
       if((INJ.lastHeal+=dt)>0.25){INJ.lastHeal=0;tone(now(),90+rnd()*20,0.2,0.03,'sine');}
       if(u.dose<=0.01){setSyrDose(p.m,0);P.morph++;injectFx();vrHaptic(arm,1,250);sms('','The pain goes quiet. Everything else gets louder.',true);}}}
   if(INJ.p&&(INJ.p.hand<0||XR.held[INJ.hand]!==INJ.p))INJ.p=null;}
@@ -634,7 +663,7 @@ function loadGame(s){P.pos.set(...s.pos);P.hp=s.hp;P.battery=s.bat;P.flags=Objec
   let free=0;for(const m of s.mine){const p=pickup(m.id,0,0,0,m.id,null,m.id==='note'?{lines:NOTE_LINES}:m.id==='photo'?{lines:PHOTO_LINES}:null);loadSy(p,m);p.taken=true;let k=m.slot>=0&&!SLOTS[m.slot].prop?m.slot:-1;if(k<0){while(free<6&&SLOTS[free].prop)free++;k=free<6?free:-1;}if(k>=0){p.slot=k;SLOTS[k].prop=p;}}
   PHONE.held=!!s.phone;if(PHONE.held)PHONE.glow.intensity=0.22;
   s.dead.forEach((d,i)=>{if(d&&ENEMIES[i]){ENEMIES[i].dead=true;ENEMIES[i].deadT=5;}});if(s.open){KEYPAD.door.locked=false;kpDraw('OPEN');}}
-function restart(){if(!XR_ON()){location.reload();return;}const s=save0();
+function restart(){DRUG.k=0;DRUG.hold=0;if(!XR_ON()){location.reload();return;}const s=save0();
   if(s){P.pos.set(...s.pos);P.hp=s.hp;P.battery=Math.max(s.bat,P.battery);}else{P.pos.set(1.1,L4,2.8);P.hp=100;}
   P.hp=Math.max(P.hp,60);P.vel.set(0,0,0);P.dead=false;P.hurtT=0;
   for(const E of ENEMIES){if(E.dead)continue;E.pos.copy(E.patrol[0]);E.state='patrol';E.aware=0;E.hp=60;E.atk=0;E.path=null;}
@@ -674,7 +703,7 @@ function playStep(dt){let mx=0,my=0;
   // move relative to where you look
   const yaw=XR_ON()?(()=>{const d=lookDir();return Math.atan2(-d.x,-d.z);})():P.yaw;const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml;}
   if(P.run&&ml>0.2){P.stam=Math.max(0,P.stam-dt*0.18);if(P.stam<=0)P.run=false;}else P.stam=Math.min(1,P.stam+dt*0.12);
-  const sp=(P.run?3.6:1.7)*(P.hp<30?0.8:1);
+  const sp=(P.run?3.6:1.7)*(P.hp<30?0.8:1)*(1-0.3*Math.max(0,DRUG.k-1.2));
   _mv.set(mx,0,my).applyAxisAngle(new V3(0,1,0),yaw).multiplyScalar(sp*dt);
   // body position follows the head in VR (room-scale), feet stay on the floor
   const head=playerHead(new V3());if(XR_ON()){P.pos.x=head.x;P.pos.z=head.z;}
@@ -691,7 +720,7 @@ function playStep(dt){let mx=0,my=0;
     PHONE.spot.intensity=P.light&&PHONE.open>0.6?(2.4*(P.battery<10?(rnd()<0.1?0.2:0.8):1)):0;}
   phoneStep(dt);
   if((uiT-=dt)<=0){uiT=0.25;drawPhone();$('#stat').innerHTML=(PHONE.held?'BATTERY '+Math.round(P.battery)+'%<br>':'')+'HEALTH '+Math.max(0,Math.round(P.hp))+(P.run?'<br>RUNNING':'');}
-  for(const E of ENEMIES)enemyStep(E,dt);for(let i=NOISES.length-1;i>=0;i--){NOISES[i].t-=dt;if(NOISES[i].t<=0)NOISES.splice(i,1);}
+  drugStep(dt);for(const E of ENEMIES)enemyStep(E,dt*(1-0.22*Math.min(DRUG.k,1)));for(let i=NOISES.length-1;i>=0;i--){NOISES[i].t-=dt;if(NOISES[i].t<=0)NOISES.splice(i,1);}
   storyStep();
   // fear: heartbeat when hurt or something is close
   let near=99;for(const E of ENEMIES)if(!E.dead&&E.state==='chase')near=Math.min(near,E.pos.distanceTo(P.pos));dread=Math.max(dread*Math.exp(-dt*0.25),near<10?1-near/10:0);
