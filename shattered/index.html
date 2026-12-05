@@ -38,9 +38,9 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 </style></head><body>
 <canvas id="c"></canvas><div id="vig"></div><div id="hurt"></div>
 <div id="title"><h1>SHATTERED STATIC</h1><div class="sub">CHAPTER 1 · THE APARTMENT BLOCK</div>
-<button class="btn" id="bplay">PLAY</button><button class="btn" id="bvr" style="display:none">ENTER VR</button><button class="btn" id="bcont" style="display:none">CONTINUE (LAST TAPE)</button>
+<button class="btn" id="bvr" style="display:none">ENTER VR</button><button class="btn" id="bcont" style="display:none">CONTINUE IN VR (LAST TAPE)</button><div id="novr" style="display:none;max-width:460px;line-height:1.6;margin:10px 0">This game is VR only.<br>Open this page in the <b>Meta Quest browser</b> (or the Shattered Static app) on your headset.</div>
 <div id="note">This game contains horror, violence, blood and themes about mental health. If it brings up hard feelings, take a break and talk to someone you trust.<br><br>
-PC: WASD move · Shift run · Mouse look · E use · F phone light · Click attack/use · Q switch item · 1-6 pick item<br>VR: left stick move · right stick turn · grip grab/use · left trigger light · right trigger use item · B switch item</div></div>
+Left stick: move (click it to run) · Right stick: turn<br>Grip: grab / use / open doors · Left trigger: phone torch<br>Right trigger: use item · Swing your hand to stab · B: switch item · A: close notes</div></div>
 <div id="hud"></div><div id="cross"></div><div id="prompt"></div><div id="sms"></div><div id="stat"></div><div id="inv"></div>
 <div id="reader"><div id="rtext"></div></div>
 <div id="card"><h2 id="ctitle"></h2><div id="ctext" style="opacity:.75;max-width:520px;line-height:1.6"></div><button class="btn" id="cbtn" style="margin-top:26px"></button></div>
@@ -379,7 +379,7 @@ document.addEventListener('pointerlockchange',()=>{locked=document.pointerLockEl
 addEventListener('mousemove',e=>{if(!locked||state!=='play')return;P.yaw-=e.movementX*0.0022;P.pitch=clamp(P.pitch-e.movementY*0.0022,-1.45,1.45);});
 // touch: stick + drag to look + buttons
 const touch={x:0,y:0,id:null,lookId:null,lx:0,ly:0};
-if(COARSE){$('#touch').style.display='block';const st=$('#stick');
+if(false){const st=$('#stick');
   st.addEventListener('touchstart',e=>{const t=e.changedTouches[0];touch.id=t.identifier;e.preventDefault();},{passive:false});
   addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier===touch.id){const r=st.getBoundingClientRect(),dx=(t.clientX-r.left-65)/55,dy=(t.clientY-r.top-65)/55,l=Math.min(1,Math.hypot(dx,dy))/Math.max(1e-3,Math.hypot(dx,dy));touch.x=dx*l;touch.y=dy*l;$('#knob').style.transform=`translate(${touch.x*40}px,${touch.y*40}px)`;}
     else if(t.identifier===touch.lookId){P.yaw-=(t.clientX-touch.lx)*0.005;P.pitch=clamp(P.pitch-(t.clientY-touch.ly)*0.005,-1.4,1.4);touch.lx=t.clientX;touch.ly=t.clientY;}}},{passive:false});
@@ -502,20 +502,24 @@ function loadGame(s){P.pos.set(...s.pos);P.yaw=s.yaw;P.hp=s.hp;P.battery=s.bat;P
   if(P.inv.includes('phone')){PHONE.held=true;attachPhone();}
   s.dead.forEach((d,i)=>{if(d&&ENEMIES[i]){ENEMIES[i].dead=true;ENEMIES[i].deadT=5;}});if(s.open){KEYPAD.door.locked=false;kpDraw('OPEN');}
   for(const k in P.flags)if(k.startsWith('t_'))P.flags[k]=true;P.sel=P.inv.findIndex(i=>USABLE[i]);paintInv();}
-function restart(){const s=save0();location.hash=s?'load':'';location.reload();}
+function restart(){if(!XR_ON()){location.reload();return;}const s=save0();
+  if(s){P.pos.set(...s.pos);P.hp=s.hp;P.battery=Math.max(s.bat,P.battery);}else{P.pos.set(1.1,L4,2.8);P.hp=100;}
+  P.hp=Math.max(P.hp,60);P.vel.set(0,0,0);P.dead=false;P.hurtT=0;
+  for(const E of ENEMIES){if(E.dead)continue;E.pos.copy(E.patrol[0]);E.state='patrol';E.aware=0;E.hp=60;E.atk=0;E.path=null;}
+  const head=playerHead(new V3());rig.position.x+=P.pos.x-head.x;rig.position.z+=P.pos.z-head.z;rig.position.y=P.pos.y;
+  $('#card').style.display='none';state='play';VRT.m.visible=false;vrToast(s?'The tape rewinds.':'The page tears. It starts again.',4);}
 
 // ---------- start ----------
-function startGame(vr){audioInit();ac.resume();$('#title').style.display='none';$('#hud').style.display='block';$('#cross').style.display=COARSE?'none':'block';state='play';
+function startGame(vr,load){if(!vr)return;audioInit();ac.resume();$('#title').style.display='none';$('#hud').style.display='block';$('#cross').style.display=COARSE?'none':'block';state='play';
   if(!vr&&!COARSE)$('#c').requestPointerLock();
-  rig.position.copy(P.pos);if(location.hash==='#load'){const s=save0();if(s)loadGame(s);location.hash='';}
+  rig.position.copy(P.pos);if(load){const s=save0();if(s)loadGame(s);}
   if(vr)enterVR();}
-$('#bplay').onclick=()=>startGame(false);$('#bcont').onclick=()=>{location.hash='load';startGame(false);};
-if(save0())$('#bcont').style.display='';
-if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)$('#bvr').style.display='';});
+$('#bcont').onclick=()=>startGame(true,true);
+const noVR=()=>{$('#novr').style.display='';};
+if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok){$('#bvr').style.display='';if(save0())$('#bcont').style.display='';}else noVR();}).catch(noVR);else noVR();
 $('#bvr').onclick=()=>startGame(true);
 async function enterVR(){try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});renderer.xr.setReferenceSpaceType('local-floor');await renderer.xr.setSession(s);
-  camera.position.set(0,0,0);XR.on=true;s.addEventListener('end',()=>{XR.on=false;camera.position.set(0,1.6,0);camera.rotation.set(0,0,0);if(PHONE.held)attachPhone();attachRightItem();});setTimeout(()=>{if(PHONE.held)attachPhone();attachRightItem();},500);}catch(e){alert('VR could not start: '+e.message);}}
-if(location.hash==='#load'&&save0())setTimeout(()=>startGame(false),50);
+  camera.position.set(0,0,0);XR.on=true;s.addEventListener('end',()=>{XR.on=false;if(state==='play'||state==='dead'){location.reload();}});setTimeout(()=>{if(PHONE.held)attachPhone();attachRightItem();},500);}catch(e){alert('VR could not start: '+e.message);}}
 
 // ---------- film grain ----------
 
