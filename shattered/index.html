@@ -514,12 +514,21 @@ function makeHand(s){const root=new THREE.Group(),g=new THREE.Group();root.add(g
       const gm=box(rad*2-k*0.002,rad*1.8-k*0.002,L[k]);gm.translate(0,0,-L[k]/2);sg.add(new THREE.Mesh(gm,MAT.skin));segs.push(sg);par=sg;}return segs;};
   for(let f=0;f<4;f++){const base=new THREE.Group();base.position.set(xs[f]*s,0,-0.04);g.add(base);fingers.push({segs:chain(base,lens[f],0.0085),trig:f===0});}
   const tb=new THREE.Group();tb.position.set(-0.045*s,-0.006,0.005);tb.rotation.y=0.75*s;g.add(tb);const thumb=chain(tb,0.07,0.0095);
-  root.userData={fingers,thumb,s,grip:0,trig:0};return root;}
+  // forearm from the wrist back toward the elbow (this is what you jab the morphine into), then the jacket sleeve
+  const a=new V3(0,-0.012,0.05),b=new V3(0,-0.035,0.3),mid=a.clone().lerp(b,0.5),len=a.distanceTo(b),dir=b.clone().sub(a).normalize();
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.038,len,12),MAT.skin);arm.position.copy(mid);arm.quaternion.setFromUnitVectors(new V3(0,1,0),dir);root.add(arm);
+  const vein=new THREE.Mesh(new THREE.CylinderGeometry(0.0035,0.0035,len*0.6,5),new THREE.MeshStandardMaterial({color:0x5a6a8a,roughness:0.6}));vein.position.copy(mid);vein.quaternion.copy(arm.quaternion);vein.translateZ(0.031);root.add(vein);
+  const sleeve=new THREE.Mesh(new THREE.CylinderGeometry(0.046,0.05,0.16,12),new THREE.MeshStandardMaterial({color:0x2e3a2c,roughness:1}));sleeve.position.copy(b).addScaledVector(dir,0.02);sleeve.quaternion.copy(arm.quaternion);root.add(sleeve);
+  const tip=new THREE.Object3D();tip.position.z=-lens[0]*0.26;fingers[0].segs[2].add(tip);
+  root.userData={fingers,thumb,s,grip:0,trig:0,tip,point:0};return root;}
 function handPose(i,dt){const h=XR.hands[i];if(!h)return;const u=h.userData,gp=XR.src[i]&&XR.src[i].gamepad;
   let gv=gp&&gp.buttons[1]?gp.buttons[1].value:0,tv=gp&&gp.buttons[0]?gp.buttons[0].value:0;if(XR.held&&XR.held[i])gv=1;
   const k=1-Math.exp(-dt*18);u.grip+=(gv-u.grip)*k;u.trig+=(tv-u.trig)*k;
-  for(const F of u.fingers){const c=Math.max(0.12,F.trig?u.trig*0.9+u.grip*0.25:u.grip);F.segs[0].rotation.x=-c*1.15;F.segs[1].rotation.x=-c*1.45;F.segs[2].rotation.x=-c*1.0;}
-  const tc=Math.max(0.1,Math.max(u.trig,u.grip*0.6));u.thumb.forEach((sg,j)=>{sg.rotation.y=-tc*(j?0.5:0.35)*u.s;sg.rotation.x=-tc*(j?0.35:0.2);});}
+  // reach toward the keypad or a button with an empty hand and it makes a pointing finger
+  let wantPoint=0;if(!(XR.held&&XR.held[i])&&XR.grip[i]){const hp=XR.grip[i].getWorldPosition(new V3());if(KP.btns.length&&KP.btns[0].m.getWorldPosition(new V3()).distanceTo(hp)<0.45)wantPoint=1;else for(const it of INTER)if(it.poke&&it.pos.distanceTo(hp)<0.4){wantPoint=1;break;}}
+  u.point+=(wantPoint-u.point)*k;
+  u.fingers.forEach((F,fi)=>{let c=Math.max(0.12,F.trig?u.trig*0.9+u.grip*0.25:u.grip);c=fi===0?c*(1-u.point):Math.max(c,u.point*1.1);F.segs[0].rotation.x=-c*1.15;F.segs[1].rotation.x=-c*1.45;F.segs[2].rotation.x=-c*1.0;});
+  const tc=Math.max(0.1,Math.max(u.trig,u.grip*0.6,u.point*0.8));u.thumb.forEach((sg,j)=>{sg.rotation.y=-tc*(j?0.5:0.35)*u.s;sg.rotation.x=-tc*(j?0.35:0.2);});}
 for(let i=0;i<2;i++){const grip=renderer.xr.getControllerGrip(i);rig.add(grip);XR.grip.push(grip);const c=renderer.xr.getController(i);rig.add(c);XR.ctrl.push(c);
   const h=makeHand(i===0?-1:1);grip.add(h);XR.hands.push(h);
   c.addEventListener('connected',e=>{XR.src[i]=e.data;if(e.data.handedness==='left')XR.left=i;else XR.right=i;
@@ -619,7 +628,7 @@ function propsStep(dt){
 function popCap(p){const u=p.m.userData;u.capOn=false;const w=u.cap.getWorldPosition(new V3());p.m.remove(u.cap);const c=pickup('cap',w.x,w.y,w.z,'cap');c.m.add(u.cap);u.cap.position.set(0,0,0);c.vel.set((rnd()-0.5),1.2,(rnd()-0.5));c.rest=false;c.taken=true;tone(now(),1800,0.03,0.08,'square');vrHaptic(p.hand,0.4,30);}
 // jabbing: the needle has to go into the other forearm quickly. Then hold the thumbstick down (on the syringe hand) to inject.
 const INJ={p:null,hand:-1,arm:-1,at:new V3(),lastHeal:0};
-function forearmDist(armHand,pt){const g=XR.grip[armHand];if(!g)return 9;const a=g.localToWorld(new V3(0,-0.01,0.04)),b=g.localToWorld(new V3(0,-0.03,0.24));
+function forearmDist(armHand,pt){const g=XR.grip[armHand];if(!g)return 9;const a=g.localToWorld(new V3(0,-0.012,0.06)),b=g.localToWorld(new V3(0,-0.035,0.28));
   const ab=b.clone().sub(a),t=clamp(pt.clone().sub(a).dot(ab)/ab.lengthSq(),0,1);return a.add(ab.multiplyScalar(t)).distanceTo(pt);}
 function syringeStep(dt,stickDown){
   for(let i=0;i<2;i++){const p=XR.held[i];if(!p||p.id!=='morphine')continue;const u=p.m.userData,arm=i===XR.left?XR.right:XR.left;if(arm<0)continue;
@@ -675,8 +684,8 @@ function xrInput(dt){handPose(0,dt);handPose(1,dt);doorPointStep();const L=XR.sr
   for(let i=0;i<2;i++){const p=XR.held[i];if(!p||p.id!=='knife')continue;const tip=p.m.localToWorld(new V3(0,0,-0.17)),v=XR.hv[i].length();
     if(v>2.0&&swingCD<=0){for(const E of ENEMIES){if(E.dead)continue;const c=E.pos.clone();c.y+=1.25;if(c.distanceTo(tip)<0.6||new V3(E.pos.x,tip.y,E.pos.z).distanceTo(tip)<0.4){hurtEnemy(E,20);swingCD=0.35;vrHaptic(i,1,90);break;}}if(swingCD<=0&&v>3.2){swish();swingCD=0.18;}}}
   // poke buttons with a fingertip (keypad, light switch, recorder)
-  for(const i of [XR.left,XR.right]){if(i<0||!XR.grip[i]||XR.held[i])continue;const tip=XR.grip[i].localToWorld(new V3(0,-0.01,-0.11));
-    for(const b of KP.btns){const bp=b.m.getWorldPosition(new V3());const d=bp.distanceTo(tip);if(d<0.035){if(!b.down){b.down=true;kpPress(b.k);vrHaptic(i,0.4,30);}}else if(d>0.06)b.down=false;}
+  for(const i of [XR.left,XR.right]){if(i<0||!XR.grip[i]||XR.held[i])continue;const tip=fingerTip(i);
+    for(const b of KP.btns){const bp=b.m.getWorldPosition(new V3());const d=bp.distanceTo(tip);if(d<0.03){if(!b.down){b.down=true;kpPress(b.k);vrHaptic(i,0.4,30);}}else if(d>0.05)b.down=false;}
     for(const it of INTER){if(!it.poke)continue;const d=it.pos.distanceTo(tip);if(d<0.06){if(!it.down){it.down=true;it.act();vrHaptic(i,0.5,40);}}else if(d>0.1)it.down=false;}}
   // doors you are holding swing with your hand
   for(const D of DOORS){if(D.grab==null)continue;const g=XR.grip[D.grab];if(!g){D.grab=null;continue;}const h=g.getWorldPosition(new V3());
@@ -685,6 +694,7 @@ function xrInput(dt){handPose(0,dt);handPose(1,dt);doorPointStep();const L=XR.sr
     // which way the handle sits: the hand pulls the free end of the door
     a=clamp(a,-1.7,1.7);if(Math.abs(a-D.ang)>0.25&&rnd()<dt*4)creak(0.25);D.ang=D.target=a;}
   return {mx,my};}
+function fingerTip(i){const h=XR.hands[i];if(h&&h.userData.tip){h.updateMatrixWorld(true);return h.userData.tip.getWorldPosition(new V3());}return XR.grip[i].localToWorld(new V3(0,-0.01,-0.11));}
 function snapTurn(a){const head=playerHead(new V3());rig.position.sub(head);rig.position.applyAxisAngle(new V3(0,1,0),a);rig.position.add(head);rig.rotation.y+=a;}
 function handGrab(i){const g=XR.grip[i];if(!g||XR.held[i])return;const h=g.getWorldPosition(new V3());
   // 1) reach into the bag: take the item nearest your hand
