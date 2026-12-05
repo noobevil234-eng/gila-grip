@@ -297,16 +297,27 @@ const DRUG={k:0,hold:0,lp:null,ring:null,rg:null,beat:0,warned:false,veil:null,g
   DRUG.ghost.position.z=-0.11;DRUG.ghost.renderOrder=1000;DRUG.ghost.visible=false;camera.add(DRUG.ghost);})();
 const FOG0=scene.fog.color.clone(),FOGD=scene.fog.density,HEMI=scene.children.find(o=>o.isHemisphereLight),HEMI_I=HEMI?HEMI.intensity:0,HEMI_C=HEMI?HEMI.color.clone():null;
 const FOG_HIGH=new THREE.Color(0x3a2616),HEMI_HIGH=new THREE.Color(0x5a3a28);
+// overdose: past OD_AT the whole world runs at half speed (you too), and your view sways. It can't kill you.
+const OD_AT=1.3;
+function odAmt(){return clamp((DRUG.k-OD_AT)/0.3,0,1);}
+function worldScale(){if(DRUG.k>OD_AT)return 1-0.5*Math.min(1,0.3+odAmt());return 1-0.22*Math.min(DRUG.k,1);}
+const SWAY={q:new THREE.Quaternion(),t:0,piv:new V3()};
+function unSway(){if(SWAY.q.w>0.99999)return;const inv=SWAY.q.clone().invert();rig.position.sub(SWAY.piv).applyQuaternion(inv).add(SWAY.piv);rig.quaternion.premultiply(inv);SWAY.q.identity();}
+function applySway(dt){const a=odAmt();if(a<=0)return;SWAY.t+=dt;const t=SWAY.t;
+  const roll=a*(0.09*Math.sin(t*0.7)+0.03*Math.sin(t*1.9)),pitch=a*(0.05*Math.sin(t*0.53+1)+0.02*Math.sin(t*1.3));
+  const head=playerHead(new V3()),f=lookDir();f.y=0;f.normalize();const side=new V3(-f.z,0,f.x);
+  SWAY.q.setFromAxisAngle(f,roll).multiply(new THREE.Quaternion().setFromAxisAngle(side,pitch));SWAY.piv.copy(head);
+  rig.position.sub(head).applyQuaternion(SWAY.q).add(head);rig.quaternion.premultiply(SWAY.q);}
 function drugAdd(a){DRUG.k=Math.min(2.2,DRUG.k+a);DRUG.hold=Math.max(DRUG.hold,22+8*DRUG.k);
-  if(DRUG.k>1.6&&!DRUG.warned){DRUG.warned=true;sms('','Too much. Your heart is slowing down.',true);}}
-function drugStep(dt){if(DRUG.hold>0)DRUG.hold-=dt;else DRUG.k=Math.max(0,DRUG.k-dt/40);if(DRUG.k<1.2)DRUG.warned=false;
-  const k=Math.min(DRUG.k,1),od=Math.max(0,DRUG.k-1.2),t=performance.now()/1000,breathe=0.5+0.5*Math.sin(t*0.9);
+  if(DRUG.k>OD_AT&&!DRUG.warned){DRUG.warned=true;sms('','Too much. Everything is slowing down...',true);}}
+function drugStep(dt){if(DRUG.hold>0)DRUG.hold-=dt;else DRUG.k=Math.max(0,DRUG.k-dt/40);if(DRUG.k<OD_AT-0.1)DRUG.warned=false;
+  const k=Math.min(DRUG.k,1),od=odAmt()*0.8,t=performance.now()/1000,breathe=0.5+0.5*Math.sin(t*0.9);
   DRUG.veil.visible=DRUG.ghost.visible=DRUG.k>0.01;
   DRUG.veil.material.opacity=Math.min(1,k*(0.5+0.15*breathe)+od*0.5);DRUG.veil.scale.setScalar(1.25-0.15*k*breathe-0.3*od);
   DRUG.ghost.material.opacity=k*(0.05+0.035*breathe);
   scene.fog.color.copy(FOG0).lerp(FOG_HIGH,k*(0.6+0.4*breathe));scene.fog.density=FOGD*(1+0.1*k*breathe+0.6*od);
   if(HEMI){HEMI.color.copy(HEMI_C).lerp(HEMI_HIGH,k*0.8);HEMI.intensity=HEMI_I*(1+0.9*k*(0.6+0.4*breathe));}
-  if(ac&&DRUG.lp){DRUG.lp.frequency.setTargetAtTime(20000*Math.pow(1-0.93*k,1.6)+350*k,now(),0.2);DRUG.rg.gain.setTargetAtTime(k*0.006*(0.5+0.5*Math.sin(t*0.4)),now(),0.3);}
+  if(ac&&DRUG.lp){DRUG.lp.frequency.setTargetAtTime(20000*Math.pow(1-0.93*k,1.6)+350*k,now(),0.2);DRUG.rg.gain.setTargetAtTime(k*0.006*(0.5+0.5*Math.sin(t*0.4)),now(),0.3);DRUG.ring.frequency.setTargetAtTime(3900*(1-0.5*odAmt()),now(),0.5);}
   // slow heavy heartbeat you feel in your hands
   if(DRUG.k>0.05){DRUG.beat-=dt;if(DRUG.beat<=0){DRUG.beat=60/(72-26*k-18*od);if(ac){tone(now(),55,0.12,0.12*k,'sine',35);tone(now()+0.22,50,0.12,0.08*k,'sine',32);}
     vrHaptic(XR.left,0.35*k,60);vrHaptic(XR.right,0.35*k,60);setTimeout(()=>{vrHaptic(XR.left,0.2*k,50);vrHaptic(XR.right,0.2*k,50);},220);}}}
@@ -663,7 +674,7 @@ function loadGame(s){P.pos.set(...s.pos);P.hp=s.hp;P.battery=s.bat;P.flags=Objec
   let free=0;for(const m of s.mine){const p=pickup(m.id,0,0,0,m.id,null,m.id==='note'?{lines:NOTE_LINES}:m.id==='photo'?{lines:PHOTO_LINES}:null);loadSy(p,m);p.taken=true;let k=m.slot>=0&&!SLOTS[m.slot].prop?m.slot:-1;if(k<0){while(free<6&&SLOTS[free].prop)free++;k=free<6?free:-1;}if(k>=0){p.slot=k;SLOTS[k].prop=p;}}
   PHONE.held=!!s.phone;if(PHONE.held)PHONE.glow.intensity=0.22;
   s.dead.forEach((d,i)=>{if(d&&ENEMIES[i]){ENEMIES[i].dead=true;ENEMIES[i].deadT=5;}});if(s.open){KEYPAD.door.locked=false;kpDraw('OPEN');}}
-function restart(){DRUG.k=0;DRUG.hold=0;if(!XR_ON()){location.reload();return;}const s=save0();
+function restart(){unSway();DRUG.k=0;DRUG.hold=0;if(!XR_ON()){location.reload();return;}const s=save0();
   if(s){P.pos.set(...s.pos);P.hp=s.hp;P.battery=Math.max(s.bat,P.battery);}else{P.pos.set(1.1,L4,2.8);P.hp=100;}
   P.hp=Math.max(P.hp,60);P.vel.set(0,0,0);P.dead=false;P.hurtT=0;
   for(const E of ENEMIES){if(E.dead)continue;E.pos.copy(E.patrol[0]);E.state='patrol';E.aware=0;E.hp=60;E.atk=0;E.path=null;}
@@ -688,12 +699,13 @@ async function enterVR(){try{const s=await navigator.xr.requestSession('immersiv
 // ---------- main loop ----------
 buildLevel();buildKeypad();setupStory();
 const clock=new THREE.Clock();let stepAcc=0,hbT=0,grainT=0,uiT=0;
-renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.05);
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),0.05);const wdt=dt*worldScale();unSway();
   if(state==='play'&&!readerOpen)playStep(dt);else if(state==='play'&&XR_ON())xrInput(dt);
   if(state==='dead'&&XR_ON()){const g=XR.src[XR.right]&&XR.src[XR.right].gamepad;if(g&&g.buttons[0]&&g.buttons[0].pressed)restart();}
-  doorStep(dt);dropStep(dt);
+  doorStep(wdt);dropStep(wdt);
   for(const L of LIGHTS){if(L.mode!=='flicker'||!L.L)continue;L.t-=dt;if(L.t<=0){L.t=rnd()<0.2?0.04+rnd()*0.08:0.3+rnd()*2.5;const on=rnd()<0.75;L.L.intensity=on?L.base*(0.6+rnd()*0.5):0;L.fix.material.emissiveIntensity=on?1.4:0.05;if(!on&&ac&&L.fix.position.distanceTo(rig.position)<8)nz(now(),0.05,4000,4,0.05);}}
   if(VRT.t>0){VRT.t-=dt;if(VRT.t<=0)VRT.m.visible=false;}
+  if(state==='play')applySway(dt);
   renderer.render(scene,camera);});
 const _mv=new V3();
 function playStep(dt){let mx=0,my=0;
@@ -703,7 +715,7 @@ function playStep(dt){let mx=0,my=0;
   // move relative to where you look
   const yaw=XR_ON()?(()=>{const d=lookDir();return Math.atan2(-d.x,-d.z);})():P.yaw;const ml=Math.hypot(mx,my);if(ml>1){mx/=ml;my/=ml;}
   if(P.run&&ml>0.2){P.stam=Math.max(0,P.stam-dt*0.18);if(P.stam<=0)P.run=false;}else P.stam=Math.min(1,P.stam+dt*0.12);
-  const sp=(P.run?3.6:1.7)*(P.hp<30?0.8:1)*(1-0.3*Math.max(0,DRUG.k-1.2));
+  const sp=(P.run?3.6:1.7)*(P.hp<30?0.8:1)*(DRUG.k>OD_AT?0.5:1);
   _mv.set(mx,0,my).applyAxisAngle(new V3(0,1,0),yaw).multiplyScalar(sp*dt);
   // body position follows the head in VR (room-scale), feet stay on the floor
   const head=playerHead(new V3());if(XR_ON()){P.pos.x=head.x;P.pos.z=head.z;}
@@ -720,7 +732,7 @@ function playStep(dt){let mx=0,my=0;
     PHONE.spot.intensity=P.light&&PHONE.open>0.6?(2.4*(P.battery<10?(rnd()<0.1?0.2:0.8):1)):0;}
   phoneStep(dt);
   if((uiT-=dt)<=0){uiT=0.25;drawPhone();$('#stat').innerHTML=(PHONE.held?'BATTERY '+Math.round(P.battery)+'%<br>':'')+'HEALTH '+Math.max(0,Math.round(P.hp))+(P.run?'<br>RUNNING':'');}
-  drugStep(dt);for(const E of ENEMIES)enemyStep(E,dt*(1-0.22*Math.min(DRUG.k,1)));for(let i=NOISES.length-1;i>=0;i--){NOISES[i].t-=dt;if(NOISES[i].t<=0)NOISES.splice(i,1);}
+  drugStep(dt);for(const E of ENEMIES)enemyStep(E,dt*worldScale());for(let i=NOISES.length-1;i>=0;i--){NOISES[i].t-=dt;if(NOISES[i].t<=0)NOISES.splice(i,1);}
   storyStep();
   // fear: heartbeat when hurt or something is close
   let near=99;for(const E of ENEMIES)if(!E.dead&&E.state==='chase')near=Math.min(near,E.pos.distanceTo(P.pos));dread=Math.max(dread*Math.exp(-dt*0.25),near<10?1-near/10:0);
@@ -729,7 +741,7 @@ function playStep(dt){let mx=0,my=0;
   P.hurtT-=dt;if(P.hp<100&&P.hp>0)P.hp+=dt*0.15;$('#hurt').style.opacity=P.hurtT>0?1:Math.max(0,(60-P.hp)/120);
   // knife swing animation (flat screen)
   swingCD-=dt;
-  propsStep(dt);if((WATCH.t-=dt)<=0){WATCH.t=0.3;drawWatch();}
+  propsStep(dt*worldScale());if((WATCH.t-=dt)<=0){WATCH.t=0.3;drawWatch();}
   // put a cassette tape into the recorder to save
   if(REC.pos)for(const p of PROPS){if(p.id==='tape'&&p.hand>=0&&p.m.getWorldPosition(new V3()).distanceTo(REC.pos)<0.25){saveGame(p);break;}}
   // focus + prompt
